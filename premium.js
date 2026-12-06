@@ -1,0 +1,206 @@
+/* LetsNavi Premium: buy, manage, cancel (Ammar, 27 Nov 2026: "Build all the missing features now, follows and Premium first").
+   Settings > LetsNavi Premium opens this page.
+   - In the iPhone app: one button hands over to the app's own Premium screen (Apple in-app purchase, restore included). The
+     shell catches [data-ln-native="premium"] and opens it; card payments never show inside the app.
+   - On the web: the plans (GET /api/billing/premium/plans: monthly, yearly, student, free trial days), then checkout
+     (POST /api/billing/premium/checkout {plan}; a billing address first when Stripe Tax asks for one), the card in Stripe's
+     Payment Element, and Premium turning on once Stripe tells LetsNavi (the page checks /api/auth/me for a little while).
+     Subscribers get Manage or cancel (POST /api/billing/premium/portal, Stripe's portal). Premium billed by Apple is managed
+     in the iPhone's Settings, and the page says so.
+   Built in its own file: settings.js draws the row; this page replaces the status-only page it used to open. */
+(() => {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const inApp = () => !!(window.LetsNaviApp && Array.isArray(LetsNaviApp.can) && LetsNaviApp.can.indexOf('premium') >= 0);
+  const signedIn = () => { try { return localStorage.getItem('atlas.signedin') === '1'; } catch (e) { return false; } };
+  const needSignIn = () => { try { window.NAVI_SOCIAL && NAVI_SOCIAL.needSignIn ? NAVI_SOCIAL.needSignIn() : NAVI_API.signin(); } catch (e) {} };
+  const said = t => { try { window.NAVI_SOCIAL && NAVI_SOCIAL.said ? NAVI_SOCIAL.said(t) : (typeof toast === 'function' && toast(t)); } catch (e) {} };
+  async function api(path, opts = {}) {
+    try {
+      const r = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+      let j = null; try { j = await r.json(); } catch (e) {}
+      return { status: r.status, j };
+    } catch (e) { return { status: 0, j: null }; }
+  }
+  const detail = (r, fallback) => { const d = r && r.j && r.j.detail; return typeof d === 'string' ? d : (d && d.message) || fallback; };
+  const money = (cents, cur) => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: (cur || 'usd').toUpperCase(), minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100); } catch (e) { return '$' + (cents / 100).toFixed(2); } };
+  const PLAN = { monthly: 'Monthly', yearly: 'Yearly', student: 'Student' };
+  const PER = { month: 'a month', year: 'a year' };
+  const BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+
+  const css = document.createElement('style');
+  css.textContent = `
+  .nvp{padding:16px;display:flex;flex-direction:column;gap:14px}
+  .nvp h3{margin:0;font:700 22px/1.2 Inter,system-ui,sans-serif}
+  .nvp .lead{margin:0;color:var(--muted,#9b9ba1);font-size:14.5px;line-height:1.5}
+  .nvp ul{margin:0;padding:0 0 0 18px;font-size:14.5px;line-height:1.6}
+  .nvp-plans{display:flex;flex-direction:column;gap:10px}
+  .nvp-plan{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--line-2,#2a2c33);background:var(--fill-2,#15161b);color:inherit;cursor:pointer;font:inherit}
+  .nvs-layer .nvp .nvp-plan{border:1px solid var(--line-2,#2a2c33)!important}
+  .nvs-layer .nvp .nvp-plan[aria-checked=true]{border-color:var(--red,#ff1238)!important;box-shadow:0 0 0 1px var(--red,#ff1238) inset!important}
+  .nvp-plan:disabled{opacity:.55;cursor:default}
+  .nvp-plan .n{flex:1;min-width:0}.nvp-plan .n b{display:block;font-size:15.5px}.nvp-plan .n small{display:block;color:var(--muted,#9b9ba1);font-size:12.5px;margin-top:3px;line-height:1.35}
+  .nvp-plan .p{flex:none;font-weight:700;font-size:15px}
+  .nvp-go{min-height:50px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 16px/1 Inter,system-ui,sans-serif;cursor:pointer}
+  .nvp-go.alt{background:transparent;color:var(--text,#fff);border:1px solid var(--line-2,#2a2c33)}
+  .nvp-go:disabled{opacity:.55}
+  .nvp .fine{margin:0;color:var(--muted,#9b9ba1);font-size:12.5px;line-height:1.5}
+  .nvp .err{color:var(--red,#ff1238);font-size:13.5px;min-height:1em;margin:0}
+  .nvp-card{padding:14px;border-radius:16px;background:#fff}
+  .nvp-badge{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:7px 14px;border-radius:999px;background:var(--red,#ff1238);color:#fff;font:700 13px/1 Inter,system-ui,sans-serif}
+  html[data-theme=light] .nvp-plan{background:#fff}
+  html[data-theme=light] .nvp-go.alt{color:#111216}`;
+  document.head.appendChild(css);
+
+  function layer(title) {
+    const el = document.createElement('div'); el.className = 'nvs-layer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title); el.dataset.nvp = '1';
+    el.innerHTML = `<div class="nvs-top"><button type="button" class="nvs-ib" data-back aria-label="Back">${BACK}</button><h2>${esc(title)}</h2></div><div class="nvs-scroll"></div>`;
+    const close = () => { el.remove(); try { window.NAVI_SETTINGS && NAVI_SETTINGS.reload(); } catch (e) {} };
+    el.querySelector('[data-back]').addEventListener('click', close);
+    document.body.appendChild(el); return { el, body: el.querySelector('.nvs-scroll'), close };
+  }
+
+  let stripeLoad = null;
+  const loadStripe = () => stripeLoad || (stripeLoad = new Promise((ok, no) => {
+    if (window.Stripe) { ok(window.Stripe); return; }
+    const s = document.createElement('script'); s.src = 'https://js.stripe.com/v3/'; s.async = true;
+    s.onload = () => ok(window.Stripe); s.onerror = () => { stripeLoad = null; no(new Error('stripe')); };
+    document.head.appendChild(s);
+  }));
+
+  /* Premium turns on when Stripe's webhook reaches LetsNavi, a few seconds after the card goes through. */
+  async function waitForPremium(seconds = 30) {
+    for (let i = 0; i < seconds / 2; i++) {
+      const r = await api('/api/auth/me'); if (r.status === 200 && r.j && r.j.premium) return true;
+      await new Promise(ok => setTimeout(ok, 2000));
+    }
+    return false;
+  }
+
+  async function open() {
+    if (!signedIn()) { needSignIn(); return; }
+    document.querySelectorAll('.nvs-layer[aria-label="LetsNavi Premium"]').forEach(x => x.remove());
+    const L = layer('LetsNavi Premium'); L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
+    const [me, pl] = await Promise.all([api('/api/auth/me'), api('/api/billing/premium/plans')]);
+    if (me.status === 401) { L.close(); needSignIn(); return; }
+    const on = !!(me.j && me.j.premium);
+    const perks = '<ul><li>Ask NAVI as much as you like, with no monthly limit</li><li>Plan full days and tours with NAVI</li><li>Support LetsNavi as it grows to more cities</li></ul>';
+    if (on) { drawOn(L, perks); return; }
+    if (inApp()) {
+      L.body.innerHTML = `<div class="nvp"><h3>LetsNavi Premium</h3>${perks}
+        <button type="button" class="nvp-go" data-ln-native="premium">See Premium</button>
+        <p class="fine">Premium in the app is bought, restored and cancelled with your Apple ID.</p></div>`;
+      return;
+    }
+    const plans = pl.status === 200 && pl.j && Array.isArray(pl.j.plans) ? pl.j.plans.filter(p => p.available) : [];
+    const trial = pl.j && +pl.j.trial_days || 0;
+    if (!plans.length) { L.body.innerHTML = `<div class="nvp"><h3>LetsNavi Premium</h3>${perks}<p class="lead">Premium is not open yet. Check back soon.</p></div>`; return; }
+    let pick = (plans.find(p => p.eligible && p.key === 'monthly') || plans.find(p => p.eligible) || {}).key;
+    L.body.innerHTML = `<div class="nvp"><h3>LetsNavi Premium</h3>${perks}
+      <div class="nvp-plans" role="radiogroup" aria-label="Choose a plan">${plans.map(p => {
+        const yearNote = p.interval === 'year' ? `About ${money(Math.round(p.amount_cents / 12), p.currency)} a month` : '';
+        const why = p.eligible ? yearNote : (p.why_not || 'Not available on this account.');
+        return `<button type="button" class="nvp-plan" role="radio" data-k="${esc(p.key)}" aria-checked="${p.key === pick}"${p.eligible ? '' : ' disabled'}>
+          <span class="n"><b>${esc(PLAN[p.key] || p.key)}</b>${why ? `<small>${esc(why)}</small>` : ''}</span><span class="p">${money(p.amount_cents, p.currency)} <small style="font-weight:500;color:var(--muted,#9b9ba1)">${PER[p.interval] || ''}</small></span></button>`; }).join('')}</div>
+      <button type="button" class="nvp-go" data-go${pick ? '' : ' disabled'}>${trial ? `Start your ${trial}-day free trial` : 'Continue'}</button>
+      <p class="err" data-err></p>
+      <p class="fine">${trial ? `Free for ${trial} days, then the price above until you cancel. Cancel any time before the trial ends and you pay nothing. ` : 'Renews until you cancel. '}You can cancel in Settings > LetsNavi Premium.</p></div>`;
+    const body = L.body;
+    body.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
+      pick = b.dataset.k; body.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+      body.querySelector('[data-go]').disabled = false; }));
+    body.querySelector('[data-go]').addEventListener('click', e => checkout(L, pick, null, e.currentTarget));
+  }
+
+  function drawOn(L, perks) {
+    L.body.innerHTML = `<div class="nvp"><span class="nvp-badge">Premium is on</span><h3>Thanks for supporting LetsNavi</h3>${perks}
+      ${inApp() ? '<p class="fine">Bought in the iPhone app? Manage or cancel it in the iPhone’s Settings, under your Apple ID and Subscriptions.</p>' : ''}
+      <button type="button" class="nvp-go alt" data-manage>Manage or cancel</button><p class="err" data-err></p></div>`;
+    L.body.querySelector('[data-manage]').addEventListener('click', async e => {
+      const b = e.currentTarget, err = L.body.querySelector('[data-err]'); b.disabled = true; err.textContent = '';
+      const r = await api('/api/billing/premium/portal', { method: 'POST' });
+      if (r.status === 200 && r.j && r.j.portal_url) { location.href = r.j.portal_url; return; }
+      b.disabled = false;
+      err.textContent = r.status === 409 ? 'Your Premium is billed by Apple. Manage it in the iPhone’s Settings, under your Apple ID and Subscriptions.' : detail(r, 'That did not open. Try again.');
+    });
+  }
+
+  async function checkout(L, plan, billing, btn) {
+    const err = L.body.querySelector('[data-err]'); if (err) err.textContent = '';
+    if (btn) btn.disabled = true;
+    const r = await api('/api/billing/premium/checkout', { method: 'POST', body: JSON.stringify({ plan, ...(billing || {}) }) });
+    if (btn) btn.disabled = false;
+    if (r.status === 409 && /already/i.test(detail(r, ''))) { said('You already have LetsNavi Premium.'); open(); return; }
+    if (!(r.status === 201 || r.status === 200) || !r.j) { if (err) err.textContent = detail(r, 'Payments could not be reached. Nothing was charged; try again.'); return; }
+    if (r.j.needs_address) { address(L, plan); return; }
+    if (r.j.client_secret) { card(L, plan, r.j); return; }
+    if (r.j.hosted_invoice_url) { location.href = r.j.hosted_invoice_url; return; }
+    if (err) err.textContent = 'Payments could not be reached. Nothing was charged; try again.';
+  }
+
+  /* Stripe Tax needs a billing address before the first invoice. */
+  function address(L, plan) {
+    L.body.innerHTML = `<form class="stf nvp" novalidate><h3>Billing address</h3><p class="lead">Needed for sales tax. It is only used for billing.</p>
+      <label>Name on the card<input name="name" autocomplete="cc-name" maxlength="200" required></label>
+      <label>Address<input name="line1" autocomplete="address-line1" maxlength="200" required></label>
+      <label>Apartment, suite (optional)<input name="line2" autocomplete="address-line2" maxlength="200"></label>
+      <div class="two"><label>City<input name="city" autocomplete="address-level2" maxlength="120" required></label><label>State<input name="state" autocomplete="address-level1" maxlength="120"></label></div>
+      <div class="two"><label>ZIP code<input name="postal_code" autocomplete="postal-code" inputmode="numeric" maxlength="20" required></label><label>Country<input name="country" autocomplete="country" maxlength="2" value="US" required></label></div>
+      <p class="err" data-err></p><button type="submit" class="nvp-go">Continue</button></form>`;
+    const f = L.body.querySelector('form');
+    f.addEventListener('submit', e => {
+      e.preventDefault(); const v = k => f[k].value.trim();
+      if (!v('name') || !v('line1') || !v('city') || !v('postal_code') || v('country').length !== 2) { f.querySelector('[data-err]').textContent = 'Fill in your name, address, city, ZIP code and a two-letter country.'; return; }
+      checkout(L, plan, { name: v('name'), address: { line1: v('line1'), line2: v('line2') || null, city: v('city'), state: v('state') || null, postal_code: v('postal_code'), country: v('country').toUpperCase() } }, f.querySelector('button'));
+    });
+  }
+
+  async function card(L, plan, pay) {
+    L.body.innerHTML = `<div class="nvp"><h3>Your card</h3>
+      <p class="lead">${pay.intent === 'setup' ? `Nothing is charged today.${pay.trial_days ? ` Your ${pay.trial_days}-day trial starts now.` : ''}` : pay.amount_due != null ? `Due today: ${money(pay.amount_due, 'usd')}.` : ''}</p>
+      <div class="nvp-card" data-card><div class="nvs-empty" style="color:#555">Loading the secure card form…</div></div>
+      <p class="err" data-err></p><button type="button" class="nvp-go" data-pay disabled>${pay.intent === 'setup' ? 'Start my trial' : 'Pay and turn on Premium'}</button>
+      <p class="fine">Card details go straight to Stripe. LetsNavi never sees your card number.</p></div>`;
+    const err = L.body.querySelector('[data-err]'), btn = L.body.querySelector('[data-pay]');
+    let stripe, elements;
+    try {
+      const S = await loadStripe(); stripe = S(pay.publishable_key);
+      elements = stripe.elements({ clientSecret: pay.client_secret, appearance: { theme: 'stripe', variables: { colorPrimary: '#ff1238', borderRadius: '12px', fontFamily: 'Inter, system-ui, sans-serif' } } });
+      const box = L.body.querySelector('[data-card]'); box.innerHTML = '';
+      const el = elements.create('payment', { layout: 'tabs' }); el.mount(box);
+      el.on('ready', () => { btn.disabled = false; });
+    } catch (e) { err.textContent = 'The card form did not load. Check your connection and try again.'; return; }
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; err.textContent = '';
+      const back = location.origin + location.pathname + '?premium=done';
+      const res = pay.intent === 'setup'
+        ? await stripe.confirmSetup({ elements, confirmParams: { return_url: back }, redirect: 'if_required' })
+        : await stripe.confirmPayment({ elements, confirmParams: { return_url: back }, redirect: 'if_required' });
+      if (res.error) { err.textContent = res.error.message || 'Your card was not accepted. Nothing was charged.'; btn.disabled = false; return; }
+      finish(L);
+    });
+  }
+
+  async function finish(L) {
+    L.body.innerHTML = '<div class="nvp"><h3>Turning on Premium…</h3><p class="lead">This takes a few seconds.</p></div>';
+    const on = await waitForPremium();
+    if (on) { said('Premium is on.'); open(); try { window.NAVI_SETTINGS && NAVI_SETTINGS.reload(); } catch (e) {} }
+    else L.body.innerHTML = '<div class="nvp"><h3>Payment received</h3><p class="lead">Premium turns on as soon as Stripe confirms it, usually within a minute. Pull down or reopen Settings to see it.</p></div>';
+  }
+
+  /* Settings > LetsNavi Premium opens this page instead of the status-only one. */
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest && e.target.closest('#pfSetAcct [data-act="premium"]');
+    if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); open();
+  }, true);
+
+  /* Back from a bank check (3-D Secure) or a redirecting payment method. */
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('premium') === 'done') {
+      history.replaceState(null, '', location.pathname + location.hash);
+      window.addEventListener('load', () => setTimeout(async () => { if (await waitForPremium(20)) said('Premium is on.'); }, 1500));
+    }
+  } catch (e) {}
+
+  window.NAVI_PREMIUM = { open };
+})();

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="robots" content="noindex">
+<title>LetsNavi · Tour demo</title>
+<style>
+  :root{color-scheme:dark;--bg:#0A0A0A;--surface:#181818;--text:#fff;--body:#E8E8E8;--muted:#A9A9A9;--faint:#8A8A8A;--accent:#FF1238;--border:#303030;--tile:#181818}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:500 16px/1.4 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  body{background:linear-gradient(180deg,#1A0508 0%,#0A0A0A 35%,#0A0A0A 100%)}
+  main{max-width:420px;margin:0 auto;padding:20px 20px 32px;min-height:100dvh;display:flex;flex-direction:column}
+  .eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+  h1{font-size:28px;line-height:1.15;letter-spacing:-.5px;margin:8px 0 12px;font-weight:700}
+  p.lead{color:var(--muted);margin:0 0 16px}
+  .list{display:flex;flex-direction:column;gap:12px;flex:1;overflow:auto}
+  button.choice,button.primary,button.secondary{appearance:none;border-radius:22px;padding:16px;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}
+  button.choice{background:var(--surface);border:1px solid var(--border)}
+  button.choice[aria-pressed="true"]{border-color:var(--accent);border-width:1.5px}
+  button.choice strong{display:block;font-size:17px}
+  button.choice span{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+  button.primary{background:var(--accent);border:none;color:#fff;font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(255,18,56,.38)}
+  button.secondary{background:var(--tile);border:1px solid #353535;color:var(--text);font-weight:600;text-align:center;margin-top:12px}
+  button.linkish{background:none;border:none;color:var(--muted);padding:8px 0;cursor:pointer;font:inherit}
+  .card{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:16px;display:flex;flex-direction:column}
+  .card .tag{color:var(--accent);font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+  .card h2{margin:8px 0;font-size:26px}
+  .card p{color:var(--body);margin:0}
+  .cam{position:relative;height:120px;margin-top:12px;border-radius:22px;overflow:hidden;background:var(--surface)}
+  .cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .cam label{position:absolute;left:8px;bottom:8px;font-size:12px;color:var(--muted)}
+  .row{display:flex;align-items:center;justify-content:space-between}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const GUIDES=[
+  {slug:"jophil",name:"Jophil",campus:"UT Arlington",spots:[
+    {name:"Central Library lawn",naviLead:"Open nights and quiet corners — I will sort what is open near you."},
+    {name:"Maverick Activities Center",naviLead:"Rec, food, and tonight’s plans in one glance."},
+    {name:"Cooper Street strip",naviLead:"Coffee, bites, and walks — ranked for right now."}
+  ]},
+  {slug:"aaryan",name:"Aaryan",campus:"UT Arlington",spots:[
+    {name:"College Park Center",naviLead:"Events and game nights when the city is loud."},
+    {name:"West Campus shops",naviLead:"Quick stops between classes, timed to what is open."},
+    {name:"Trinity Railway Express",naviLead:"When you need the city beyond campus, I route you."}
+  ]},
+  {slug:"adan",name:"Adan",campus:"University of Houston",spots:[
+    {name:"Student Center South",naviLead:"Food halls and meetups — I surface what fits tonight."},
+    {name:"Lynn Eusan Park",naviLead:"Outdoor hangouts when the weather cooperates."},
+    {name:"Midtown Houston",naviLead:"A short hop off campus into live music and late food."}
+  ]},
+  {slug:"allan",name:"Allan",campus:"University of Houston",spots:[
+    {name:"MD Anderson Library",naviLead:"Study spots and quiet hours without the guesswork."},
+    {name:"Cullen Boulevard",naviLead:"Campus energy, mapped to what is happening now."},
+    {name:"Downtown light rail",naviLead:"City plans from campus in a few stops."}
+  ]},
+  {slug:"chidum",name:"Chidum",campus:"Houston",spots:[
+    {name:"Campus Greek row",naviLead:"Community nights and open houses I can surface."},
+    {name:"Local coffee crawl",naviLead:"Neighbor spots ranked by what people actually do."},
+    {name:"Weekend pop-ups",naviLead:"Short windows — I catch them before they close."}
+  ]},
+  {slug:"clint",name:"Clint",campus:"Houston",spots:[
+    {name:"Booth welcome table",naviLead:"Start here: I take the lead so you keep walking."},
+    {name:"Nearby food trucks",naviLead:"Open now, close soon — I keep the list honest."},
+    {name:"Evening meetup corner",naviLead:"People and plans without digging through five apps."}
+  ]},
+  {slug:"rishita",name:"Rishita",campus:"Houston",spots:[
+    {name:"Creative content stop",naviLead:"Moments worth capturing — I point the way."},
+    {name:"Gallery stretch",naviLead:"Art and shows when you want something quieter."},
+    {name:"Late dessert run",naviLead:"Sweet endings, timed to kitchens still open."}
+  ]}
+];
+const params=new URLSearchParams(location.search);
+let phase="guide", guide=GUIDES.find(g=>g.slug===(params.get("guide")||"").toLowerCase())||null, seconds=10, spot=0, left=0, muted=false, stream=null, timers=[];
+const app=document.getElementById("app");
+function clearTimers(){while(timers.length)clearInterval(timers.pop())}
+function scriptFor(g){const lines=["This is LetsNavi. I am your hands-free guide for "+g.campus+".","Your tour guide today is "+g.name+"."];g.spots.forEach(s=>lines.push("Next stop: "+s.name+". "+s.naviLead));return lines.concat(["Ask me what to do next, where to eat, or what is happening nearby.","I keep leading so you can look up from the phone.","Scan again anytime. Same link for QR and NFC."])}
+let speakI=0, speaking=false;
+function stopTalk(){speaking=false;speechSynthesis.cancel()}
+function talk(lines){stopTalk();if(!lines.length||muted)return;speaking=true;speakI=0;const next=()=>{if(!speaking||muted)return;const u=new SpeechSynthesisUtterance(lines[speakI%lines.length]);speakI++;u.onend=next;u.onerror=()=>setTimeout(next,400);speechSynthesis.speak(u)};next()}
+async function camOn(){try{stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});return true}catch(e){stream=null;return false}}
+function camOff(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
+function render(){
+  if(phase==="guide"){
+    app.innerHTML=`<p class="eyebrow">Let's Navi</p><h1>Who is/was your tour guide?</h1><p class="lead">QR and NFC open here. Pick the name on your booth stop.</p><div class="list">${GUIDES.map(g=>`<button class="choice" data-slug="${g.slug}" aria-pressed="${guide&&guide.slug===g.slug}"><strong>${g.name}</strong><span>${g.campus} · ${g.spots.length} memorized spots</span></button>`).join("")}</div>`;
+    app.querySelectorAll("button.choice").forEach(b=>b.onclick=()=>{guide=GUIDES.find(g=>g.slug===b.dataset.slug);phase="duration";render()});
+    return;
+  }
+  if(phase==="duration"){
+    app.innerHTML=`<button class="linkish" id="back">Back</button><p class="eyebrow">Let's Navi</p><h1>How long for the demo?</h1><p class="lead">${guide.name} leads ${guide.spots.length} spots. Narration keeps going after the timer.</p><div style="flex:1"></div><button class="primary" data-s="10">10 seconds</button><button class="primary" data-s="20" style="margin-top:12px">20 seconds</button>`;
+    app.querySelector("#back").onclick=()=>{phase="guide";render()};
+    app.querySelectorAll("button.primary").forEach(b=>b.onclick=()=>{seconds=+b.dataset.s;phase="consent";render()});
+    return;
+  }
+  if(phase==="consent"){
+    app.innerHTML=`<button class="linkish" id="back">Back</button><p class="eyebrow">Let's Navi</p><h1>Hands-free NAVI lead</h1><p class="lead">${seconds}-second demo with ${guide.name}. Narration loops the whole time. Camera is optional and stays on this phone — reactions are not uploaded in this demo.</p><div style="flex:1"></div><button class="primary" id="with">Start with camera</button><button class="secondary" id="without">Start without camera</button>`;
+    app.querySelector("#back").onclick=()=>{phase="duration";render()};
+    app.querySelector("#with").onclick=()=>start(true);
+    app.querySelector("#without").onclick=()=>start(false);
+    return;
+  }
+  const done=phase==="done";
+  const s=guide.spots[Math.min(spot,guide.spots.length-1)];
+  app.innerHTML=`<div class="row"><p class="eyebrow">Let's Navi</p><button class="linkish" id="mute">${muted?"Unmute":"Mute"}</button></div><h1>${done?"Keep listening":"NAVI is leading"}</h1><p class="lead">${done?`Demo clock done · narration keeps looping · guide ${guide.name}`:`${left}s left of ${seconds} · guide ${guide.name}`}</p><div class="card"><div class="tag">Demo · Stop ${spot+1}</div><h2>${s.name}</h2><p>${s.naviLead}</p><div style="flex:1"></div><p style="color:var(--faint);font-size:12px;margin-top:12px">Hands-free · NAVI leads</p></div><div class="cam" id="cam" ${stream?"":"hidden"}><video id="v" autoplay muted playsinline></video><label>Reactions · local only</label></div>${done?`<button class="primary" id="open" style="margin-top:16px">Open LetsNavi</button><button class="secondary" id="restart">Restart demo</button>`:""}`;
+  if(stream){const v=app.querySelector("#v");if(v)v.srcObject=stream}
+  app.querySelector("#mute").onclick=()=>{muted=!muted;if(muted)stopTalk();else talk(scriptFor(guide));render()};
+  if(done){app.querySelector("#open").onclick=()=>location.href="/";app.querySelector("#restart").onclick=()=>{clearTimers();stopTalk();camOff();phase="guide";guide=GUIDES.find(g=>g.slug===(params.get("guide")||"").toLowerCase())||null;spot=0;render()}}
+}
+async function start(withCam){
+  camOff();
+  let ok=false;if(withCam)ok=await camOn();
+  spot=0;left=seconds;phase="playing";muted=false;render();
+  talk(scriptFor(guide));
+  clearTimers();
+  timers.push(setInterval(()=>{left-=1;if(left<=0){clearTimers();phase="done";render();return}render()},1000));
+  const per=Math.max(800,Math.round(seconds*1000/guide.spots.length));
+  timers.push(setInterval(()=>{if(spot<guide.spots.length-1){spot+=1;render()}},per));
+}
+render();
+addEventListener("pagehide",()=>{clearTimers();stopTalk();camOff()});
+</script>
+</body>
+</html>
