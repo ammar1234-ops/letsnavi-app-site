@@ -112,8 +112,15 @@
   }
 
   function drawOn(L, perks) {
+    // In the iPhone app everything goes through Apple (Ammar, 6 Dec 2026): Manage or cancel opens the app's own Premium
+    // screen (Apple's subscriptions sheet, Restore purchases), never a card or Stripe page (App Review 3.1.1).
+    if (inApp()) {
+      L.body.innerHTML = `<div class="nvp"><span class="nvp-badge">Premium is on</span><h3>Thanks for supporting LetsNavi</h3>${perks}
+        <button type="button" class="nvp-go alt" data-ln-native="premium">Manage or cancel</button>
+        <p class="fine">Premium in the app is managed, restored and cancelled with your Apple ID.</p></div>`;
+      return;
+    }
     L.body.innerHTML = `<div class="nvp"><span class="nvp-badge">Premium is on</span><h3>Thanks for supporting LetsNavi</h3>${perks}
-      ${inApp() ? '<p class="fine">Bought in the iPhone app? Manage or cancel it in the iPhone’s Settings, under your Apple ID and Subscriptions.</p>' : ''}
       <button type="button" class="nvp-go alt" data-manage>Manage or cancel</button><p class="err" data-err></p></div>`;
     L.body.querySelector('[data-manage]').addEventListener('click', async e => {
       const b = e.currentTarget, err = L.body.querySelector('[data-err]'); b.disabled = true; err.textContent = '';

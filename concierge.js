@@ -480,6 +480,8 @@ function bookLocal(q,box){
    only promises free days while the server gives them. When that cannot be read, the line says what Premium is and nothing more. */
 let trial=null;
 function trialDays(){
+  // in the iPhone app the offer is Apple's (StoreKit shows its own trial), so no web trial length is promised there
+  if(window.LetsNaviApp&&Array.isArray(LetsNaviApp.can)&&LetsNaviApp.can.indexOf('premium')>=0)return Promise.resolve(0);
   if(!trial)trial=fetch('/api/billing/premium/plans',{credentials:'same-origin'}).then(r=>r.ok?r.json():null)
     .then(j=>j&&Number.isInteger(j.trial_days)&&j.trial_days>0&&(j.plans||[]).some(x=>x&&x.available)?j.trial_days:0).catch(()=>0);
   return trial;
