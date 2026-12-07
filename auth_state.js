@@ -30,7 +30,12 @@
   function changed(on) {
     const w = why; why = null;
     if (!on) { if (w === 'signout' || w === 'delete') forget(); tellApp(); }
+    // app.letsnavi.com is for members only (APR-000526): once nobody is signed in, the page goes back to the sign-up gateway. Sign out
+    // and delete reach the server before the flag goes, so the gateway finds no session and stays.
     try { window.dispatchEvent(new CustomEvent('navi:auth', { detail: { signedIn: on, why: w || (on ? 'signin' : 'signout') } })); } catch (e) {}
+    // app.letsnavi.com is for members only (APR-000526): once nobody is signed in, the page goes back to the sign-up gateway. Sign out
+    // and delete reach the server before the flag goes, so the gateway finds no session and stays.
+    if (!on) { try { setTimeout(() => { try { location.replace('/gate/'); } catch (e) {} }, 600); } catch (e) {} }
   }
   // Every write of the flag, whoever makes it, is seen here (the page writes it from navi_api, settings, account_more, tickets).
   Storage.prototype.setItem = function (k, v) {

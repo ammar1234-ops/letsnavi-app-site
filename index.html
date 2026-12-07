@@ -68,9 +68,9 @@ window.NAVI_CLASSIC='https://classic.letsnavi.com';
      sends on to the classic site (a 404). The Google Fonts CSS (#gfonts) no longer holds the first paint (display=swap already let text
      show in a fallback font); pins.js waits for it before drawing pin names. maplibre-gl.js and the place data are fetched
      from here but run just before the app script, so the page paints first. MapLibre comes from jsDelivr, which sends it brotli-compressed.
-     Local script and data URLs carry ?v=1cf70c95, which the release step swaps for the commit id (RELEASE.md). -->
+     Local script and data URLs carry ?v=fba592cc, which the release step swaps for the commit id (RELEASE.md). -->
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="look/tokens.css?v=1cf70c95">
+<link rel="stylesheet" href="look/tokens.css?v=fba592cc">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" onerror="this.media='all'" id="gfonts">
 <link rel="preload" href="icons/navi-material.woff2" as="font" type="font/woff2" crossorigin>
@@ -90,7 +90,7 @@ window.NAVI_START=(function(){var C=/*CITIES*/["atlanta-ga","austin-tx","baton-r
   if(/[?&](q|city)=/.test(s))return null;
   try{h=localStorage.getItem('atlas.home')}catch(e){}
   return C.indexOf(h)>=0?h:null;})();
-window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js')+'?v=1cf70c95';
+window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js')+'?v=fba592cc';
 (function(){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=window.NAVI_DATA_URL;document.head.appendChild(l);})();
 </script>
 <style>
@@ -1793,14 +1793,15 @@ html body #toast{z-index:95}
     <img class="nv-boot-mark" src="icons/navi-mark.webp" alt="" width="46" height="47">
   </div>
 </div>
-<script src="look/splash.js?v=1cf70c95"></script>
-<script src="auth_state.js?v=1cf70c95"></script>
+<script src="look/splash.js?v=fba592cc"></script>
+<script src="auth_state.js?v=fba592cc"></script>
+<script src="demo.js?v=fba592cc"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="tour_core.js?v=1cf70c95"></script>
+<script src="tour_core.js?v=fba592cc"></script>
 <!-- The start city's places, or every city's (see NAVI_START in <head>). Written here so it still runs before the app script, as data.js did. -->
 <script>document.write('<script src="'+window.NAVI_DATA_URL+'"><\/script>');</script>
 <!-- If a city's file did not arrive, every city's places instead, so the map still works. -->
-<script>if(!window.NAVI_PLACES){window.NAVI_SPLIT=null;document.write('<script src="data.js?v=1cf70c95"><\/script>');}</script>
+<script>if(!window.NAVI_PLACES){window.NAVI_SPLIT=null;document.write('<script src="data.js?v=fba592cc"><\/script>');}</script>
 <script>
 /* AT-03 (5 Dec 2026, P03b, P03c, P67): the app script runs even when the map cannot. With no place data at all (offline at the first
    open), the places start empty, as a start city with none of its own: placesFor(null) fetches data.js, again when the browser comes
@@ -1813,11 +1814,11 @@ window.NAVI_INERT=function inert(){const f=function(){};return new Proxy(f,{get(
   apply(){return inert();},construct(){return inert();},has(){return false;}});};
 if(!window.maplibregl){window.maplibregl=NAVI_INERT();window.NAVI_NOMAP='library';}
 </script>
-<script src="time_core.js?v=1cf70c95"></script>
-<script src="item_words.js?v=1cf70c95"></script>
-<script src="saved_core.js?v=1cf70c95"></script>
-<script src="booking_core.js?v=1cf70c95"></script>
-<script src="bookings_core.js?v=1cf70c95"></script>
+<script src="time_core.js?v=fba592cc"></script>
+<script src="item_words.js?v=fba592cc"></script>
+<script src="saved_core.js?v=fba592cc"></script>
+<script src="booking_core.js?v=fba592cc"></script>
+<script src="bookings_core.js?v=fba592cc"></script>
 
 <script>
 /* Markets: LetsNavi's 30 live markets, place counts and their medians, read
@@ -1874,7 +1875,7 @@ function loadRest(){
     const hold={NAVI_PLACES:window.NAVI_PLACES,NAVI_EVENTS:window.NAVI_EVENTS},got={};
     for(const k in hold)Object.defineProperty(window,k,{configurable:true,enumerable:true,get:()=>hold[k],set:v=>{got[k]=v;}});
     const restore=()=>{for(const k in hold)Object.defineProperty(window,k,{configurable:true,enumerable:true,writable:true,value:hold[k]});};
-    const s=document.createElement('script');s.src='data.js?v=1cf70c95';
+    const s=document.createElement('script');s.src='data.js?v=fba592cc';
     // The merge, the places' setData and the spires each run in a task of their own after data.js has run, so a slow phone gets frames
     // between them instead of one long freeze.
     s.onload=()=>{restore();setTimeout(()=>{try{mergeRest(got.NAVI_PLACES,got.NAVI_EVENTS);done();}catch(e){restLoad=null;fail(e);}},0);};
@@ -1936,7 +1937,7 @@ const placesRef=()=>placesFp||(placesFp=placesPrint(window.NAVI_PLACES.features,
 function moreFor(m){
   if(!m||!MARKETS.some(r=>r[0]===m))return Promise.resolve(false);
   if(MORE_IN.has(m))return Promise.resolve(true);
-  return MORE[m]||(MORE[m]=fetch(`data/more/${m}.json?v=1cf70c95`).then(r=>{if(!r.ok)throw new Error(`data/more/${m}.json: ${r.status}`);return r.json();})
+  return MORE[m]||(MORE[m]=fetch(`data/more/${m}.json?v=fba592cc`).then(r=>{if(!r.ok)throw new Error(`data/more/${m}.json: ${r.status}`);return r.json();})
     .then(j=>new Promise(done=>setTimeout(()=>done(addMore(m,j)),0)))
     .catch(e=>{console.warn(e);delete MORE[m];retryMore(m);return false;}));
 }
@@ -2697,7 +2698,7 @@ const ITEMS_AT={},ITEMS_GOT={};
 let searchItem=null;
 function itemsFor(m){
   if(!m)return Promise.resolve(null);
-  return ITEMS_AT[m]||(ITEMS_AT[m]=fetch(`details/items/${m}.json?v=1cf70c95`).then(r=>r.ok?r.json():null).catch(()=>null)
+  return ITEMS_AT[m]||(ITEMS_AT[m]=fetch(`details/items/${m}.json?v=fba592cc`).then(r=>r.ok?r.json():null).catch(()=>null)
     .then(j=>(ITEMS_GOT[m]=j&&j.items?j:{items:{},why:[],places:[]})));
 }
 const itemScore=(strength,rating,km)=>(0.05+Math.max(0,strength)/1000)*Math.max(0.2,((rating||4)-2)/3)*(km==null?1:1/(1+km/5));
@@ -3717,18 +3718,18 @@ window.addEventListener('navi:more',()=>{if($('search').value.trim()&&!$('search
 /* Selecting a place */
 let sel=null;
 const DETAILS={};
-function details(m){return DETAILS[m]||(DETAILS[m]=fetch(`details/${m}.json?v=1cf70c95`).then(r=>r.ok?r.json():{}).catch(()=>({})));}
+function details(m){return DETAILS[m]||(DETAILS[m]=fetch(`details/${m}.json?v=fba592cc`).then(r=>r.ok?r.json():{}).catch(()=>({})));}
 /* Pins need only what each place is ('pt'). details/pt/<city>.json holds just that, in the same shape (Houston: about 14 KB compressed
    instead of 277 KB), and is read during the city flight; the full file follows when the browser is idle, or at once when a card, an
    answer or a plan asks for it (23 Nov 2026). Both come from tools/split_places.mjs's run over the same details files. */
 const DETAILS_PT={};
-function detailsPt(m){return DETAILS[m]||DETAILS_PT[m]||(DETAILS_PT[m]=fetch(`details/pt/${m}.json?v=1cf70c95`).then(r=>r.ok?r.json():details(m)).catch(()=>details(m)).then(d=>withMorePt(m,d)));}
+function detailsPt(m){return DETAILS[m]||DETAILS_PT[m]||(DETAILS_PT[m]=fetch(`details/pt/${m}.json?v=fba592cc`).then(r=>r.ok?r.json():details(m)).catch(()=>details(m)).then(d=>withMorePt(m,d)));}
 // the extra places' types come in their more file (moreFor), whichever of the two arrives first
 const withMorePt=(m,d)=>{const x=MORE_PT[m];if(d&&x)for(const k in x)if(!d[k])d[k]={pt:x[k]};return d;};
 function cityDetails(m){detailsPt(m);whenIdle(()=>details(m),4000);}
 // each curated place's database id (details/id, tools/place_ids.mjs), read by the database pins (dbpins.js); the URL is made here so the
-// release step's 1cf70c95 swap reaches it, which it does not in a separate script
-const detailsIdUrl=m=>`details/id/${m}.json?v=1cf70c95`;
+// release step's fba592cc swap reaches it, which it does not in a separate script
+const detailsIdUrl=m=>`details/id/${m}.json?v=fba592cc`;
 async function detailOf(p){if(p.i==null)return p._d||{};const d=await details(p.m);return d[p.i]||{};}
 const PRICE=n=>n?'$'.repeat(Math.max(1,Math.min(4,n))):'';
 const DAYN=['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
@@ -4469,49 +4470,49 @@ $('pfMetro').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.target.value,{quiet:true});toast(`Home city set to ${title(nice(e.target.value))}. Explore opens there.`);});
 
 </script>
-<script src="concierge_core.js?v=1cf70c95"></script>
-<script src="navi_brain.js?v=1cf70c95"></script>
-<script src="account_core.js?v=1cf70c95"></script>
-<script src="navi_api.js?v=1cf70c95"></script>
-<script src="social.js?v=1cf70c95"></script>
-<script src="camera.js?v=1cf70c95"></script>
-<script src="profile_social.js?v=1cf70c95"></script>
-<script src="settings.js?v=1cf70c95"></script>
-<script src="stories.js?v=1cf70c95"></script>
-<script src="follows.js?v=1cf70c95"></script>
+<script src="concierge_core.js?v=fba592cc"></script>
+<script src="navi_brain.js?v=fba592cc"></script>
+<script src="account_core.js?v=fba592cc"></script>
+<script src="navi_api.js?v=fba592cc"></script>
+<script src="social.js?v=fba592cc"></script>
+<script src="camera.js?v=fba592cc"></script>
+<script src="profile_social.js?v=fba592cc"></script>
+<script src="settings.js?v=fba592cc"></script>
+<script src="stories.js?v=fba592cc"></script>
+<script src="follows.js?v=fba592cc"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
 window.NAVI_REWARDS_ON=false;</script>
-<script src="premium.js?v=1cf70c95"></script>
+<script src="premium.js?v=fba592cc"></script>
 <!-- Navi Tickets (4 Dec 2026): tickets_core.js is the pure part; tickets.js is Get tickets on an event, host.js is Settings > Host events,
      door_core.js and door.js are Navi Door, the scanner a host opens from Scan tickets. -->
-<script src="tickets_core.js?v=1cf70c95"></script>
-<script src="wallet.js?v=1cf70c95"></script>
-<script src="tickets.js?v=1cf70c95"></script>
-<script src="host.js?v=1cf70c95"></script>
-<script src="door_core.js?v=1cf70c95"></script>
-<script src="door.js?v=1cf70c95"></script>
-<script src="account_more.js?v=1cf70c95"></script>
-<script src="moments_more.js?v=1cf70c95"></script>
-<script src="film.js?v=1cf70c95"></script>
+<script src="tickets_core.js?v=fba592cc"></script>
+<script src="wallet.js?v=fba592cc"></script>
+<script src="tickets.js?v=fba592cc"></script>
+<script src="host.js?v=fba592cc"></script>
+<script src="door_core.js?v=fba592cc"></script>
+<script src="door.js?v=fba592cc"></script>
+<script src="account_more.js?v=fba592cc"></script>
+<script src="moments_more.js?v=fba592cc"></script>
+<script src="film.js?v=fba592cc"></script>
 <!-- scenes.js only says which scene a place gets (sceneOf); its flat drawings stay off. scenes3d.js draws the tour's scene on the map, in 3D. -->
-<script src="scenes.js?v=1cf70c95"></script>
-<script src="scenes3d.js?v=1cf70c95"></script>
-<script src="weather.js?v=1cf70c95"></script>
-<script src="metro.js?v=1cf70c95"></script>
-<script src="listing.js?v=1cf70c95"></script>
-<script src="cardscene.js?v=1cf70c95"></script>
-<script src="tiers.js?v=1cf70c95"></script>
-<script src="pin_look_core.js?v=1cf70c95"></script>
-<script src="pins.js?v=1cf70c95"></script>
-<script src="dbpins_core.js?v=1cf70c95"></script>
-<script src="dbpins.js?v=1cf70c95"></script>
-<script src="satellite.js?v=1cf70c95"></script>
-<script src="sun.js?v=1cf70c95"></script>
-<script src="concierge.js?v=1cf70c95"></script>
-<script src="concierge_controls_core.js?v=1cf70c95"></script>
-<script src="concierge_controls.js?v=1cf70c95"></script>
-<script src="bookings_ui.js?v=1cf70c95"></script>
+<script src="scenes.js?v=fba592cc"></script>
+<script src="scenes3d.js?v=fba592cc"></script>
+<script src="weather.js?v=fba592cc"></script>
+<script src="metro.js?v=fba592cc"></script>
+<script src="listing.js?v=fba592cc"></script>
+<script src="cardscene.js?v=fba592cc"></script>
+<script src="tiers.js?v=fba592cc"></script>
+<script src="pin_look_core.js?v=fba592cc"></script>
+<script src="pins.js?v=fba592cc"></script>
+<script src="dbpins_core.js?v=fba592cc"></script>
+<script src="dbpins.js?v=fba592cc"></script>
+<script src="satellite.js?v=fba592cc"></script>
+<script src="sun.js?v=fba592cc"></script>
+<script src="concierge.js?v=fba592cc"></script>
+<script src="concierge_controls_core.js?v=fba592cc"></script>
+<script src="concierge_controls.js?v=fba592cc"></script>
+<script src="bookings_ui.js?v=fba592cc"></script>
 <script>new ResizeObserver(()=>document.documentElement.style.setProperty('--wxw',document.getElementById('wxChip').offsetWidth+'px')).observe(document.getElementById('wxChip'));
 new ResizeObserver(()=>document.documentElement.style.setProperty('--fbw',document.getElementById('filterBtn').offsetWidth+'px')).observe(document.getElementById('filterBtn'));</script>
 <script>/* No page zoom anywhere (Safari ignores user-scalable=no): pinch and double-tap zoom stop here. The map reads its own
