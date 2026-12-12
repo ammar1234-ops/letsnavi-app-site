@@ -146,16 +146,20 @@ window.NAVI_MAP={get:()=>mode,set:(m,o)=>set(m,o),warm:(xy,o)=>{try{return warm(
 
 /* Failure: a 404 is a place the imagery does not cover (outside the US past about z9), and the Map's ground shows there. Anything else
    (offline, a server error, a blocked request) counts. Eight failures with no tile arriving in Satellite brings the Map back for this
-   visit, with a notice; the saved choice stays, so the next visit tries again. The close-in imagery only stops itself. */
-let fails=0,okAt=0,since=Date.now(),hiFails=0,hiOff=false;
+   visit, with a notice; the saved choice stays, so the next visit tries again. The close-in imagery only pauses itself, for 45 s, and a
+   tile that loads clears its count. */
+let fails=0,okAt=0,since=Date.now(),hiFails=0,hiOff=false,hiBack=0;
 map.on('error',e=>{
   const id=e&&e.sourceId;if(id!=='sat'&&id!=='sat-hi')return;
   const st=e.error&&e.error.status;if(st===404)return;
-  if(id==='sat-hi'){if(++hiFails>=6&&!hiOff){hiOff=true;apply();}return;}
+  // A tile the map dropped mid-flight (a tour's fast camera cancels many) is no failure. Six real ones pause the close-in imagery for
+  // 45 s, never for the rest of the visit: a tour zoomed into blurred photos after one slow patch (Duet's live review, 12 Dec 2026).
+  if(id==='sat-hi'){const n=String((e.error&&(e.error.name||e.error.message))||'');if(/abort|cancel/i.test(n))return;
+    if(++hiFails>=6&&!hiOff){hiOff=true;apply();clearTimeout(hiBack);hiBack=setTimeout(()=>{hiOff=false;hiFails=0;apply();},45000);}return;}
   if(mode!=='satellite'||okAt>since)return;
   if(++fails>=8){set('map',{save:false,quiet:true});if(typeof toast==='function')toast('Satellite imagery is not loading right now, so this is the map.');}
 });
-map.on('sourcedata',e=>{if(e.sourceId==='sat'&&e.tile&&e.tile.state==='loaded')okAt=Date.now();});
+map.on('sourcedata',e=>{if(e.tile&&e.tile.state==='loaded'){if(e.sourceId==='sat')okAt=Date.now();else if(e.sourceId==='sat-hi'&&!hiOff)hiFails=0;}});
 
 function init(){if(live)return;live=true;apply();show();}
 /* When the photos start: after the map's first full frame ('load'), since tiles added earlier hold it back, and with it the boot screen;

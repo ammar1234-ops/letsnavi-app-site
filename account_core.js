@@ -74,7 +74,7 @@ function authMessage(status,j,o={}){
     if(f.heard_from!=null)return 'Choose how you heard about LetsNavi.';
     if(f.referral_code!=null)return f.referral_code||'Use 3 to 20 letters and numbers.';
     if(f.password!=null)return o.password&&o.password.length<PASSWORD_MIN?`Use at least ${PASSWORD_MIN} characters.`:'Enter a password.';
-    if(f.identifier!=null)return /country code/i.test(f.identifier)?'A phone number needs its country code, like +1 512 555 0123.':'That does not look like an email address or a phone number.';
+    if(f.identifier!=null)return 'That does not look like an email address or a phone number.';
     return 'Check the email or phone number and the password, then try again.';
   }
   if(said&&(status===403||status===429))return said;

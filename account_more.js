@@ -256,7 +256,7 @@
     const had = !!(me && me.phone);
     const L = layer(had ? 'Change phone number' : 'Add a phone number');
     L.body.innerHTML = `<form class="stf" novalidate><p class="hint">${had ? 'The new number replaces the old one, and needs to be verified again.' : 'You can sign in with it, and get codes by text message.'}</p>
-      <label>Phone number<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+1 555 123 4567" value="${had ? esc(me.phone) : ''}" required></label>
+      <label>Phone number<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="713 555 0123" value="${had ? esc(me.phone) : ''}" required></label>
       <label>Your password<input name="pw" type="password" autocomplete="current-password" required></label>
       <div class="err" role="alert"></div><button class="plgo" type="submit">Save phone number</button></form>`;
     const f = L.body.querySelector('form'), err = f.querySelector('.err');
@@ -271,7 +271,7 @@
       if (r.status === 200 && r.j && r.j.id) { me = r.j; say('Phone number saved. Verify it with a code.'); L.close(); if (after) after(); try { NAVI_SETTINGS.reload(); } catch (x) {} return; }
       if (r.status === 401) { L.close(); needSignIn(); return; }
       err.textContent = r.status === 403 ? 'That password isn’t right.' : r.status === 409 ? 'That phone number is already on another account.'
-        : r.status === 422 ? 'That doesn’t look like a phone number. Include the country code, like +1.' : detail(r, 'That didn’t save. Try again.');
+        : r.status === 422 ? 'That doesn’t look like a phone number.' : detail(r, 'That didn’t save. Try again.');
     });
   }
   async function onInfo(L) {

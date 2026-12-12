@@ -679,7 +679,7 @@ async function answer(q,box){
   const res=solve(it,D);res.ctx._event=res.sections.some(s=>s.type==='event');
   box.classList.add('nb');box._brain={it,res};box._pts=res.pts;
   const meta=box.querySelector('.meta');if(meta)meta.textContent=title(nice(it.m)).toUpperCase();
-  try{map.getSource('hits').setData({type:'FeatureCollection',features:res.pts.map((c,i)=>({type:'Feature',geometry:{type:'Point',coordinates:c},properties:{i:i+1}}))});}catch(e){}
+  try{map.getSource('hits').setData({type:'FeatureCollection',features:res.pts.map((c,i)=>({type:'Feature',geometry:{type:'Point',coordinates:c},properties:{i:i+1}}))});window.naviRings=true;}catch(e){}
   // only the newest answer tours: an older one still being written must not take the map from the question asked after it
   // on the NAVI page the tour waits for "Show these on the map" (concierge.js); asked over the map, it starts by itself
   box._tour=()=>naviTour(res,it,0);

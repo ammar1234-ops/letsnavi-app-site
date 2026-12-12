@@ -503,7 +503,7 @@ function show(box,j,m,opts,nearSent){
   // the stops' details and first photos load while the reply is typed and the camera flies, so the first card lands with its photo
   if(stops.length&&typeof tourPrefetch==='function')tourPrefetch(stops.map(s=>s.f));
   const meta=box.querySelector('.meta');if(meta)meta.textContent=`${cityName(m).toUpperCase()} \u00b7 NAVI 1.0`;
-  try{map.getSource('hits').setData({type:'FeatureCollection',features:stops.map((s,i)=>({type:'Feature',geometry:{type:'Point',coordinates:s.xy},properties:{i:i+1}}))});}catch(e){}
+  try{map.getSource('hits').setData({type:'FeatureCollection',features:stops.map((s,i)=>({type:'Feature',geometry:{type:'Point',coordinates:s.xy},properties:{i:i+1}}))});window.naviRings=true;}catch(e){}
   const reply=esc(j.reply);
   if(stops.length)box._tour=()=>startTour(stops,m,0);
   typeInto(box.querySelector('.txt'),reply,12,()=>{render(box,j,stops,nearSent);});
