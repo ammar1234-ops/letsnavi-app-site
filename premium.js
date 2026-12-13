@@ -14,6 +14,44 @@
   const signedIn = () => { try { return localStorage.getItem('atlas.signedin') === '1'; } catch (e) { return false; } };
   const needSignIn = () => { try { window.NAVI_SOCIAL && NAVI_SOCIAL.needSignIn ? NAVI_SOCIAL.needSignIn() : NAVI_API.signin(); } catch (e) {} };
   const said = t => { try { window.NAVI_SOCIAL && NAVI_SOCIAL.said ? NAVI_SOCIAL.said(t) : (typeof toast === 'function' && toast(t)); } catch (e) {} };
+  /* The app's own Premium screen needs the app to hold this map's session. It used to learn it only from a sign in made
+     inside the app, so a person already signed in was asked to sign in again before the free trial (Ammar, 13 Dec 2026).
+     The page hands the session over (POST /api/auth/app-session answers only the app's WebView) when it loads signed in,
+     and again just before Premium opens; the app reads the account before the screen shows. */
+  let handed = null, handedAt = 0;
+  function handOver(again) {
+    if (!inApp() || !signedIn() || !window.LetsNaviNative) return Promise.resolve(false);
+    if (handed && !again) return handed;
+    handed = fetch('/api/auth/app-session', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' } })
+      .then(r => r.ok ? r.json() : null)
+      .then(j => {
+        if (!j || typeof j.token !== 'string') return false;
+        LetsNaviNative.postMessage(JSON.stringify({ type: 'session', token: j.token })); handedAt = Date.now(); return true;
+      })
+      .catch(() => false);
+    return handed;
+  }
+  async function openInApp(btn) {
+    const was = btn.textContent; btn.disabled = true; btn.textContent = 'Opening…';
+    const ok = await handOver(false);
+    // the app reads the account for the session it was just given; give it a moment before its screen asks
+    const wait = ok ? Math.max(0, 1500 - (Date.now() - handedAt)) : 0;
+    if (wait) await new Promise(r => setTimeout(r, wait));
+    btn.disabled = false; btn.textContent = was;
+    try { LetsNaviNative.postMessage(JSON.stringify({ type: 'open', screen: 'premium' })); } catch (e) {}
+  }
+  if (inApp()) {
+    setTimeout(() => handOver(false), 1200);
+    window.addEventListener('navi:auth', e => { if (e.detail && e.detail.signedIn) handOver(true); });
+  }
+  // Every Premium button ([data-ln-native="premium"], this page's or one the app adds) gets the session first.
+  // on window, so it runs before the app's own click catcher on the document
+  window.addEventListener('click', e => {
+    const b = e.target && e.target.closest && e.target.closest('[data-ln-native="premium"]');
+    if (!b || !inApp() || !signedIn() || Date.now() - handedAt < 5 * 60 * 1000) return;
+    e.preventDefault(); e.stopImmediatePropagation(); openInApp(b);
+  }, true);
   async function api(path, opts = {}) {
     try {
       const r = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
