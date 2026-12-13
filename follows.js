@@ -118,7 +118,7 @@
     if (!id) { said('That profile is not available.'); return; }
     const L = layer('Profile'); L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
     const r = await api(`/api/people/${encodeURIComponent(id)}`);
-    if (r.status !== 200 || !r.j) { L.body.innerHTML = `<div class="nvs-empty"><b>Profile not available</b>${r.status === 404 ? 'This person is not on LetsNavi or you cannot see them.' : 'Check your connection and try again.'}</div>`; return; }
+    if (r.status !== 200 || !r.j) { L.body.innerHTML = `<div class="nvs-empty"><b>Profile not available</b>${r.status === 404 ? 'This person is not on LETSNAVI or you cannot see them.' : 'Check your connection and try again.'}</div>`; return; }
     const p = r.j; ids.set(String(p.username).toLowerCase(), String(p.id));
     if (p.is_me) { L.close(); document.querySelectorAll('.nvs-layer').forEach(x => x.remove()); document.querySelector('nav.tabs [data-tab="profile"]')?.click(); return; }
     L.el.querySelector('.nvs-top h2').textContent = p.username ? `@${p.username}` : 'Profile';
@@ -238,7 +238,7 @@
         top.querySelector('[data-newmsg]').addEventListener('click', () => find({ forMessage: true }));
       }
       const empty = l.querySelector('.nvs-empty');
-      if (empty && /LetsNavi app/.test(empty.textContent)) empty.innerHTML = '<b>No messages yet</b>Tap the plus to message a friend.';
+      if (empty && /LETSNAVI app/.test(empty.textContent)) empty.innerHTML = '<b>No messages yet</b>Tap the plus to message a friend.';
     });
   };
   let queued = false;

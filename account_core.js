@@ -1,6 +1,6 @@
 /* Atlas sign up and the one-time age and Terms check, the pure part (23 Nov 2026). No DOM, so plain node tests it
    (tools/account.test.mjs). navi_api.js draws the forms.
-   The rule is the app's and the backend's (Ammar Mosleh, 3 November 2026; LETSNAVI-LEGAL-001 section 03): LetsNavi is for people
+   The rule is the app's and the backend's (Ammar Mosleh, 3 November 2026; LETSNAVI-LEGAL-001 section 03): LETSNAVI is for people
    18 and over. Sign up sends a date of birth, and the Terms and Privacy versions once both are in force (GET /api/legal/versions).
    A signed in account the server marks date_of_birth_required or terms_acceptance_required is asked once, before anything else.
    The server decides: it refuses under 18 with its own sentence, which is shown as it is. Nothing here lets anyone past it. */
@@ -41,8 +41,8 @@ function consentParts(askAge,versions){
   return [askAge?'I am 18 or older and agree to the ':'I agree to the ',['Terms of Service',(versions&&versions.terms_url)||TERMS_URL],' and the ',['Privacy Policy',(versions&&versions.privacy_url)||PRIVACY_URL],'.'];
 }
 function checkIntro(askAge,askTerms){
-  if(askAge&&askTerms)return 'LetsNavi is for people 18 and over. Add your date of birth and accept the Terms of Service and the Privacy Policy to carry on.';
-  if(askAge)return 'LetsNavi is for people 18 and over. Add your date of birth to carry on. Only the year is kept.';
+  if(askAge&&askTerms)return 'LETSNAVI is for people 18 and over. Add your date of birth and accept the Terms of Service and the Privacy Policy to carry on.';
+  if(askAge)return 'LETSNAVI is for people 18 and over. Add your date of birth to carry on. Only the year is kept.';
   return 'The Terms of Service and the Privacy Policy have changed. Read them and accept to carry on.';
 }
 
@@ -61,24 +61,24 @@ function fieldErrors(j){
   return out;
 }
 /* What a refused sign up or sign in says, in the app's words (navi_mobile sign_in_panel.dart). A sentence the server writes for
-   people ("LetsNavi is for people 18 and over.") is shown as it is. 401 never says which half was wrong. */
+   people ("LETSNAVI is for people 18 and over.") is shown as it is. 401 never says which half was wrong. */
 function authMessage(status,j,o={}){
   const said=j&&typeof j.detail==='string'&&j.detail?j.detail:'';
-  if(!status)return 'LetsNavi could not be reached. Check your connection.';
+  if(!status)return 'LETSNAVI could not be reached. Check your connection.';
   if(status===409)return 'That email or phone number is already registered. Sign in instead.';
   if(status===401)return 'That email or phone number and password do not match.';
   if(status===422){
     if(said)return said;
     const f=fieldErrors(j);
     if(f.date_of_birth!=null)return 'Enter your real date of birth.';
-    if(f.heard_from!=null)return 'Choose how you heard about LetsNavi.';
+    if(f.heard_from!=null)return 'Choose how you heard about LETSNAVI.';
     if(f.referral_code!=null)return f.referral_code||'Use 3 to 20 letters and numbers.';
     if(f.password!=null)return o.password&&o.password.length<PASSWORD_MIN?`Use at least ${PASSWORD_MIN} characters.`:'Enter a password.';
     if(f.identifier!=null)return 'That does not look like an email address or a phone number.';
     return 'Check the email or phone number and the password, then try again.';
   }
   if(said&&(status===403||status===429))return said;
-  return o.registering?'That account could not be created.':'LetsNavi could not sign you in right now.';
+  return o.registering?'That account could not be created.':'LETSNAVI could not sign you in right now.';
 }
 /* The legal check's answer: 422 with no field and a sentence is the under-18 refusal while the age was asked. */
 function isUnder18Refusal(status,j,askedAge){return askedAge&&status===422&&!!j&&typeof j.detail==='string'&&!!j.detail;}

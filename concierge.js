@@ -9,7 +9,7 @@
      Show on map and See more; after three cards, the rest as short rows;
    - a plan as a timeline, the times taken from NAVI's own reply, the line between stops saying how far apart they are;
    - for a booking question, a "NAVI suggests" card. NAVI does not hold tables: Book opens the place's own reservation page or website,
-     from LetsNavi's stored record (GET /api/places/{id}/profile, never the bare /api/places/{id}), or Call when only a phone is stored.
+     from LETSNAVI's stored record (GET /api/places/{id}/profile, never the bare /api/places/{id}), or Call when only a phone is stored.
      A place with neither is skipped, so no Book button ever does nothing. "Did you book it? Yes, save it" adds it to Your bookings
      and to Wallet, in this browser. Where Book goes is booking_core.js bookLink, the same as the place card's Book: an OpenTable or
      Resy page opens with the party (and the day, where its links carry one) already chosen; with no booking link, Call when a phone
@@ -381,7 +381,7 @@ async function candidates(box,q,m,at){
 }
 /* How to book one place, from its stored record, by booking_core.js bookLink (the place card's Book asks it too): its booking page,
    opened with the party and day already chosen where that page's own links carry them; else Call when a phone is stored; else its
-   website. null when LetsNavi holds none of them. */
+   website. null when LETSNAVI holds none of them. */
 async function linkFor(o,pr){
   let uuid=o.rid||(o.p.kind==='dbplace'?o.p.id:null);
   if(!uuid&&o.p.i!=null){const j=await idsFor(o.p.m);uuid=j[o.p.i]||null;}
@@ -409,7 +409,7 @@ function propHTML(o,pr){
   const bits=dot(kindText(p,d).replace(/ restaurant$/i,''),h?`${dist(KM(h,o.xy))} from downtown`:'',pr.said==='tonight'&&st&&st.cls==='ok'?st.text.replace(/^Open now · c/,'C'):'');
   const res=(d.fe||[]).includes('reservations')||o.link.via==='reservation';
   const on=o.link.provider&&o.link.provider!=='venue'&&BC.NAMES[o.link.provider]?` on ${BC.NAMES[o.link.provider]}`:'',filled=BC.filledLine(o.link.prefilled);
-  const how=o.link.kind==='call'?'Call them to book; LetsNavi has no booking page for this place.'
+  const how=o.link.kind==='call'?'Call them to book; LETSNAVI has no booking page for this place.'
     :o.link.kind==='website'?'Website opens their site; book there, or call them.'
     :`Book opens their reservation page${on}${filled?`, with ${filled.replace(/^Table/,'a table')} already chosen`:''}, and you pick the time there.`;
   return `<div class="cc-prop g-${groupOf(p.k||p.c)}" ${refOf(p,o.xy,name)}><div class="cclab"><span class="spark">✦</span> NAVI suggests</div>
@@ -491,7 +491,7 @@ async function premium(box){
   store.setItem(PREM,'1');
   const days=await trialDays();if(!box.isConnected)return;
   const at=box.querySelector('.cc-propw')||box.querySelector('.txt');if(!at)return;
-  at.insertAdjacentHTML('afterend',`<div class="cc-prem"><span>LetsNavi Premium gives you unlimited NAVI questions.${days?` New to Premium? Your first ${days} days are free.`:''}</span><button data-cc="prem" aria-label="Hide this note">${I.x}</button></div>`);
+  at.insertAdjacentHTML('afterend',`<div class="cc-prem"><span>LETSNAVI Premium gives you unlimited NAVI questions.${days?` New to Premium? Your first ${days} days are free.`:''}</span><button data-cc="prem" aria-label="Hide this note">${I.x}</button></div>`);
 }
 
 /* ---------------------------------------------------------------- when an answer is written: the tour button, a booking card, Premium

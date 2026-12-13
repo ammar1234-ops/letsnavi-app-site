@@ -5,7 +5,7 @@
    - on a sign-out or an account delete, removes what this browser kept for that account (saves, plans, NAVI history, bookings),
      so the next person on a shared phone or browser never sees it and it is never copied into their account (AT-05);
    - tells the iPhone app {type:"signout"} when the page stops being signed in, so the app drops its saved sign-in too (PH-03).
-   And one rule for an expired or dead session (AT-09): any 401 from LetsNavi's own /api while the page thinks it is signed in turns
+   And one rule for an expired or dead session (AT-09): any 401 from LETSNAVI's own /api while the page thinks it is signed in turns
    the whole page back to guest. Sign-in, sign-up, password and delete answers are left out: there a 401 means a wrong password. */
 (function () {
   'use strict';
@@ -55,7 +55,7 @@
      ("expired": the person's things stay, they are theirs and come back when they sign in again). */
   function out(reason) { why = reason || 'signout'; const s = store(); try { if (s) s.removeItem(SIGNED); else why = null; } catch (e) { why = null; } }
 
-  /* AT-09: a 401 from LetsNavi's own API (this host, or api.letsnavi.com from the iPhone app) while signed in ends the session. */
+  /* AT-09: a 401 from LETSNAVI's own API (this host, or api.letsnavi.com from the iPhone app) while signed in ends the session. */
   function sessionEnded(url, status) {
     if (status !== 401 || !isIn()) return false;
     let u = null; try { u = new URL(url, location.href); } catch (e) { return false; }
@@ -74,7 +74,7 @@
     };
   }
   /* AT-18: a guest's pages (Profile, Settings) ask the server who is signed in once per visit, not on every open, and make no
-     account-only call when nobody is. A browser whose cookie still works without the flag (signed in on another LetsNavi page) is
+     account-only call when nobody is. A browser whose cookie still works without the flag (signed in on another LETSNAVI page) is
      found by this one check, and Profile and Settings show its account as they did before; the flag is left as it is, so a sign-out
      whose logout did not reach the server is not undone. After a sign-out the answer is known: nobody. */
   let checked = null;

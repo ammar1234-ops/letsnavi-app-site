@@ -1,5 +1,5 @@
 /* Your bookings, kept in this browser (no account needed), with no page in them so plain node tests them (tools/bookings.test.mjs).
-   Wallet › Bookings and NAVI's "Your bookings" strip read the same list. Only what the person told LetsNavi goes in: Book opens the
+   Wallet › Bookings and NAVI's "Your bookings" strip read the same list. Only what the person told LETSNAVI goes in: Book opens the
    venue's page and keeps a planned entry; "Did you book it? Yes, save it" marks it booked; No takes it out. NAVI never makes one up.
    An entry: {id, name, m (city), db (a database place's id), pid (an Atlas place id), date 'YYYY-MM-DD' (also as day, which the
    NAVI page's first version reads), time 'HH:MM', party, provider, url, tel, xy, c, status 'planned'|'booked'|'cancelled', at}.

@@ -12,7 +12,7 @@
     try { const r = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...opts }); let j = null; try { j = await r.json(); } catch (e) {} return { status: r.status, j }; }
     catch (e) { return { status: 0, j: null }; }
   }
-  // a photo from LetsNavi's own camera or the library (camera.js); the library alone if the camera script isn't there
+  // a photo from LETSNAVI's own camera or the library (camera.js); the library alone if the camera script isn't there
   function pick(then, title) {
     if (window.NAVI_CAMERA) { NAVI_CAMERA.choose(title).then(b => { if (b) then(b); }); return; }
     const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.style.display = 'none';
@@ -104,7 +104,7 @@
   /* ---- Posting (Ammar, 28 Nov 2026): "There is only one kind of profile post: experience. Users can go back any time and edit the
      post to add a location." The plus on your photo, in Community and on Profile, is the only way to post: a story (gone after a day,
      POST /api/stories) or an experience (a public moment on your profile, POST /api/moments, experience=true). Either can be tagged
-     with a place from LetsNavi's own places, found by typing its name (GET /api/places/search in the map's city); an experience's
+     with a place from LETSNAVI's own places, found by typing its name (GET /api/places/search in the map's city); an experience's
      place can be added or changed later from its menu (PATCH /api/moments/{id}). */
   function shareMenu(extra = []) {
     if (!signedIn()) { signin(); return; }
@@ -181,7 +181,7 @@
       if (r.status === 409) { sh.close(); said('Choose a username first.'); window.NAVI_SETTINGS && NAVI_SETTINGS.username(); return; }
       go.textContent = label; go.disabled = false; note.hidden = false;
       note.textContent = r.status === 413 ? 'That photo is too big.' : r.status === 415 ? 'Choose a JPEG, PNG, WebP or HEIC photo.' : r.status === 429 ? 'You have shared a lot today. Try again later.'
-        : r.status === 422 ? 'That place is not on LetsNavi.' : r.status === 403 ? 'Sharing photos is for accounts 18 and over.' : r.status === 401 ? 'Sign in to share.' : 'It did not go up. Try again.';
+        : r.status === 422 ? 'That place is not on LETSNAVI.' : r.status === 403 ? 'Sharing photos is for accounts 18 and over.' : r.status === 401 ? 'Sign in to share.' : 'It did not go up. Try again.';
     });
   }
   /* An experience's place, added or changed after posting. onDone gets the updated moment. */
@@ -189,7 +189,7 @@
     pickPlace(async p => {
       const r = await req(`/api/moments/${encodeURIComponent(m.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ place_id: p.id }) });
       if (r.status === 200) { said(`Tagged at ${p.name}.`); if (onDone) onDone(r.j || { ...m, place: { id: p.id, name: p.name } }); }
-      else said(r.status === 422 ? 'That place is not on LetsNavi.' : r.status === 404 ? 'You can only change your own posts.' : 'The place was not saved. Try again.');
+      else said(r.status === 422 ? 'That place is not on LETSNAVI.' : r.status === 404 ? 'You can only change your own posts.' : 'The place was not saved. Try again.');
     });
   }
   window.NAVI_SHARE = { menu: shareMenu, share, pickPlace, editPlace };
@@ -247,7 +247,7 @@
       const fd = new FormData(); fd.append('photo', file, 'avatar.jpg');
       const r = await req('/api/people/me/avatar', { method: 'PUT', body: fd });
       if (r.status === 200 && r.j) { setFace(av, r.j.avatar_url, r.j.display_name || r.j.username); said('Your profile photo is saved.'); return; }
-      said(r.status === 413 ? 'That photo is too big.' : r.status === 415 ? 'That file is not a photo LetsNavi accepts.' : r.status === 429 ? 'Too many photo tries. Wait an hour and try again.' : r.status === 401 ? 'Sign in to add a photo.' : 'Your photo did not save. Try again.');
+      said(r.status === 413 ? 'That photo is too big.' : r.status === 415 ? 'That file is not a photo LETSNAVI accepts.' : r.status === 429 ? 'Too many photo tries. Wait an hour and try again.' : r.status === 401 ? 'Sign in to add a photo.' : 'Your photo did not save. Try again.');
     });
   }
   async function removePhoto() {

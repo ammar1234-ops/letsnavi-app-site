@@ -111,11 +111,11 @@
     // Navi does not sell this event (an empty list, or one it may not show): the seller's page, as before
     if ((items && !items.length) || r.status === 404) {
       L.close();
-      if (!openSeller(ev.fallbackUrl)) said('Tickets for this event are not sold on LetsNavi.');
+      if (!openSeller(ev.fallbackUrl)) said('Tickets for this event are not sold on LETSNAVI.');
       return;
     }
     if (!items) {
-      L.body.innerHTML = `${headHtml(ev)}<p class="nvt-err">${esc(r.status === 0 ? 'LetsNavi can’t be reached right now. Try again in a moment.' : 'Tickets did not load. Try again.')}</p><button type="button" class="plgo" data-again>Try again</button>${ev.fallbackUrl ? '<button type="button" class="nvt-link" data-seller>See the seller’s page instead</button>' : ''}`;
+      L.body.innerHTML = `${headHtml(ev)}<p class="nvt-err">${esc(r.status === 0 ? 'LETSNAVI can’t be reached right now. Try again in a moment.' : 'Tickets did not load. Try again.')}</p><button type="button" class="plgo" data-again>Try again</button>${ev.fallbackUrl ? '<button type="button" class="nvt-link" data-seller>See the seller’s page instead</button>' : ''}`;
       L.body.querySelector('[data-again]').addEventListener('click', () => { L.close(); open(ev); });
       const s = L.body.querySelector('[data-seller]'); if (s) s.addEventListener('click', () => openSeller(ev.fallbackUrl));
       return;
@@ -204,7 +204,7 @@
       <div class="nvt-total"><span>Total</span><b>${esc(total)}</b></div>
       <div class="nvt-card" data-card><div class="nvs-empty" style="color:#555">Loading the secure card form…</div></div>
       <p class="nvt-err" data-err role="alert"></p><button type="button" class="plgo" data-pay disabled>Pay ${esc(total)}</button>
-      <p class="nvt-fine">Card details go straight to Stripe. LetsNavi never sees your card number. Your tickets appear once Stripe confirms the payment.</p>`;
+      <p class="nvt-fine">Card details go straight to Stripe. LETSNAVI never sees your card number. Your tickets appear once Stripe confirms the payment.</p>`;
     const err = L.body.querySelector('[data-err]'), btn = L.body.querySelector('[data-pay]'), hold = L.body.querySelector('[data-hold]');
     let paying = false;
     const tick = () => {

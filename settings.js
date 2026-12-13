@@ -27,7 +27,7 @@
     const d = r && r.j && r.j.detail;
     if (typeof d === 'string' && d) return d;
     if (Array.isArray(d) && d[0] && d[0].msg) return String(d[0].msg).replace(/^Value error, /, '');
-    return r && r.status === 0 ? 'LetsNavi can’t be reached right now. Try again in a moment.' : fb;
+    return r && r.status === 0 ? 'LETSNAVI can’t be reached right now. Try again in a moment.' : fb;
   };
 
   const css = `
@@ -90,7 +90,7 @@
   function draw() {
     if (!acct) {
       top.innerHTML = `<h3 class="pfsec">Account</h3>
-        <div class="pfblock"><div class="signin" style="margin:0"><div><b>Sign in to set your username, interests and what NAVI remembers.</b><span>Your account works the same here and in the LetsNavi app.</span></div><button class="plgo sm" data-signin>Sign in</button></div></div>
+        <div class="pfblock"><div class="signin" style="margin:0"><div><b>Sign in to set your username, interests and what NAVI remembers.</b><span>Your account works the same here and in the LETSNAVI app.</span></div><button class="plgo sm" data-signin>Sign in</button></div></div>
         <h3 class="pfsec">NAVI</h3><div class="pfblock rows">${histRows()}</div>`;
       return;
     }
@@ -104,7 +104,7 @@
         <button type="button" class="pfgo" data-act="profile"><span>Username and profile</span><span class="pfsetv">${person && person.username ? '@' + esc(person.username) : 'Choose a username'}</span></button>
         <button type="button" class="pfgo" data-act="info"><span>Personal information</span></button>
         <button type="button" class="pfgo" data-act="city"><span>My city</span><span class="pfsetv">${esc(city)}</span></button>
-        <button type="button" class="pfgo" data-act="premium"><span>LetsNavi Premium</span><span class="pfsetv">${acct.premium ? 'On' : 'Off'}</span></button>
+        <button type="button" class="pfgo" data-act="premium"><span>LETSNAVI Premium</span><span class="pfsetv">${acct.premium ? 'On' : 'Off'}</span></button>
         <button type="button" class="pfgo" data-act="board"><span>Leaderboard</span><span class="pfsetv">${board ? (board.hidden ? 'Hidden' : esc(board.display_name || '')) : ''}</span></button>
         <button type="button" class="pfgo" data-act="host"><span>Host events</span><span class="pfsetv">Tickets and check-ins</span></button>
         <button type="button" class="pfgo" data-act="blocked"><span>Blocked people</span></button>
@@ -213,7 +213,7 @@
       });
     },
     premium() {
-      const L = layer('LetsNavi Premium');
+      const L = layer('LETSNAVI Premium');
       L.body.innerHTML = `<div class="stf"><div class="sw"><span>Premium<small>${acct.premium ? 'On for this account.' : 'Off for this account.'}</small></span><b>${acct.premium ? 'On' : 'Off'}</b></div>
         <p class="hint">Premium gives NAVI without a monthly question limit. It is managed where you started it.</p></div>`;
     },
@@ -267,7 +267,7 @@
         <div class="err" role="alert"></div><button class="plgo stdanger" type="submit">Delete my account</button></form>`;
       const f = L.body.querySelector('form');
       f.addEventListener('submit', async e => {
-        e.preventDefault(); if (!confirm('Delete your LetsNavi account permanently?')) return;
+        e.preventDefault(); if (!confirm('Delete your LETSNAVI account permanently?')) return;
         const btn = f.querySelector('[type=submit]'); busy(btn, true, 'Deleting');
         const r = await api('/api/auth/account', 'DELETE', { password: f.pw.value }); f.pw.value = '';
         busy(btn, false, 'Delete my account');

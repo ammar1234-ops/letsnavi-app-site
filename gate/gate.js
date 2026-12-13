@@ -65,8 +65,8 @@
     $('password').autocomplete = m === 'up' ? 'new-password' : 'current-password';
     $('pwLabel').textContent = m === 'up' ? `Password, at least ${AC.PASSWORD_MIN} characters` : 'Password';
     btn.textContent = m === 'up' ? 'Create account' : 'Sign in';
-    $('title').textContent = m === 'up' ? 'Get into LetsNavi' : 'Welcome back';
-    $('lede').textContent = m === 'up' ? 'The LetsNavi map and NAVI are for members. Create your free account to get in.' : 'Sign in to open the map.';
+    $('title').textContent = m === 'up' ? 'Get into LETSNAVI' : 'Welcome back';
+    $('lede').textContent = m === 'up' ? 'The LETSNAVI map and NAVI are for members. Create your free account to get in.' : 'Sign in to open the map.';
     err.textContent = ''; btn.disabled = false; if (m === 'up') gate();
   }
   $('tabUp').addEventListener('click', () => setMode('up'));
@@ -77,13 +77,13 @@
   async function register() {
     const identifier = f.elements.identifier.value.trim(), password = f.elements.password.value;
     if (!identifier || !password) { err.textContent = 'Enter your email or phone and a password.'; return; }
-    if (!$('heard').value) { err.textContent = 'Choose how you heard about LetsNavi.'; return; }
+    if (!$('heard').value) { err.textContent = 'Choose how you heard about LETSNAVI.'; return; }
     const dob = AC.birthDate(f.elements.bday.value, f.elements.bmonth.value, f.elements.byear.value);
     if (!dob.ok) { err.textContent = dob.message; return; }
     if (!$('agree').checked) return;
     // The box ticked was drawn from these versions; if they had not arrived, it is drawn again and asked again.
     let v = versions;
-    if (!v) { v = await loadVersions(); if (!v) { err.textContent = 'LetsNavi could not be reached. Check your connection.'; return; }
+    if (!v) { v = await loadVersions(); if (!v) { err.textContent = 'LETSNAVI could not be reached. Check your connection.'; return; }
       if (AC.inForce(v)) { drawConsent(v); err.textContent = 'Read the Terms of Service and the Privacy Policy, then tick the box again.'; return; } }
     btn.disabled = true; err.textContent = '';
     const r = await call('/api/auth/register', 'POST', AC.registerBody({ identifier, password, dateOfBirth: dob.value, heardFrom: $('heard').value, referral: f.elements.referral.value }, v));
@@ -127,7 +127,7 @@
       rGo.disabled = true; const r = await call('/api/auth/password/forgot', 'POST', { identifier: v }); rGo.disabled = false;
       if (r.status === 202 || (r.status >= 200 && r.status < 300)) {
         rEmail = v; $('rCodeBox').hidden = false; rGo.textContent = 'Set new password';
-        $('resetNote').textContent = `If ${v} has a LetsNavi account, a six-digit code is on its way.`; setTimeout(() => $('rCode').focus(), 30); return;
+        $('resetNote').textContent = `If ${v} has a LETSNAVI account, a six-digit code is on its way.`; setTimeout(() => $('rCode').focus(), 30); return;
       }
       rErr.textContent = (r.j && typeof r.j.detail === 'string' && r.j.detail) || 'That didn’t work. Try again.'; return;
     }

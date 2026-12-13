@@ -117,7 +117,7 @@
   function orderRefusal(status, j) {
     const d = detailOf(j);
     switch (status) {
-      case 0: return 'LetsNavi can’t be reached right now. Nothing was charged; try again in a moment.';
+      case 0: return 'LETSNAVI can’t be reached right now. Nothing was charged; try again in a moment.';
       case 401: return 'Sign in to get tickets.';
       case 404: return 'These tickets are no longer available.';
       case 409: return d || 'These tickets can’t be bought right now.';
@@ -264,7 +264,7 @@
   function hostRefusal(status, j, fallback) {
     const d = detailOf(j);
     switch (status) {
-      case 0: return 'LetsNavi can’t be reached right now. Try again in a moment.';
+      case 0: return 'LETSNAVI can’t be reached right now. Try again in a moment.';
       case 401: return 'Sign in to host events.';
       case 403: return 'Only owners and managers of a verified business can do that.';
       case 404: return 'That event isn’t one of yours, or it no longer exists.';
@@ -272,7 +272,7 @@
       case 422: return d || 'Some of that is not accepted. Check the fields and try again.';
       case 429: return 'Too many tries. Wait a minute and try again.';
       case 502: return 'Stripe could not be reached. Try again in a moment.';
-      case 503: return d || 'This is not available on LetsNavi yet.';
+      case 503: return d || 'This is not available on LETSNAVI yet.';
       default: return d || fallback || 'That did not work. Try again.';
     }
   }

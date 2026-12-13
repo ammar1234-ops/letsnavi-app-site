@@ -1,10 +1,10 @@
-/* LetsNavi Premium: buy, manage, cancel (Ammar, 27 Nov 2026: "Build all the missing features now, follows and Premium first").
-   Settings > LetsNavi Premium opens this page.
+/* LETSNAVI Premium: buy, manage, cancel (Ammar, 27 Nov 2026: "Build all the missing features now, follows and Premium first").
+   Settings > LETSNAVI Premium opens this page.
    - In the iPhone app: one button hands over to the app's own Premium screen (Apple in-app purchase, restore included). The
      shell catches [data-ln-native="premium"] and opens it; card payments never show inside the app.
    - On the web: the plans (GET /api/billing/premium/plans: monthly, yearly, student, free trial days), then checkout
      (POST /api/billing/premium/checkout {plan}; a billing address first when Stripe Tax asks for one), the card in Stripe's
-     Payment Element, and Premium turning on once Stripe tells LetsNavi (the page checks /api/auth/me for a little while).
+     Payment Element, and Premium turning on once Stripe tells LETSNAVI (the page checks /api/auth/me for a little while).
      Subscribers get Manage or cancel (POST /api/billing/premium/portal, Stripe's portal). Premium billed by Apple is managed
      in the iPhone's Settings, and the page says so.
    Built in its own file: settings.js draws the row; this page replaces the status-only page it used to open. */
@@ -105,7 +105,7 @@
     document.head.appendChild(s);
   }));
 
-  /* Premium turns on when Stripe's webhook reaches LetsNavi, a few seconds after the card goes through. */
+  /* Premium turns on when Stripe's webhook reaches LETSNAVI, a few seconds after the card goes through. */
   async function waitForPremium(seconds = 30) {
     for (let i = 0; i < seconds / 2; i++) {
       const r = await api('/api/auth/me'); if (r.status === 200 && r.j && r.j.premium) return true;
@@ -116,24 +116,24 @@
 
   async function open() {
     if (!signedIn()) { needSignIn(); return; }
-    document.querySelectorAll('.nvs-layer[aria-label="LetsNavi Premium"]').forEach(x => x.remove());
-    const L = layer('LetsNavi Premium'); L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
+    document.querySelectorAll('.nvs-layer[aria-label="LETSNAVI Premium"]').forEach(x => x.remove());
+    const L = layer('LETSNAVI Premium'); L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
     const [me, pl] = await Promise.all([api('/api/auth/me'), api('/api/billing/premium/plans')]);
     if (me.status === 401) { L.close(); needSignIn(); return; }
     const on = !!(me.j && me.j.premium);
-    const perks = '<ul><li>Ask NAVI as much as you like, with no monthly limit</li><li>Plan full days and tours with NAVI</li><li>Support LetsNavi as it grows to more cities</li></ul>';
+    const perks = '<ul><li>Ask NAVI as much as you like, with no monthly limit</li><li>Plan full days and tours with NAVI</li><li>Support LETSNAVI as it grows to more cities</li></ul>';
     if (on) { drawOn(L, perks); return; }
     if (inApp()) {
-      L.body.innerHTML = `<div class="nvp"><h3>LetsNavi Premium</h3>${perks}
+      L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}
         <button type="button" class="nvp-go" data-ln-native="premium">See Premium</button>
         <p class="fine">Premium in the app is bought, restored and cancelled with your Apple ID.</p></div>`;
       return;
     }
     const plans = pl.status === 200 && pl.j && Array.isArray(pl.j.plans) ? pl.j.plans.filter(p => p.available) : [];
     const trial = pl.j && +pl.j.trial_days || 0;
-    if (!plans.length) { L.body.innerHTML = `<div class="nvp"><h3>LetsNavi Premium</h3>${perks}<p class="lead">Premium is not open yet. Check back soon.</p></div>`; return; }
+    if (!plans.length) { L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}<p class="lead">Premium is not open yet. Check back soon.</p></div>`; return; }
     let pick = (plans.find(p => p.eligible && p.key === 'monthly') || plans.find(p => p.eligible) || {}).key;
-    L.body.innerHTML = `<div class="nvp"><h3>LetsNavi Premium</h3>${perks}
+    L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}
       <div class="nvp-plans" role="radiogroup" aria-label="Choose a plan">${plans.map(p => {
         const yearNote = p.interval === 'year' ? `About ${money(Math.round(p.amount_cents / 12), p.currency)} a month` : '';
         const why = p.eligible ? yearNote : (p.why_not || 'Not available on this account.');
@@ -141,7 +141,7 @@
           <span class="n"><b>${esc(PLAN[p.key] || p.key)}</b>${why ? `<small>${esc(why)}</small>` : ''}</span><span class="p">${money(p.amount_cents, p.currency)} <small style="font-weight:500;color:var(--muted,#9b9ba1)">${PER[p.interval] || ''}</small></span></button>`; }).join('')}</div>
       <button type="button" class="nvp-go" data-go${pick ? '' : ' disabled'}>${trial ? `Start your ${trial}-day free trial` : 'Continue'}</button>
       <p class="err" data-err></p>
-      <p class="fine">${trial ? `Free for ${trial} days, then the price above until you cancel. Cancel any time before the trial ends and you pay nothing. ` : 'Renews until you cancel. '}You can cancel in Settings > LetsNavi Premium.</p></div>`;
+      <p class="fine">${trial ? `Free for ${trial} days, then the price above until you cancel. Cancel any time before the trial ends and you pay nothing. ` : 'Renews until you cancel. '}You can cancel in Settings > LETSNAVI Premium.</p></div>`;
     const body = L.body;
     body.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
       pick = b.dataset.k; body.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
@@ -153,12 +153,12 @@
     // In the iPhone app everything goes through Apple (Ammar, 6 Dec 2026): Manage or cancel opens the app's own Premium
     // screen (Apple's subscriptions sheet, Restore purchases), never a card or Stripe page (App Review 3.1.1).
     if (inApp()) {
-      L.body.innerHTML = `<div class="nvp"><span class="nvp-badge">Premium is on</span><h3>Thanks for supporting LetsNavi</h3>${perks}
+      L.body.innerHTML = `<div class="nvp"><span class="nvp-badge">Premium is on</span><h3>Thanks for supporting LETSNAVI</h3>${perks}
         <button type="button" class="nvp-go alt" data-ln-native="premium">Manage or cancel</button>
         <p class="fine">Premium in the app is managed, restored and cancelled with your Apple ID.</p></div>`;
       return;
     }
-    L.body.innerHTML = `<div class="nvp"><span class="nvp-badge">Premium is on</span><h3>Thanks for supporting LetsNavi</h3>${perks}
+    L.body.innerHTML = `<div class="nvp"><span class="nvp-badge">Premium is on</span><h3>Thanks for supporting LETSNAVI</h3>${perks}
       <button type="button" class="nvp-go alt" data-manage>Manage or cancel</button><p class="err" data-err></p></div>`;
     L.body.querySelector('[data-manage]').addEventListener('click', async e => {
       const b = e.currentTarget, err = L.body.querySelector('[data-err]'); b.disabled = true; err.textContent = '';
@@ -174,7 +174,7 @@
     if (btn) btn.disabled = true;
     const r = await api('/api/billing/premium/checkout', { method: 'POST', body: JSON.stringify({ plan, ...(billing || {}) }) });
     if (btn) btn.disabled = false;
-    if (r.status === 409 && /already/i.test(detail(r, ''))) { said('You already have LetsNavi Premium.'); open(); return; }
+    if (r.status === 409 && /already/i.test(detail(r, ''))) { said('You already have LETSNAVI Premium.'); open(); return; }
     if (!(r.status === 201 || r.status === 200) || !r.j) { if (err) err.textContent = detail(r, 'Payments could not be reached. Nothing was charged; try again.'); return; }
     if (r.j.needs_address) { address(L, plan); return; }
     if (r.j.client_secret) { card(L, plan, r.j); return; }
@@ -204,7 +204,7 @@
       <p class="lead">${pay.intent === 'setup' ? `Nothing is charged today.${pay.trial_days ? ` Your ${pay.trial_days}-day trial starts now.` : ''}` : pay.amount_due != null ? `Due today: ${money(pay.amount_due, 'usd')}.` : ''}</p>
       <div class="nvp-card" data-card><div class="nvs-empty" style="color:#555">Loading the secure card form…</div></div>
       <p class="err" data-err></p><button type="button" class="nvp-go" data-pay disabled>${pay.intent === 'setup' ? 'Start my trial' : 'Pay and turn on Premium'}</button>
-      <p class="fine">Card details go straight to Stripe. LetsNavi never sees your card number.</p></div>`;
+      <p class="fine">Card details go straight to Stripe. LETSNAVI never sees your card number.</p></div>`;
     const err = L.body.querySelector('[data-err]'), btn = L.body.querySelector('[data-pay]');
     let stripe, elements;
     try {
@@ -232,7 +232,7 @@
     else L.body.innerHTML = '<div class="nvp"><h3>Payment received</h3><p class="lead">Premium turns on as soon as Stripe confirms it, usually within a minute. Pull down or reopen Settings to see it.</p></div>';
   }
 
-  /* Settings > LetsNavi Premium opens this page instead of the status-only one. */
+  /* Settings > LETSNAVI Premium opens this page instead of the status-only one. */
   document.addEventListener('click', e => {
     const b = e.target && e.target.closest && e.target.closest('#pfSetAcct [data-act="premium"]');
     if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); open();

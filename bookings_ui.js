@@ -14,7 +14,7 @@
    not on screen (the NAVI page was closed), the sheet asks, and its answer also settles the conversation's question
    (the "navi:booking" event), so neither is asked twice.
    NAVI never holds a table, never fills in a booking site for the person, never sees a card number or a password: Book opens the
-   venue's own page and the person books there. "Did you book it?" shows when they come back to LetsNavi (visibilitychange); only
+   venue's own page and the person books there. "Did you book it?" shows when they come back to LETSNAVI (visibilitychange); only
    "Yes, save it" puts a booking in the Wallet. */
 (function(){
 'use strict';
@@ -133,7 +133,7 @@ function answer(yes){
   if(r&&r.ok){say(`Saved: ${b.name}. It is in Wallet › Bookings.`);refreshWallet();changed(b.id,'yes');if(r.entry.id!==b.id)changed(r.entry.id,'yes');}
   else say('This browser is not keeping bookings (a private window, or site data is blocked), so it was not saved.');
 }
-/* Shown when the person comes back to LetsNavi after Book: the tab or the app is visible again. pageshow covers a page restored
+/* Shown when the person comes back to LETSNAVI after Book: the tab or the app is visible again. pageshow covers a page restored
    from the back-forward cache, focus the desktop browsers that keep the tab visible. */
 function onReturn(){
   if(document.visibilityState==='hidden'||asking)return;
@@ -175,7 +175,7 @@ function track(card,link,opts){
 }
 function open(card,opts){
   const c=card||{};opts=withToday(c,opts);const link=linkFor(c,opts);
-  if(link.kind==='none'){say(`LetsNavi has no booking page or number for ${c.name||'this place'} yet.`);return link;}
+  if(link.kind==='none'){say(`LETSNAVI has no booking page or number for ${c.name||'this place'} yet.`);return link;}
   track(c,link,opts);
   go(link.url);
   return link;
@@ -199,7 +199,7 @@ function refreshWallet(){if(walletEl&&document.contains(walletEl))renderWallet(w
 function renderWallet(el,m){
   if(!el)return;walletEl=el;walletM=m;
   const S=store(),ok=BS.storageOk(S),today=todayIn(m),up=ok?BS.upcoming(S,today):[];
-  const head=`<div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg></span><b>Bookings</b></div><p>Tables you told NAVI you booked, kept in this browser, soonest first. LetsNavi does not hold them: the booking is the one you made with the place itself.</p>`;
+  const head=`<div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg></span><b>Bookings</b></div><p>Tables you told NAVI you booked, kept in this browser, soonest first. LETSNAVI does not hold them: the booking is the one you made with the place itself.</p>`;
   if(!ok){el.innerHTML=head+`<div class="empty"><b>This browser is not keeping bookings</b>A private window or blocked site data keeps nothing. Bookings you save here will not stay.</div>`;return;}
   if(!up.length){el.innerHTML=head+`<div class="empty"><b>No bookings yet</b>Tap Book on a place, or ask NAVI for a table. When you book it on the place’s own page and say so, it shows here.</div>`;return;}
   el.innerHTML=head+`<div class="bklist">${up.map((b,i)=>`<div class="bkitem" data-bk="${i}">

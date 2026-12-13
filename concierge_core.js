@@ -1,7 +1,7 @@
 /* The NAVI page as a city concierge (24 Nov 2026): the rules it keeps, with no page in them so plain node can test them
    (tools/concierge.test.mjs). concierge.js draws the page from these.
    - What a question asks for: a table, a plan, tonight, food (the four shortcuts), and the party size of a table.
-   - Where Book goes: only a link LetsNavi has stored for the place (its reservation page, else its website), or its phone. With none
+   - Where Book goes: only a link LETSNAVI has stored for the place (its reservation page, else its website), or its phone. With none
      of them Book is not shown, so there is never a button that does nothing. NAVI does not hold tables.
    - Your bookings: only what the person said they booked ("Did you book it? Yes, save it"), kept in this browser. Nothing is made up.
    - A plan's times are read from NAVI's own reply; a stop the reply gives no time for shows none. */

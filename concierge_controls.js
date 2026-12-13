@@ -1,7 +1,7 @@
 /* The NAVI answer's controls (Ammar's order, 29 Nov 2026). Only the concierge's controls change; the map, its pins, listings,
    Metro, UV, search, satellite and the animations stay as they are (build 36's design is final).
-   1. Share points up and opens LetsNavi's share selector:
-      - Friends: the answer (or plan) goes to friends in Messages. LetsNavi's messages hold text, a photo, a moment, a place or a
+   1. Share points up and opens LETSNAVI's share selector:
+      - Friends: the answer (or plan) goes to friends in Messages. LETSNAVI's messages hold text, a photo, a moment, a place or a
         profile, with no answer or plan card, so it goes as one text message: the question, the start of the reply, the places and a
         link that opens the question on the map (POST /api/conversations, then POST /api/conversations/{id}/messages).
       - Poll: a story poll that copies the listing card, with "Your question" and "Answers". Story polls are on hold until the backend
@@ -307,7 +307,7 @@ function copyNow(text){
 }
 function other(s){
   const text=textOf(s),words=text.endsWith(s.url)?text.slice(0,-s.url.length).trim():text;
-  const title=s.kind==='plan'?'My plan on LetsNavi':'NAVI on LetsNavi';
+  const title=s.kind==='plan'?'My plan on LETSNAVI':'NAVI on LETSNAVI';
   if(nativeShare({title,text:words,url:s.url}))return;
   if(navigator.share){
     let p;try{p=navigator.share({title,text:words,url:s.url});}catch(e){copySheet(s,text);return;}
@@ -344,7 +344,7 @@ async function sendTo(person,text){
 }
 function friends(s,back){
   const S=sheet('Send to friends',{back});
-  if(!signedIn()){S.body.innerHTML=`<div class="nvc-empty"><b>Sign in to send to friends</b>Your friends and messages are part of your LetsNavi account.</div><div class="nvc-foot nvc-solo"><button type="button" class="nvc-btn fill" data-in>Sign in</button></div>`;
+  if(!signedIn()){S.body.innerHTML=`<div class="nvc-empty"><b>Sign in to send to friends</b>Your friends and messages are part of your LETSNAVI account.</div><div class="nvc-foot nvc-solo"><button type="button" class="nvc-btn fill" data-in>Sign in</button></div>`;
     S.body.querySelector('[data-in]').addEventListener('click',()=>{S.close(true);needSignIn();});return;}
   const text=textOf(s);
   S.body.innerHTML=`${cardHTML(s)}<label class="nvc-lab" for="nvcFind">Friends</label><input class="nvc-in" id="nvcFind" type="search" placeholder="Search your friends" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40">
@@ -381,7 +381,7 @@ function poll(s,back){
   S.el.querySelector('.nvc-body').insertAdjacentHTML('afterend',`<div class="nvc-foot"><button type="button" class="nvc-btn" disabled aria-describedby="nvcSoon">Post to story</button><button type="button" class="nvc-btn fill" data-save>Save draft</button></div>`);
   S.body.innerHTML=`${cardHTML(s)}<label class="nvc-lab" for="nvcQ">Your question</label><input class="nvc-in" id="nvcQ" maxlength="${K.Q_MAX}" placeholder="Where should we go?" autocomplete="off">
     <span class="nvc-lab">Answers</span><div class="nvc-anslist"></div><button type="button" class="nvc-btn nvc-add" data-addans>${I.plus}Add an answer</button>
-    <p class="nvc-note" id="nvcSoon">Story polls are not live yet, so LetsNavi does not post this one. Save draft keeps it ${E(keptWhere())}${drafts?` with your ${drafts} other draft${drafts===1?'':'s'}`:''}.</p><p class="nvc-note err" hidden></p>`;
+    <p class="nvc-note" id="nvcSoon">Story polls are not live yet, so LETSNAVI does not post this one. Save draft keeps it ${E(keptWhere())}${drafts?` with your ${drafts} other draft${drafts===1?'':'s'}`:''}.</p><p class="nvc-note err" hidden></p>`;
   startScenes(S.body,s);
   const box=S.body.querySelector('.nvc-anslist'),add=S.body.querySelector('[data-addans]'),err=S.body.querySelector('.err'),q=S.body.querySelector('#nvcQ');
   const read=()=>[...box.querySelectorAll('input')].map(i=>i.value);

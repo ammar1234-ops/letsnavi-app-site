@@ -1,5 +1,5 @@
 /* Navi Door's rules, kept apart from the camera so they can be tested in plain node (tools/door.test.mjs). What a scan answer
-   shows (green VALID, amber ALREADY USED, red INVALID), what an HTTP failure says, whether a decoded QR is a LetsNavi ticket at
+   shows (green VALID, amber ALREADY USED, red INVALID), what an HTTP failure says, whether a decoded QR is a LETSNAVI ticket at
    all, the 3-second repeat filter, and the counters for this door session. The server decides every admission; nothing here
    admits anyone. The QR format mirrors navi_backend/src/navi/domain/ticket_codes.py: `navi:ticket:<ticket id>:<8-char code>`. */
 (() => {
@@ -11,7 +11,7 @@
   // RFC 4648 base32 (A-Z, 2-7). The backend upper-cases before comparing, so lower case still scans.
   const CODE = new RegExp(`^[A-Za-z2-7]{${CODE_LENGTH}}$`);
 
-  /* The ticket id and code in a decoded QR, or null when it is not a LetsNavi ticket's. Same split as the backend's parse_qr:
+  /* The ticket id and code in a decoded QR, or null when it is not a LETSNAVI ticket's. Same split as the backend's parse_qr:
      the prefix, then everything up to the last ':' is the ticket id. The backend writes canonical ids and codes, so anything
      else cannot be one of ours and is refused here without a network call. */
   function parseQr(text) {
@@ -32,8 +32,8 @@
     other_organiser: 'This ticket was sold by another organiser.',
     refunded: 'This ticket was refunded.',
     cancelled: 'This ticket was cancelled.',
-    expired_code: 'Old code. Ask them to reopen the ticket in LetsNavi.',
-    invalid_code: 'This is not a LetsNavi ticket.',
+    expired_code: 'Old code. Ask them to reopen the ticket in LETSNAVI.',
+    invalid_code: 'This is not a LETSNAVI ticket.',
   };
   const typeName = r => (r && r.ticket && typeof r.ticket.ticket_type_name === 'string') ? r.ticket.ticket_type_name : '';
 
@@ -63,8 +63,8 @@
     return { tone: 'invalid', title: 'INVALID', line: msg, detail: '', result: typeof result === 'string' ? result : 'unknown' };
   }
 
-  /* A decoded QR that is not a LetsNavi ticket: shown at once, nothing sent. */
-  const localInvalid = () => ({ tone: 'invalid', title: 'INVALID', line: REASONS.invalid_code, detail: 'Ask for the QR code on their LetsNavi ticket.', result: 'not_navi', local: true });
+  /* A decoded QR that is not a LETSNAVI ticket: shown at once, nothing sent. */
+  const localInvalid = () => ({ tone: 'invalid', title: 'INVALID', line: REASONS.invalid_code, detail: 'Ask for the QR code on their LETSNAVI ticket.', result: 'not_navi', local: true });
 
   /* Any answer that is not a 200: what happened and what to do. `retry` lets the same code be scanned again at once; `halt`
      stops scanning until the person acts (sign in, or leave a door they cannot scan for); `wait` is how long to hold, in ms. */
@@ -77,7 +77,7 @@
       return { tone: 'invalid', title: 'SLOW DOWN', line: 'Too many scans at once. Wait a moment, then scan again.', detail: `Scanning again in ${secs} seconds.`, http: s, retry: true, wait: secs * 1000 };
     }
     if (s === 0) return { tone: 'invalid', title: 'NOT CHECKED', line: 'No connection. The ticket was not checked.', detail: 'Check the signal, then scan it again.', http: s, retry: true };
-    if (s >= 500) return { tone: 'invalid', title: 'NOT CHECKED', line: 'LetsNavi could not check this ticket.', detail: 'Scan it again in a moment.', http: s, retry: true };
+    if (s >= 500) return { tone: 'invalid', title: 'NOT CHECKED', line: 'LETSNAVI could not check this ticket.', detail: 'Scan it again in a moment.', http: s, retry: true };
     if (s === 404) return { tone: 'invalid', title: 'NOT CHECKED', line: 'This event was not found.', detail: 'Close Navi Door and open it again from the event.', http: s, halt: 'missing' };
     if (s === 422) return { tone: 'invalid', title: 'INVALID', line: 'That code could not be read. Scan it again.', detail: '', http: s, retry: true };
     const d = body && body.detail;

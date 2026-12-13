@@ -31,7 +31,7 @@
   }
   const ok = s => s >= 200 && s < 300;
   const detail = (r, fb) => {
-    if (r && r.status === 0) return 'LetsNavi can’t be reached right now. Try again in a moment.';
+    if (r && r.status === 0) return 'LETSNAVI can’t be reached right now. Try again in a moment.';
     const d = r && r.j && r.j.detail;
     if (typeof d === 'string' && d) return d;
     if (Array.isArray(d) && d[0] && d[0].msg) return String(d[0].msg).replace(/^Value error, /, '');
@@ -117,7 +117,7 @@
       setTimeout(() => { try { f.email.focus(); } catch (x) {} }, 50);
     }
     function enter(sent) {
-      L.body.innerHTML = `<form class="stf" novalidate>${sent ? `<p class="ok">Code sent.</p>` : ''}<p class="hint">If <b>${esc(email)}</b> has a LetsNavi account, a six-digit code is on its way. It can take a minute. Check spam too.</p>
+      L.body.innerHTML = `<form class="stf" novalidate>${sent ? `<p class="ok">Code sent.</p>` : ''}<p class="hint">If <b>${esc(email)}</b> has a LETSNAVI account, a six-digit code is on its way. It can take a minute. Check spam too.</p>
         <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" value="${esc(start.code || '')}" required></label>
         <label>New password<input name="pw" type="password" autocomplete="new-password" minlength="${PW_MIN}" placeholder="At least ${PW_MIN} characters" required></label>
         <div class="err" role="alert"></div><button class="plgo" type="submit">Set new password</button>
@@ -435,7 +435,7 @@
     L.body.innerHTML = `<p class="amsec">${esc(stops.length ? when(stops[0].start_local).toUpperCase() : 'NO STOPS')}</p>
       ${stops.length ? `<div class="amblock">${stops.map((s, i) => `<div class="amrow"><span>${esc(s.title)}<small>${esc([clock(s.start_local), s.subtitle].filter(Boolean).join(' · '))}</small></span><button type="button" data-stop="${i}">Map</button></div>`).join('')}</div>` : ''}
       ${p.summary ? `<p class="amnote">${esc(p.summary)}</p>` : ''}
-      <div class="stf"><p class="hint">Saved to your LetsNavi account, so it is in the app too.</p><button type="button" class="plgo stdanger" data-del>Remove this plan</button></div>`;
+      <div class="stf"><p class="hint">Saved to your LETSNAVI account, so it is in the app too.</p><button type="button" class="plgo stdanger" data-del>Remove this plan</button></div>`;
     L.body.addEventListener('click', async e => {
       const sb = e.target.closest('[data-stop]');
       if (sb) {
@@ -459,7 +459,7 @@
   async function drawPasses(nvp) {
     if (window.NAVI_REWARDS_ON !== true) return;
     if (nvp._am || nvp.matches('form') || nvp.querySelector('[data-amgp]')) return;
-    const h = nvp.querySelector('h3'), main = nvp.querySelector('.nvp-badge') || (h && h.textContent.trim() === 'LetsNavi Premium');
+    const h = nvp.querySelector('h3'), main = nvp.querySelector('.nvp-badge') || (h && h.textContent.trim() === 'LETSNAVI Premium');
     if (!main) return; nvp._am = 1;
     const on = !!nvp.querySelector('.nvp-badge');
     const box = document.createElement('div'); box.className = 'amgp'; box.dataset.amgp = '1'; nvp.appendChild(box);
@@ -512,7 +512,7 @@
     if (!(n instanceof HTMLElement) || !n.classList.contains('nvs-layer') || n.dataset.am) return;
     const t = n.getAttribute('aria-label');
     if (t === 'Personal information') onInfo(n);
-    else if (t === 'LetsNavi Premium') watchPremium(n);
+    else if (t === 'LETSNAVI Premium') watchPremium(n);
   }
   new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(onLayer); }).observe(document.body, { childList: true });
   document.querySelectorAll('body>.nvs-layer').forEach(onLayer);

@@ -1,6 +1,6 @@
 /* NAVI 1.0 on Atlas (Ammar, 19 Nov 2026): "ask navi" and "navi concierge" are the same NAVI running it, and it is the real one.
    Every question goes to the concierge API (POST /api/concierge/query, same origin through vercel.json). The API reads the question,
-   searches LetsNavi's data and writes the reply, and it alone decides when a question is hard enough for a model.
+   searches LETSNAVI's data and writes the reply, and it alone decides when a question is hard enough for a model.
    Its records become cards in the listing format and the stops of a tour on the map.
    The in-browser brain (navi_brain.js) answers only when the API cannot be reached or the person asks for it, and the answer says so.
    The search bar at the top never comes here: it matches by code and asks only the backend's place search (index.html). */
@@ -195,7 +195,7 @@ function signForm(){
   return `<form class="nv-in" novalidate data-mode="in">`+
     `<input name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email or phone" aria-label="Email or phone">`+
     `<input name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">`+
-    `<div class="nv-up" hidden><select name="heard" required aria-label="How did you hear about LetsNavi?"><option value="">How did you hear about us?</option>${AC.HEARD.map(([v,t])=>opt(v,t)).join('')}</select>`+
+    `<div class="nv-up" hidden><select name="heard" required aria-label="How did you hear about LETSNAVI?"><option value="">How did you hear about us?</option>${AC.HEARD.map(([v,t])=>opt(v,t)).join('')}</select>`+
     `<input name="referral" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Referral code (optional)" aria-label="Referral code, optional">`+
     `${dobHtml()}${consentHtml(true,versions)}</div>`+
     `<div class="nb-btns" style="margin-top:0"><button type="submit" class="nb-btn red">Sign in</button></div><div class="nv-err" role="alert"></div>`+
@@ -238,7 +238,7 @@ function showCheck(box,u){
     if(!f.isConnected)return;
     if(v&&!AC.inForce(v))f._nv.askTerms=false; // nothing in force after all: there is nothing to accept
     if(!f._nv.askAge&&!f._nv.askTerms){done(box,f);return;}
-    if(!v){f.querySelector('.nv-err').textContent='LetsNavi could not be reached. Check your connection.';return;}
+    if(!v){f.querySelector('.nv-err').textContent='LETSNAVI could not be reached. Check your connection.';return;}
     f.querySelector('[data-box]').innerHTML=consentHtml(f._nv.askAge,v);gate(f);
   });
   if(box.closest('#apLog'))$('apBody').scrollTop=$('apBody').scrollHeight;
@@ -275,14 +275,14 @@ function signedOut(el,said,why){
 async function register(f,box){
   const err=f.querySelector('.nv-err'),btn=f.querySelector('[type=submit]'),identifier=f.elements.identifier.value.trim(),password=f.elements.password.value;
   if(!identifier||!password){err.textContent='Enter your email or phone and a password.';return;}
-  if(!f.elements.heard.value){err.textContent='Choose how you heard about LetsNavi.';return;}
+  if(!f.elements.heard.value){err.textContent='Choose how you heard about LETSNAVI.';return;}
   const dob=dobOf(f);if(!dob.ok){err.textContent=dob.message;return;}
   if(!f.elements.agree.checked)return;
   btn.disabled=true;err.textContent='';
   // The box the person ticked was drawn from these versions. If they never arrived they are asked now, and a box that said less
   // than the server asks is shown again rather than sent as agreement.
   let v=versions;
-  if(!v){v=await loadVersions();if(!v){err.textContent='LetsNavi could not be reached. Check your connection.';gate(f);return;}
+  if(!v){v=await loadVersions();if(!v){err.textContent='LETSNAVI could not be reached. Check your connection.';gate(f);return;}
     if(AC.inForce(v)){drawConsent(f,true,v);err.textContent='Read the Terms of Service and the Privacy Policy, then tick the box again.';return;}}
   if(AC.inForce(v)&&!f.querySelector('[data-consent] a')){drawConsent(f,true,v);err.textContent='Read the Terms of Service and the Privacy Policy, then tick the box again.';return;}
   let r=null;try{r=await post(REGISTER,AC.registerBody({identifier,password,dateOfBirth:dob.value,heardFrom:f.elements.heard.value,referral:f.elements.referral.value},v));}catch(x){}
@@ -304,7 +304,7 @@ async function answerCheck(f,box){
   if(s.askAge){
     const dob=dobOf(f);if(!dob.ok)return fail(dob.message);
     let r=null;try{r=await post(DOB,{date_of_birth:dob.value});}catch(x){}
-    if(!r)return fail('LetsNavi could not be reached. Check your connection.');
+    if(!r)return fail('LETSNAVI could not be reached. Check your connection.');
     if(r.status===401){signedOut(f,'You were signed out. Sign in again.');return;}
     if(AC.isUnder18Refusal(r.status,r.j,true)){
       // Under 18: the server's sentence, as it is. The account is limited by now and asked nothing more.
@@ -319,11 +319,11 @@ async function answerCheck(f,box){
     const v=versions&&AC.inForce(versions)?versions:await loadVersions();
     if(v&&AC.inForce(v)){
       let r=null;try{r=await post(ACCEPT,{terms_version:v.terms_version,privacy_version:v.privacy_version});}catch(x){}
-      if(!r)return fail('LetsNavi could not be reached. Check your connection.');
+      if(!r)return fail('LETSNAVI could not be reached. Check your connection.');
       if(r.status===401){signedOut(f,'You were signed out. Sign in again.');return;}
       if(r.status===422){const nv=await loadVersions();if(nv)drawConsent(f,false,nv);return fail(AC.authMessage(r.status,r.j,{}));}
       if(r.status!==200&&r.status!==409)return fail('That could not be saved. Try again.');
-    }else if(!v)return fail('LetsNavi could not be reached. Check your connection.');
+    }else if(!v)return fail('LETSNAVI could not be reached. Check your connection.');
   }
   done(box,f);
 }

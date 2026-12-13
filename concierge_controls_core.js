@@ -1,9 +1,9 @@
 /* The rules behind the NAVI answer's controls (Ammar's order, 29 Nov 2026), with no page in them so plain node can test them
    (tools/concierge_controls.test.mjs). The page part is concierge_controls.js.
-   - Share: the words a friend gets in Messages. LetsNavi's messages hold text, a photo, a moment, a place or a profile
+   - Share: the words a friend gets in Messages. LETSNAVI's messages hold text, a photo, a moment, a place or a profile
      (POST /api/conversations/{id}/messages); there is no answer or plan card, so an answer or a plan goes as one text message:
      the question, the start of NAVI's reply, its places in order, and a link that opens the question on the map.
-   - Poll: a story poll's question and answers, checked here. LetsNavi has no poll endpoint yet (story polls are on hold until the
+   - Poll: a story poll's question and answers, checked here. LETSNAVI has no poll endpoint yet (story polls are on hold until the
      backend serves and checks them), so a poll is never posted: it is kept as a draft in this browser only.
    - +: NAVI's own plans, kept in this browser like My plans. New plan starts one from the answer's places; Add to plan adds them
      to the newest plan (or starts one when there is none). A place already in the plan is not added twice.
@@ -81,7 +81,7 @@ function clip(s,n){s=clean(s);if(s.length<=n)return s;const cut=s.slice(0,n-1),a
    Always within the backend's 2000 characters: the reply is cut first, then the list of places. */
 function shareText(o){
   const kind=o.kind==='plan'?'plan':'answer',url=str(o.url),places=(o.places||[]).map(p=>({name:clean(p&&p.name),line:clean(p&&p.line),time:clean(p&&p.time)})).filter(p=>p.name);
-  const head=kind==='plan'?`My plan on LetsNavi${o.title?': '+clean(o.title):''}`:`NAVI on LetsNavi${o.q?': '+clip(o.q,140):''}`;
+  const head=kind==='plan'?`My plan on LETSNAVI${o.title?': '+clean(o.title):''}`:`NAVI on LETSNAVI${o.q?': '+clip(o.q,140):''}`;
   const rows=places.map((p,i)=>`${kind==='plan'?(p.time||'Stop '+(i+1)):(i+1)+'.'} ${p.name}${p.line?' · '+p.line:''}`);
   for(let n=Math.min(8,rows.length),r=280;;){
     const body=kind==='answer'&&o.reply?clip(o.reply,r):'';

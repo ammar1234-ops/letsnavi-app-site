@@ -72,7 +72,7 @@ function rundown(){
   return {html:parts.join(' '),outdoorOk};
 }
 
-/* Places that suit the weather, near the middle of the map: LetsNavi's own data. */
+/* Places that suit the weather, near the middle of the map: LETSNAVI's own data. */
 function picks(outdoorOk){
   const c=map.getCenter(),want=outdoorOk?/^(Outdoor|Sports)$/:/^(Arts and Culture|Entertainment|Food and Drink|Shopping)$/;
   const km=(a,b)=>{const r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r;const x=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x));};

@@ -1,6 +1,6 @@
 /* Book and Call, the pure part (24 Nov 2026, Ammar: "Let's get bookings and calls integrated."). No page in it, so plain node tests
    it (tools/booking.test.mjs); the place card's action row and NAVI's "NAVI suggests" card both ask it where Book goes.
-   - Built ONLY from what LetsNavi has stored for the place: its booking links (navi_place_links, or the report's Reserve line), an
+   - Built ONLY from what LETSNAVI has stored for the place: its booking links (navi_place_links, or the report's Reserve line), an
      event's ticket link, its phone and its website. Nothing is fetched and nothing is guessed.
    - NAVI never holds a table and never fills in a booking site for the person. It opens the venue's or the platform's own page, with
      the party size, the day and the time already chosen ONLY where that platform's own links are known to carry them:
@@ -13,7 +13,7 @@
      A date or party left inside a stored OpenTable, Resy or Tock link (a 2023 search, say) is taken out, so the page never opens on
      a day long gone, and a day asked for that is already past (opts.today, the city's date) is never filled in.
    - Only safe addresses: http(s) on a public name (no user:password@, no IP address, no port, no localhost). A platform's link is
-     always opened over https. A reservation link on a host LetsNavi does not know is used only when it is on the venue's own stored
+     always opened over https. A reservation link on a host LETSNAVI does not know is used only when it is on the venue's own stored
      website; ad and click-tracking redirects are never opened.
    - No booking link: Call (tel:, E.164 for US numbers) when a phone is stored, else Website, else nothing. */
 (function(root){
@@ -131,7 +131,7 @@ function isBookingPage(url){
   }
 }
 const isTicketHost=pv=>['ticketmaster','eventbrite','axs','dice','seetickets','ticketweb','universe','eventim','etix','seatgeek','tixr'].includes(pv);
-/* A platform LetsNavi knows is always opened over https (every one of them serves it). */
+/* A platform LETSNAVI knows is always opened over https (every one of them serves it). */
 function httpsOf(u){if(!u||providerOf(u)==='venue')return u;const x=new URL(u);x.protocol='https:';return x.href;}
 /* "www.lostandfoundhouston.com" and "reservations.lostandfoundhouston.com" are one site: the last two labels of the name. */
 const siteOf=u=>{try{return new URL(u).hostname.toLowerCase().split('.').slice(-2).join('.');}catch(e){return '';}};
@@ -145,7 +145,7 @@ function storedBooking(p){
   const facts=p.report&&Array.isArray(p.report.facts)?p.report.facts:[];
   const rf=facts.find(f=>f&&f.key==='reserve_link');if(rf){const m=/https?:\/\/\S+/.exec(str(rf.text));if(m)cands.push(m[0]);}
   cands.push(p.reservation_url,p.booking_url,p.rsv);
-  // a platform's link must be one place's booking page; a link on a host LetsNavi does not know is taken only when it is on the
+  // a platform's link must be one place's booking page; a link on a host LETSNAVI does not know is taken only when it is on the
   // venue's own stored website (anything else could lead anywhere)
   const web=safeUrl(p.website_url||p.website||p.web),site=web&&providerOf(web)==='venue'?siteOf(web):'';
   for(const c of cands){
@@ -192,7 +192,7 @@ function bookLink(place,opts){
   const today=dateOf(o.today)||new Date(Date.now()-864e5).toISOString().slice(0,10);
   if(ask.date&&ask.date<today)ask.date=null;
   const none={party:null,date:null,time:null};
-  // an event: its ticket page is where it is booked. A box office LetsNavi does not know (the arena's own site) only over https.
+  // an event: its ticket page is where it is booked. A box office LETSNAVI does not know (the arena's own site) only over https.
   let tix=safeUrl(p.ticket_url||p.tu);
   if(tix&&(REDIRECT.test(new URL(tix).hostname)||(providerOf(tix)==='venue'&&!/^https:/.test(tix))))tix='';
   if(tix){tix=httpsOf(tix);const pv=providerOf(tix);return {kind:'book',url:tix,label:'Tickets',prefilled:none,provider:pv};}

@@ -49,7 +49,7 @@
     const d = r && r.j && r.j.detail;
     if (typeof d === 'string' && d) return d;
     if (Array.isArray(d) && d[0] && d[0].msg) return String(d[0].msg).replace(/^Value error, /, '');
-    return r && r.status === 0 ? 'LetsNavi can’t be reached right now. Try again in a moment.' : fb;
+    return r && r.status === 0 ? 'LETSNAVI can’t be reached right now. Try again in a moment.' : fb;
   };
   /* Reads are kept for 20 seconds, so Wallet, Community and the pages over them do not ask twice; a write clears what it changed. */
   const kept = new Map();
@@ -270,7 +270,7 @@
 
   /* ================= Rewards ================= */
   const RSTATUS = { issued: 'Ready to use', used: 'Used', expired: 'Expired', revoked: 'Cancelled' };
-  const who = w => w.business_name || w.place_name || 'LetsNavi';
+  const who = w => w.business_name || w.place_name || 'LETSNAVI';
   async function openRewards() {
     if (!REWARDS_ON) return;
     if (!signedIn()) { needSignIn(); return; }
@@ -440,7 +440,7 @@
     navigator.geolocation.getCurrentPosition(p => ok({ latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy_m: Math.min(10000, Math.max(0, p.coords.accuracy || 0)), is_mocked: false }),
       e => no(e), { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
   });
-  const noLocation = e => e && e.code === 1 ? 'Location is off for LetsNavi. Turn it on in your settings to check in.' : 'Your location could not be found. Step outside or wait a moment and try again.';
+  const noLocation = e => e && e.code === 1 ? 'Location is off for LETSNAVI. Turn it on in your settings to check in.' : 'Your location could not be found. Step outside or wait a moment and try again.';
   const going = new Map(); // place id -> a check-in waiting out its 90 seconds, so a second tap shows it instead of starting another
   function done(res, place, s) {
     forget('/api/points', '/api/leaderboard', '/api/quests', '/api/rewards'); refresh();

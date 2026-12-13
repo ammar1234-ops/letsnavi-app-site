@@ -6,7 +6,7 @@
   'use strict';
   const KEY = 'atlas.demo', VERIFY = 'atlas.demo.verify', DONE = 'atlas.demo.done';
   const STEPS = [
-    { h: 'Welcome to LetsNavi', p: 'Your account is ready. Here is a 20-second look at how LetsNavi works, then the map is all yours.' },
+    { h: 'Welcome to LETSNAVI', p: 'Your account is ready. Here is a 20-second look at how LETSNAVI works, then the map is all yours.' },
     { h: 'The map is the app', p: 'Spin the globe and tap a city. Every pin is a place to go or an event happening there, and a bundle opens to show them all.' },
     { h: 'Tap any pin', p: 'You get photos, hours, prices and when it is quieter, where we know it. Save it, share it, book a table or get directions.' },
     { h: 'Ask NAVI, or plan your day', p: 'Ask NAVI for what you want, like “tacos open now”. Plan my day builds a whole day within your budget and plays it on the map.' },

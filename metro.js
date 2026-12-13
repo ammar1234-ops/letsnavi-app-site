@@ -2,7 +2,7 @@
    and get a card like before of the metro stop data. Look at the live build
    how we show data"). Like the live app's transit card: the stop, the line
    and its direction, how far, and the next scheduled times, with Walk and
-   Transit directions. Data: LetsNavi's own stored METRO timetable
+   Transit directions. Data: LETSNAVI's own stored METRO timetable
    (/api/transit/nearby, read only; it never calls METRO). On test.dev the
    page reaches it through its own /api/ (a Vercel rewrite). The card opens
    in NAVI's chat box; closing it flies back to where you were.

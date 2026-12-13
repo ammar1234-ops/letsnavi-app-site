@@ -130,12 +130,12 @@
   /* ---- camera help, by what went wrong */
   const NOTE = '<p class="note">Ticket codes can’t be typed in: the code on its own doesn’t say which ticket it is, so the QR has to be scanned.</p>';
   const HELP = {
-    denied: { h: 'Camera access is off', p: 'Navi Door needs the camera to read tickets. Allow the camera for LetsNavi, then tap Try again.',
-      li: ['<b>LetsNavi app on iPhone:</b> Settings › LetsNavi › turn on Camera.', '<b>Safari:</b> tap <b>aA</b> in the address bar › Website Settings › Camera › Allow.',
+    denied: { h: 'Camera access is off', p: 'Navi Door needs the camera to read tickets. Allow the camera for LETSNAVI, then tap Try again.',
+      li: ['<b>LETSNAVI app on iPhone:</b> Settings › LETSNAVI › turn on Camera.', '<b>Safari:</b> tap <b>aA</b> in the address bar › Website Settings › Camera › Allow.',
         '<b>Chrome:</b> tap the icon left of the address › Permissions › Camera › Allow.'] },
     missing: { h: 'No camera found', p: 'This device has no camera Navi Door can use. Open Navi Door on a phone.', li: [] },
     busy: { h: 'The camera is busy', p: 'Another app or tab may be using it. Close it, then tap Try again.', li: [] },
-    unsupported: { h: 'This browser can’t open the camera', p: 'Open LetsNavi in Safari or Chrome on your phone, then try again.', li: [] },
+    unsupported: { h: 'This browser can’t open the camera', p: 'Open LETSNAVI in Safari or Chrome on your phone, then try again.', li: [] },
     decoder: { h: 'The scanner didn’t load', p: 'Check the connection, then tap Try again.', li: [] },
     event: { h: 'This event can’t be scanned', p: 'Close Navi Door and open it again from the event.', li: [], noRetry: true },
     signin: { h: 'Sign in to scan tickets', p: 'Navi Door scans for the business you run. Sign in, then open it again from the event.', li: [], signin: true },

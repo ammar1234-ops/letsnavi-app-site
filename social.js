@@ -142,7 +142,7 @@
   const ok = s => (s >= 200 && s < 300) || s === 409;
   function said(text) {
     try { if (typeof toast === 'function') { toast(text); return; } } catch (e) {}
-    const s = sheet('LetsNavi'); s.el.insertAdjacentHTML('beforeend', `<div class="nvs-empty">${esc(text)}</div>`); setTimeout(s.close, 2400);
+    const s = sheet('LETSNAVI'); s.el.insertAdjacentHTML('beforeend', `<div class="nvs-empty">${esc(text)}</div>`); setTimeout(s.close, 2400);
   }
   function menu(title, items) {
     const s = sheet(title);
@@ -195,7 +195,7 @@
     const row = c => `<div class="nvs-row" data-cid="${esc(c.id)}">${avatar(c.author)}<div class="t"><b>${esc(c.author.username)}</b> ${esc(c.text)}<small>${ago(c.created_at)}</small></div><button type="button" class="nvs-dots" data-cmenu aria-label="More options for this comment">${I.dots}</button></div>`;
     const r = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`);
     const all = r.status === 200 && r.j && Array.isArray(r.j.comments) ? r.j.comments : [];
-    if (r.status === 401) { list.innerHTML = '<div class="nvs-empty"><b>Sign in to see comments</b>Comments are for people with a LetsNavi account.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; list.querySelector('[data-nvsin]').addEventListener('click', () => { s.close(); needSignIn(); }); }
+    if (r.status === 401) { list.innerHTML = '<div class="nvs-empty"><b>Sign in to see comments</b>Comments are for people with a LETSNAVI account.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; list.querySelector('[data-nvsin]').addEventListener('click', () => { s.close(); needSignIn(); }); }
     else list.innerHTML = all.length ? all.map(row).join('') : '<div class="nvs-empty"><b>No comments yet</b>Start the conversation.</div>';
     list.addEventListener('click', e => {
       const b = e.target.closest('[data-cmenu]'); if (!b) return;
@@ -269,7 +269,7 @@
       }
       if (e.target.closest('[data-share]')) {
         const url = `https://app.letsnavi.com/?moment=${encodeURIComponent(m.id)}`;
-        try { if (navigator.share) await navigator.share({ url, title: 'A moment on LetsNavi' }); else { await navigator.clipboard.writeText(url); } } catch (err) {}
+        try { if (navigator.share) await navigator.share({ url, title: 'A moment on LETSNAVI' }); else { await navigator.clipboard.writeText(url); } } catch (err) {}
       }
     });
   }
@@ -316,7 +316,7 @@
       <form class="nvs-write" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo">${I.camera}</button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message"><button type="submit" disabled>Send</button></form>`);
     const box = L.el.querySelector('.nvs-msgs'), form = L.el.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('[type=submit]'), note = L.el.querySelector('.nvs-note');
     /* a photo in the conversation (Ammar, 29 Nov 2026: "You're not able to send photos in conversations. Enable this"): taken with
-       LetsNavi's own camera or picked from the library, shown above the box, sent with any words (POST .../photos) */
+       LETSNAVI's own camera or picked from the library, shown above the box, sent with any words (POST .../photos) */
     const prev = L.el.querySelector('.nvs-att-prev'); let photo = null;
     const ready = () => { btn.disabled = !photo && !input.value.trim(); };
     const setPhoto = b => { if (prev.querySelector('img').src) URL.revokeObjectURL(prev.querySelector('img').src); photo = b;

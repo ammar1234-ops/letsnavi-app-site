@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0A0A0A">
 <meta name="robots" content="noindex">
-<title>LetsNavi · Tour demo</title>
+<title>LETSNAVI · Tour demo</title>
 <style>
   :root{color-scheme:dark;--bg:#0A0A0A;--surface:#181818;--text:#fff;--body:#E8E8E8;--muted:#A9A9A9;--faint:#8A8A8A;--accent:#FF1238;--border:#303030;--tile:#181818}
   *{box-sizing:border-box}
@@ -79,7 +79,7 @@ const params=new URLSearchParams(location.search);
 let phase="guide", guide=GUIDES.find(g=>g.slug===(params.get("guide")||"").toLowerCase())||null, seconds=10, spot=0, left=0, muted=false, stream=null, timers=[];
 const app=document.getElementById("app");
 function clearTimers(){while(timers.length)clearInterval(timers.pop())}
-function scriptFor(g){const lines=["This is LetsNavi. I am your hands-free guide for "+g.campus+".","Your tour guide today is "+g.name+"."];g.spots.forEach(s=>lines.push("Next stop: "+s.name+". "+s.naviLead));return lines.concat(["Ask me what to do next, where to eat, or what is happening nearby.","I keep leading so you can look up from the phone.","Scan again anytime. Same link for QR and NFC."])}
+function scriptFor(g){const lines=["This is LETSNAVI. I am your hands-free guide for "+g.campus+".","Your tour guide today is "+g.name+"."];g.spots.forEach(s=>lines.push("Next stop: "+s.name+". "+s.naviLead));return lines.concat(["Ask me what to do next, where to eat, or what is happening nearby.","I keep leading so you can look up from the phone.","Scan again anytime. Same link for QR and NFC."])}
 let speakI=0, speaking=false;
 function stopTalk(){speaking=false;speechSynthesis.cancel()}
 function talk(lines){stopTalk();if(!lines.length||muted)return;speaking=true;speakI=0;const next=()=>{if(!speaking||muted)return;const u=new SpeechSynthesisUtterance(lines[speakI%lines.length]);speakI++;u.onend=next;u.onerror=()=>setTimeout(next,400);speechSynthesis.speak(u)};next()}
@@ -106,7 +106,7 @@ function render(){
   }
   const done=phase==="done";
   const s=guide.spots[Math.min(spot,guide.spots.length-1)];
-  app.innerHTML=`<div class="row"><p class="eyebrow">Let's Navi</p><button class="linkish" id="mute">${muted?"Unmute":"Mute"}</button></div><h1>${done?"Keep listening":"NAVI is leading"}</h1><p class="lead">${done?`Demo clock done · narration keeps looping · guide ${guide.name}`:`${left}s left of ${seconds} · guide ${guide.name}`}</p><div class="card"><div class="tag">Demo · Stop ${spot+1}</div><h2>${s.name}</h2><p>${s.naviLead}</p><div style="flex:1"></div><p style="color:var(--faint);font-size:12px;margin-top:12px">Hands-free · NAVI leads</p></div><div class="cam" id="cam" ${stream?"":"hidden"}><video id="v" autoplay muted playsinline></video><label>Reactions · local only</label></div>${done?`<button class="primary" id="open" style="margin-top:16px">Open LetsNavi</button><button class="secondary" id="restart">Restart demo</button>`:""}`;
+  app.innerHTML=`<div class="row"><p class="eyebrow">Let's Navi</p><button class="linkish" id="mute">${muted?"Unmute":"Mute"}</button></div><h1>${done?"Keep listening":"NAVI is leading"}</h1><p class="lead">${done?`Demo clock done · narration keeps looping · guide ${guide.name}`:`${left}s left of ${seconds} · guide ${guide.name}`}</p><div class="card"><div class="tag">Demo · Stop ${spot+1}</div><h2>${s.name}</h2><p>${s.naviLead}</p><div style="flex:1"></div><p style="color:var(--faint);font-size:12px;margin-top:12px">Hands-free · NAVI leads</p></div><div class="cam" id="cam" ${stream?"":"hidden"}><video id="v" autoplay muted playsinline></video><label>Reactions · local only</label></div>${done?`<button class="primary" id="open" style="margin-top:16px">Open LETSNAVI</button><button class="secondary" id="restart">Restart demo</button>`:""}`;
   if(stream){const v=app.querySelector("#v");if(v)v.srcObject=stream}
   app.querySelector("#mute").onclick=()=>{muted=!muted;if(muted)stopTalk();else talk(scriptFor(guide));render()};
   if(done){app.querySelector("#open").onclick=()=>location.href="/";app.querySelector("#restart").onclick=()=>{clearTimers();stopTalk();camOff();phase="guide";guide=GUIDES.find(g=>g.slug===(params.get("guide")||"").toLowerCase())||null;spot=0;render()}}

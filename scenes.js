@@ -4,7 +4,7 @@
    disco lights), sports (the event's own game), concert (a singer on stage,
    the crowd cheering), restaurant (a candlelit dinner and a waiter), cafe,
    bar, museum, shopping and stage (comedy or theater under a spotlight);
-   and ten more from LetsNavi's categories (Ammar, 19 November 2026): fast
+   and ten more from LETSNAVI's categories (Ammar, 19 November 2026): fast
    food (a drive-thru), grocery, movies, arcade, amusement park, fitness,
    family (a playground), car culture (a car show), travel and salon.
    Drawn on the tour's crowd canvas in the same white-with-red-glow figures

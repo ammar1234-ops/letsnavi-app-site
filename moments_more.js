@@ -423,14 +423,14 @@
     if (pb && !pb.querySelector('[data-nvshare]') && typeof plan !== 'undefined' && plan && plan.day && plan.day.stops && plan.day.stops.length) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'plgo ghost nvm-share'; b.dataset.nvshare = '1'; b.innerHTML = `${I.share}Share`;
       b.setAttribute('aria-label', 'Share this plan');
-      b.addEventListener('click', () => { const d = typeof plan !== 'undefined' && plan.day; if (d && d.stops.length) shareLink(dayPayload(d), 'My day on LetsNavi'); });
+      b.addEventListener('click', () => { const d = typeof plan !== 'undefined' && plan.day; if (d && d.stops.length) shareLink(dayPayload(d), 'My day on LETSNAVI'); });
       pb.appendChild(b);
     }
     document.querySelectorAll('.cc-plan .hd:not([data-nvshare])').forEach(hd => {
       hd.dataset.nvshare = '1'; const box = hd.closest('.cc-plan'); if (!box || !box.querySelector('.cc-stop')) return;
       const wrap = document.createElement('div'); while (hd.firstChild) wrap.appendChild(hd.firstChild); hd.appendChild(wrap); hd.classList.add('nvm-hd');
       const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-btn nvm-share'; b.innerHTML = `${I.share}Share`; b.setAttribute('aria-label', 'Share this plan');
-      b.addEventListener('click', async e => { e.stopPropagation(); shareLink(await naviPayload(box), 'A plan from NAVI on LetsNavi'); });
+      b.addEventListener('click', async e => { e.stopPropagation(); shareLink(await naviPayload(box), 'A plan from NAVI on LETSNAVI'); });
       hd.appendChild(b);
     });
   }
@@ -479,10 +479,10 @@
         said('Saved to My plans.'); return;
       }
       const ids = sp.s.filter(x => x.u).map(x => ({ kind: x.k, record_id: x.u }));
-      if (!ids.length) { b.disabled = false; say('This plan has no stops LetsNavi can save.'); return; }
+      if (!ids.length) { b.disabled = false; say('This plan has no stops LETSNAVI can save.'); return; }
       if (!signedIn()) { b.disabled = false; say('Sign in to save this plan to your plans.'); needSignIn(); return; }
       const r = await api('/api/itineraries', { method: 'POST', body: JSON.stringify({ title: sp.t.slice(0, 80), stops: ids }) });
-      if (r.status === 201) { b.textContent = 'Saved to your plans'; said(ids.length < sp.s.length ? 'Saved. Stops LetsNavi does not list were left out.' : 'Saved to your plans.'); return; }
+      if (r.status === 201) { b.textContent = 'Saved to your plans'; said(ids.length < sp.s.length ? 'Saved. Stops LETSNAVI does not list were left out.' : 'Saved to your plans.'); return; }
       b.disabled = false;
       say(r.status === 401 ? 'Sign in to save this plan.' : r.status === 422 ? detail(r.j, 'This plan cannot be saved. Its places may have closed.') : 'The plan did not save. Try again.');
     });

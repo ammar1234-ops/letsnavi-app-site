@@ -59,18 +59,18 @@ window.NAVI_CLASSIC='https://classic.letsnavi.com';
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#050506">
 <script>window.NAVI_THEME&&document.querySelector('meta[name="theme-color"]').setAttribute('content',NAVI_THEME.light()?'#f6f6f8':'#050506');</script>
-<title>LetsNavi Explore</title>
+<title>LETSNAVI Explore</title>
 <!-- Design proof of concept (Ammar, 19 November 2026): the staff site's new
      front page and a candidate for the app. A 3D globe that flies down to a
-     city, LetsNavi's own places on it as heat, pins and data spires, and an
+     city, LETSNAVI's own places on it as heat, pins and data spires, and an
      intelligence-console HUD in red on black. United States only. -->
 <!-- Faster first load (23 Nov 2026). The page names its own empty icon, so the browser no longer asks for /favicon.ico, which the deploy
      sends on to the classic site (a 404). The Google Fonts CSS (#gfonts) no longer holds the first paint (display=swap already let text
      show in a fallback font); pins.js waits for it before drawing pin names. maplibre-gl.js and the place data are fetched
      from here but run just before the app script, so the page paints first. MapLibre comes from jsDelivr, which sends it brotli-compressed.
-     Local script and data URLs carry ?v=f2f43b4f, which the release step swaps for the commit id (RELEASE.md). -->
+     Local script and data URLs carry ?v=0a7a0853, which the release step swaps for the commit id (RELEASE.md). -->
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="look/tokens.css?v=f2f43b4f">
+<link rel="stylesheet" href="look/tokens.css?v=0a7a0853">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" onerror="this.media='all'" id="gfonts">
 <link rel="preload" href="icons/navi-material.woff2" as="font" type="font/woff2" crossorigin>
@@ -90,7 +90,7 @@ window.NAVI_START=(function(){var C=/*CITIES*/["atlanta-ga","austin-tx","baton-r
   if(/[?&](q|city)=/.test(s))return null;
   try{h=localStorage.getItem('atlas.home')}catch(e){}
   return C.indexOf(h)>=0?h:null;})();
-window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js')+'?v=f2f43b4f';
+window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js')+'?v=0a7a0853';
 (function(){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=window.NAVI_DATA_URL;document.head.appendChild(l);})();
 </script>
 <style>
@@ -1595,7 +1595,7 @@ html body #toast{z-index:95}
 </style>
 </head>
 <body>
-<div id="map" aria-label="3D map of LetsNavi's places across the United States"></div>
+<div id="map" aria-label="3D map of LETSNAVI's places across the United States"></div>
 <div class="aura"></div><div class="scan"></div><div class="vignette"></div>
 
 <div class="topbar">
@@ -1701,7 +1701,7 @@ html body #toast{z-index:95}
 <canvas id="crowd" aria-hidden="true"></canvas>
 <div class="tourresume" id="tourResume" hidden><button id="trGo"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M7 5v14l12-7z"/></svg>Resume tour</button><button id="trEnd" aria-label="End the tour">End</button></div>
 <div class="holo" id="holo" aria-live="polite"><div class="frame"><div class="hd"><span><i class="spk">✦</i> NAVI // SCAN</span><span id="holoIdx">1/5</span></div><div class="shots" id="holoShots" hidden></div><canvas class="holoscene" id="holoScene" aria-hidden="true"></canvas><pre id="holoTxt"></pre><div id="holoBars"></div><div class="lbtns"><button data-more="1" class="lmore" id="holoMore">See more</button></div></div><div class="stem"></div></div>
-<nav class="tabs" aria-label="LetsNavi"><button data-tab="explore" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</button><button data-tab="community"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5M11 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5"/></svg>Community</button><button data-tab="navi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>NAVI</button><button data-tab="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/></svg>Wallet</button><button data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></svg>Profile</button></nav>
+<nav class="tabs" aria-label="LETSNAVI"><button data-tab="explore" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</button><button data-tab="community"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5M11 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5"/></svg>Community</button><button data-tab="navi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>NAVI</button><button data-tab="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/></svg>Wallet</button><button data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></svg>Profile</button></nav>
 
 <section class="page" id="pgCommunity" aria-label="Community" hidden>
   <div class="cmin">
@@ -1722,7 +1722,7 @@ html body #toast{z-index:95}
     <div class="pghead"><span class="cmeye">WALLET</span></div>
     <div class="signin"><div><b>Sign in to see your tickets and XP.</b><span>Your wallet keeps what you buy, claim and earn around the city.</span></div><button class="plgo sm" data-signin>Sign in</button></div>
     <div class="wlgrid">
-      <article class="wl wide" id="wlBookings"><div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg></span><b>Bookings</b></div><p>Tables you told NAVI you booked, kept in this browser. LetsNavi does not hold them: the booking is the one you made with the place itself.</p><div id="wlBkList"></div></article>
+      <article class="wl wide" id="wlBookings"><div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg></span><b>Bookings</b></div><p>Tables you told NAVI you booked, kept in this browser. LETSNAVI does not hold them: the booking is the one you made with the place itself.</p><div id="wlBkList"></div></article>
       <article class="wl"><div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg></span><b>Tickets</b><span class="more">All tickets</span></div><p>Tickets you buy or claim for events.</p><div class="empty"><b>No tickets yet</b>Tickets you purchase or claim will appear here.</div></article>
       <article class="wl" data-rewards hidden><div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><b>Discounts &amp; rewards</b><span class="more">All discounts and rewards</span></div><p>Rewards you redeem with your XP.</p><div class="empty"><b>No rewards yet</b>Rewards you redeem with XP will appear here.</div></article>
       <article class="wl"><div class="wlh"><span class="ic">✦</span><b>XP</b><span class="more">All XP</span></div><p>Earned for checking in at places and finishing quests.</p><div class="xp"><div class="ring"><b>0</b><span>XP</span></div><div><div class="nb">Next badge: <b>First check-in</b></div><div class="bar"><i style="width:0"></i></div><span class="faint">Check in at a place to earn your first XP.</span></div></div></article>
@@ -1747,12 +1747,12 @@ html body #toast{z-index:95}
       <div class="pfrow"><span>Metro lines</span><span class="plseg mini" id="pfMetro"><button data-v="on">On</button><button data-v="off">Off</button></span></div>
       <div class="pfrow"><span>Home city</span><select id="pfCity"></select></div>
     </div>
-    <p class="pfabout">LetsNavi v1.01<br>Listings and events are LetsNavi’s own, read 19 November 2026. Map data © OpenStreetMap contributors, tiles by OpenFreeMap. Satellite imagery: map services and data available from U.S. Geological Survey, National Geospatial Program (USDA NAIP).</p>
+    <p class="pfabout">LETSNAVI v1.01<br>Listings and events are LETSNAVI’s own, read 19 November 2026. Map data © OpenStreetMap contributors, tiles by OpenFreeMap. Satellite imagery: map services and data available from U.S. Geological Survey, National Geospatial Program (USDA NAIP).</p>
   </div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<section class="app" id="app" aria-label="LetsNavi app">
-  <div class="nv-splash is-wait" id="appLoading" role="status" aria-label="LetsNavi">
+<section class="app" id="app" aria-label="LETSNAVI app">
+  <div class="nv-splash is-wait" id="appLoading" role="status" aria-label="LETSNAVI">
     <div class="nv-splash-stage">
       <svg class="nv-splash-globe" viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1.4"/>
@@ -1763,7 +1763,7 @@ html body #toast{z-index:95}
       <img class="nv-splash-mark" src="icons/navi-mark.webp" alt="" width="72" height="74">
     </div>
   </div>
-  <iframe id="appFrame" title="LetsNavi app" allow="geolocation; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <iframe id="appFrame" title="LETSNAVI app" allow="geolocation; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
   <button class="btn back" id="appBack"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M15 18l-6-6 6-6"/></svg>Explore</button>
 </section>
 
@@ -1783,7 +1783,7 @@ html body #toast{z-index:95}
   </div>
 </footer>
 
-<div class="nv-splash" id="boot" role="status" aria-label="LetsNavi">
+<div class="nv-splash" id="boot" role="status" aria-label="LETSNAVI">
   <!-- The opening (Ammar, 27 Nov 2026: "Make it a spinning globe with NAVI in it then opens to the globe, then zooms in from the
        globe to the user's city skyline"). NAVI sits in a globe whose meridians turn; when the map is ready the globe opens out to
        the map's own globe, which then flies down to the city's skyline (openHome). -->
@@ -1797,15 +1797,15 @@ html body #toast{z-index:95}
     <img class="nv-boot-mark" src="icons/navi-mark.webp" alt="" width="46" height="47">
   </div>
 </div>
-<script src="look/splash.js?v=f2f43b4f"></script>
-<script src="auth_state.js?v=f2f43b4f"></script>
-<script src="demo.js?v=f2f43b4f"></script>
+<script src="look/splash.js?v=0a7a0853"></script>
+<script src="auth_state.js?v=0a7a0853"></script>
+<script src="demo.js?v=0a7a0853"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="tour_core.js?v=f2f43b4f"></script>
+<script src="tour_core.js?v=0a7a0853"></script>
 <!-- The start city's places, or every city's (see NAVI_START in <head>). Written here so it still runs before the app script, as data.js did. -->
 <script>document.write('<script src="'+window.NAVI_DATA_URL+'"><\/script>');</script>
 <!-- If a city's file did not arrive, every city's places instead, so the map still works. -->
-<script>if(!window.NAVI_PLACES){window.NAVI_SPLIT=null;document.write('<script src="data.js?v=f2f43b4f"><\/script>');}</script>
+<script>if(!window.NAVI_PLACES){window.NAVI_SPLIT=null;document.write('<script src="data.js?v=0a7a0853"><\/script>');}</script>
 <script>
 /* AT-03 (5 Dec 2026, P03b, P03c, P67): the app script runs even when the map cannot. With no place data at all (offline at the first
    open), the places start empty, as a start city with none of its own: placesFor(null) fetches data.js, again when the browser comes
@@ -1818,14 +1818,14 @@ window.NAVI_INERT=function inert(){const f=function(){};return new Proxy(f,{get(
   apply(){return inert();},construct(){return inert();},has(){return false;}});};
 if(!window.maplibregl){window.maplibregl=NAVI_INERT();window.NAVI_NOMAP='library';}
 </script>
-<script src="time_core.js?v=f2f43b4f"></script>
-<script src="item_words.js?v=f2f43b4f"></script>
-<script src="saved_core.js?v=f2f43b4f"></script>
-<script src="booking_core.js?v=f2f43b4f"></script>
-<script src="bookings_core.js?v=f2f43b4f"></script>
+<script src="time_core.js?v=0a7a0853"></script>
+<script src="item_words.js?v=0a7a0853"></script>
+<script src="saved_core.js?v=0a7a0853"></script>
+<script src="booking_core.js?v=0a7a0853"></script>
+<script src="bookings_core.js?v=0a7a0853"></script>
 
 <script>
-/* Markets: LetsNavi's 30 live markets, place counts and their medians, read
+/* Markets: LETSNAVI's 30 live markets, place counts and their medians, read
    from production on 19 November 2026 (read only). */
 const MARKETS=[["new-york-ny",97881,40.7363,-73.9819],["los-angeles-ca",53448,34.0159,-118.2179],["chicago-il",46361,41.8959,-87.8206],["washington-dc",38801,38.9006,-77.154],["san-francisco-ca",34794,37.7816,-122.2935],["houston-tx",31792,29.7698,-95.4289],["phoenix-az",27592,33.4426,-111.9277],["atlanta-ga",27406,33.8523,-84.3766],["dallas-tx",26023,32.947,-96.8018],["denver-co",21038,39.7135,-104.988],["san-diego-ca",17446,32.8246,-117.1389],["austin-tx",16286,30.3143,-97.7423],["san-jose-ca",15478,37.327,-121.9134],["charlotte-nc",12568,35.2197,-80.8436],["orlando-fl",12559,28.4932,-81.4256],["sacramento-ca",11801,38.6655,-121.3052],["fort-worth-tx",11281,32.7524,-97.2943],["las-vegas-nv",10221,36.1189,-115.1578],["miami-fl",9484,25.7793,-80.258],["nashville-tn",9162,36.1142,-86.7477],["san-antonio-tx",9109,29.4902,-98.4985],["fort-lauderdale-fl",8538,26.2745,-80.1404],["jacksonville-fl",7218,30.272,-81.6301],["new-orleans-la",6812,29.9654,-90.0834],["tampa-fl",6637,27.9814,-82.4509],["oklahoma-city-ok",6576,35.4792,-97.5145],["charleston-sc",6186,32.8574,-79.9866],["tucson-az",5447,32.2358,-110.9566],["baton-rouge-la",3538,30.4312,-91.0915],["breckenridge-co",1295,39.5404,-106.0465]];
 /* Where a city flight lands: downtown, where the detailed data is. */
@@ -1835,7 +1835,7 @@ const nice=s=>s.replace(/-[a-z]{2}$/,'').replace(/-/g,' ').toUpperCase();
 const US={w:-125.5,e:-66,s:24,n:49.8};
 
 // The basemap: OpenStreetMap vector tiles (OpenFreeMap, free, no key), restyled
-// to LetsNavi's black and red. Buildings carry real heights.
+// to LETSNAVI's black and red. Buildings carry real heights.
 /* Each place's pin icon, from its category. */
 /* The live app's icons, exactly (event_visuals.dart): one per category, keyed as the app keys them. An aquarium takes the museum's (Ammar, 19 Nov). */
 const catKey=c=>String(c||'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -1879,7 +1879,7 @@ function loadRest(){
     const hold={NAVI_PLACES:window.NAVI_PLACES,NAVI_EVENTS:window.NAVI_EVENTS},got={};
     for(const k in hold)Object.defineProperty(window,k,{configurable:true,enumerable:true,get:()=>hold[k],set:v=>{got[k]=v;}});
     const restore=()=>{for(const k in hold)Object.defineProperty(window,k,{configurable:true,enumerable:true,writable:true,value:hold[k]});};
-    const s=document.createElement('script');s.src='data.js?v=f2f43b4f';
+    const s=document.createElement('script');s.src='data.js?v=0a7a0853';
     // The merge, the places' setData and the spires each run in a task of their own after data.js has run, so a slow phone gets frames
     // between them instead of one long freeze.
     s.onload=()=>{restore();setTimeout(()=>{try{mergeRest(got.NAVI_PLACES,got.NAVI_EVENTS);done();}catch(e){restLoad=null;fail(e);}},0);};
@@ -1941,7 +1941,7 @@ const placesRef=()=>placesFp||(placesFp=placesPrint(window.NAVI_PLACES.features,
 function moreFor(m){
   if(!m||!MARKETS.some(r=>r[0]===m))return Promise.resolve(false);
   if(MORE_IN.has(m))return Promise.resolve(true);
-  return MORE[m]||(MORE[m]=fetch(`data/more/${m}.json?v=f2f43b4f`).then(r=>{if(!r.ok)throw new Error(`data/more/${m}.json: ${r.status}`);return r.json();})
+  return MORE[m]||(MORE[m]=fetch(`data/more/${m}.json?v=0a7a0853`).then(r=>{if(!r.ok)throw new Error(`data/more/${m}.json: ${r.status}`);return r.json();})
     .then(j=>new Promise(done=>setTimeout(()=>done(addMore(m,j)),0)))
     .catch(e=>{console.warn(e);delete MORE[m];retryMore(m);return false;}));
 }
@@ -2331,7 +2331,7 @@ map.on('moveend',()=>{if(disp==='weather'){clearTimeout(wxTimer);wxTimer=setTime
 map.on('load',()=>setDisp(disp));
 $('dispSel').value=disp;
 /* The app: Explore is this map; Community, NAVI, Wallet and Profile open the
-   real LetsNavi app (app.letsnavi.com), dark, full screen. */
+   real LETSNAVI app (app.letsnavi.com), dark, full screen. */
 const APP=window.NAVI_CLASSIC+'/'; // Ammar, 21 Nov 2026: the new map is app.letsnavi.com; the current app stays at classic.letsnavi.com as the reference
 function openTab(t){
   document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
@@ -2702,7 +2702,7 @@ const ITEMS_AT={},ITEMS_GOT={};
 let searchItem=null;
 function itemsFor(m){
   if(!m)return Promise.resolve(null);
-  return ITEMS_AT[m]||(ITEMS_AT[m]=fetch(`details/items/${m}.json?v=f2f43b4f`).then(r=>r.ok?r.json():null).catch(()=>null)
+  return ITEMS_AT[m]||(ITEMS_AT[m]=fetch(`details/items/${m}.json?v=0a7a0853`).then(r=>r.ok?r.json():null).catch(()=>null)
     .then(j=>(ITEMS_GOT[m]=j&&j.items?j:{items:{},why:[],places:[]})));
 }
 const itemScore=(strength,rating,km)=>(0.05+Math.max(0,strength)/1000)*Math.max(0.2,((rating||4)-2)/3)*(km==null?1:1/(1+km/5));
@@ -3733,18 +3733,18 @@ window.addEventListener('navi:more',()=>{if($('search').value.trim()&&!$('search
 /* Selecting a place */
 let sel=null;
 const DETAILS={};
-function details(m){return DETAILS[m]||(DETAILS[m]=fetch(`details/${m}.json?v=f2f43b4f`).then(r=>r.ok?r.json():{}).catch(()=>({})));}
+function details(m){return DETAILS[m]||(DETAILS[m]=fetch(`details/${m}.json?v=0a7a0853`).then(r=>r.ok?r.json():{}).catch(()=>({})));}
 /* Pins need only what each place is ('pt'). details/pt/<city>.json holds just that, in the same shape (Houston: about 14 KB compressed
    instead of 277 KB), and is read during the city flight; the full file follows when the browser is idle, or at once when a card, an
    answer or a plan asks for it (23 Nov 2026). Both come from tools/split_places.mjs's run over the same details files. */
 const DETAILS_PT={};
-function detailsPt(m){return DETAILS[m]||DETAILS_PT[m]||(DETAILS_PT[m]=fetch(`details/pt/${m}.json?v=f2f43b4f`).then(r=>r.ok?r.json():details(m)).catch(()=>details(m)).then(d=>withMorePt(m,d)));}
+function detailsPt(m){return DETAILS[m]||DETAILS_PT[m]||(DETAILS_PT[m]=fetch(`details/pt/${m}.json?v=0a7a0853`).then(r=>r.ok?r.json():details(m)).catch(()=>details(m)).then(d=>withMorePt(m,d)));}
 // the extra places' types come in their more file (moreFor), whichever of the two arrives first
 const withMorePt=(m,d)=>{const x=MORE_PT[m];if(d&&x)for(const k in x)if(!d[k])d[k]={pt:x[k]};return d;};
 function cityDetails(m){detailsPt(m);whenIdle(()=>details(m),4000);}
 // each curated place's database id (details/id, tools/place_ids.mjs), read by the database pins (dbpins.js); the URL is made here so the
-// release step's f2f43b4f swap reaches it, which it does not in a separate script
-const detailsIdUrl=m=>`details/id/${m}.json?v=f2f43b4f`;
+// release step's 0a7a0853 swap reaches it, which it does not in a separate script
+const detailsIdUrl=m=>`details/id/${m}.json?v=0a7a0853`;
 async function detailOf(p){if(p.i==null)return p._d||{};const d=await details(p.m);return d[p.i]||{};}
 const PRICE=n=>n?'$'.repeat(Math.max(1,Math.min(4,n))):'';
 const DAYN=['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
@@ -3874,15 +3874,15 @@ function viewPad(tour){
 /* Free roam (Ammar, 19 Nov): no automatic tilt or turn follows a zoom. Only NAVI's tour and a tapped place move the camera for the person. */
 </script>
 <script>
-/* LetsNavi v1.01 mockup: NAVI's Plan my day on the live map, and the
-   Community, Wallet and Profile pages. Everything shown is LetsNavi's own
+/* LETSNAVI v1.01 mockup: NAVI's Plan my day on the live map, and the
+   Community, Wallet and Profile pages. Everything shown is LETSNAVI's own
    data; where the app would show a signed-in person's things, it shows the
    app's own empty states. */
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600);}
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-signin]')){if(window.NAVI_API&&NAVI_API.signin)NAVI_API.signin();else toast('Sign in can’t be reached right now. Try again in a moment.');}
   // No "coming soon" buttons are left (Ammar, 26 Nov 2026, for App Review 2.1); this answers any that come back.
-  else if(e.target.closest('[data-soon]'))toast('That is coming soon to LetsNavi.');
+  else if(e.target.closest('[data-soon]'))toast('That is coming soon to LETSNAVI.');
   const go=e.target.closest('[data-go]');if(go&&go.dataset.go)openTab(go.dataset.go); // AT-16: Redeem's bare data-go is Wallet's own
 });
 const PREF_UNIT='atlas.unit';let unit='mi';try{unit=localStorage.getItem(PREF_UNIT)||'mi'}catch(e){}
@@ -4028,7 +4028,7 @@ function showDay(day){
   el.innerHTML=`<div class="plday"><div class="pleye">YOUR DAY, CONNECTED.</div><h2>${esc(o.dateLabel)} in ${esc(title(nice(o.m)))}</h2>
     <div class="sum">${day.stops.length} stops · ${clock(day.stops[0].arr%1440)} to ${clock(day.ends%1440)} · about ${day.travel} min of travel${day.spend?` · about $${Math.round(day.spend)} each`:''}</div>
     <div class="route">One connected route</div>${rows}
-    <p class="plnote">Some travel times are estimated from distance. Opening hours are checked where LetsNavi has them.</p>
+    <p class="plnote">Some travel times are estimated from distance. Opening hours are checked where LETSNAVI has them.</p>
     <div class="plbtns"><button class="plgo" id="plSave">${saved?'Saved in this session ✓':'Save this plan'}</button><button class="plgo ghost" id="plAgain">Build again</button></div>
     <button class="pllink" id="plChange">Change my choices</button></div>`;
   $('plSave').onclick=()=>{savePlan(day);$('plSave').textContent='Saved in this session ✓';toast('Saved to your plans. Find it on Profile.');};
@@ -4107,7 +4107,7 @@ $('apLog').addEventListener('click',async e=>{
     if(on){try{const f=JSON.parse(localStorage.getItem('atlas.feedback')||'[]');f.unshift({q,v:act,at:new Date().toISOString()});localStorage.setItem('atlas.feedback',JSON.stringify(f.slice(0,100)))}catch(x){}
       toast(act==='up'?'Thanks. That helps NAVI get better.':'Thanks. NAVI will learn from that.');}}
   else if(act==='copy'){try{await navigator.clipboard.writeText(answerText(box));toast('Copied.');}catch(x){toast('Copy is blocked in this browser.');}}
-  // Share opens LetsNavi's share selector and + the plan menu (concierge_controls.js, Ammar's order of 29 Nov 2026)
+  // Share opens LETSNAVI's share selector and + the plan menu (concierge_controls.js, Ammar's order of 29 Nov 2026)
   else if((act==='share'||act==='plus')&&window.NAVI_CTRL){NAVI_CTRL[act](box,b);}
   else if(act==='share'){const url=location.origin+location.pathname+'?q='+encodeURIComponent(q);
     if(navigator.share){try{await navigator.share({title:'NAVI',text:q,url});}catch(x){}}else{try{await navigator.clipboard.writeText(url);toast('Link copied. It opens this question on the map.');}catch(x){toast(url);}}}
@@ -4414,7 +4414,7 @@ $('cmCity').addEventListener('click',()=>{openTab('explore');setTimeout(()=>$('c
 const PEOPLE_ADD='<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.4"/><path d="M3.5 19c.7-3.2 3.3-5 6.5-5s5.8 1.8 6.5 5M18 8v6M15 11h6"/></svg>';
 PAGES.community=()=>{
   const m=cityOf(),C=esc(title(nice(m))),body=$('cmBody');$('cmCityName').textContent=title(nice(m));
-  if(cmTab==='trending'){body.innerHTML=`<div class="cmsec"><div class="e">JUST POSTED</div><div class="c">Public moments on LetsNavi in ${C}.</div></div>
+  if(cmTab==='trending'){body.innerHTML=`<div class="cmsec"><div class="e">JUST POSTED</div><div class="c">Public moments on LETSNAVI in ${C}.</div></div>
     <div class="cmempty"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3 3-4.6 6-4.6s5.4 1.6 6 4.6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.4.2 4.3 1.6 5 4.4"/></svg></div><h4>No public posts yet</h4><p>Moments people share around ${C} will show up here.</p></div>`;cmFeed(body,'trending',m);return;}
   if(cmTab==='foryou'){body.innerHTML=`<div class="cmsec"><div class="e">FRIENDS</div><div class="c">Moments from people you follow</div></div>
     <div class="cmcard"><h4>No moments yet</h4><p>Moments from people you follow show up here.</p></div>`;cmFeed(body,'friends',m);return;}
@@ -4504,50 +4504,50 @@ $('pfMetro').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.target.value,{quiet:true});toast(`Home city set to ${title(nice(e.target.value))}. Explore opens there.`);});
 
 </script>
-<script src="concierge_core.js?v=f2f43b4f"></script>
-<script src="navi_brain.js?v=f2f43b4f"></script>
-<script src="account_core.js?v=f2f43b4f"></script>
-<script src="navi_api.js?v=f2f43b4f"></script>
-<script src="social.js?v=f2f43b4f"></script>
-<script src="camera.js?v=f2f43b4f"></script>
-<script src="profile_social.js?v=f2f43b4f"></script>
-<script src="settings.js?v=f2f43b4f"></script>
-<script src="stories.js?v=f2f43b4f"></script>
-<script src="follows.js?v=f2f43b4f"></script>
+<script src="concierge_core.js?v=0a7a0853"></script>
+<script src="navi_brain.js?v=0a7a0853"></script>
+<script src="account_core.js?v=0a7a0853"></script>
+<script src="navi_api.js?v=0a7a0853"></script>
+<script src="social.js?v=0a7a0853"></script>
+<script src="camera.js?v=0a7a0853"></script>
+<script src="profile_social.js?v=0a7a0853"></script>
+<script src="settings.js?v=0a7a0853"></script>
+<script src="stories.js?v=0a7a0853"></script>
+<script src="follows.js?v=0a7a0853"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
 window.NAVI_REWARDS_ON=false;</script>
-<script src="premium.js?v=f2f43b4f"></script>
-<script src="referral_ask.js?v=f2f43b4f"></script>
+<script src="premium.js?v=0a7a0853"></script>
+<script src="referral_ask.js?v=0a7a0853"></script>
 <!-- Navi Tickets (4 Dec 2026): tickets_core.js is the pure part; tickets.js is Get tickets on an event, host.js is Settings > Host events,
      door_core.js and door.js are Navi Door, the scanner a host opens from Scan tickets. -->
-<script src="tickets_core.js?v=f2f43b4f"></script>
-<script src="wallet.js?v=f2f43b4f"></script>
-<script src="tickets.js?v=f2f43b4f"></script>
-<script src="host.js?v=f2f43b4f"></script>
-<script src="door_core.js?v=f2f43b4f"></script>
-<script src="door.js?v=f2f43b4f"></script>
-<script src="account_more.js?v=f2f43b4f"></script>
-<script src="moments_more.js?v=f2f43b4f"></script>
-<script src="film.js?v=f2f43b4f"></script>
+<script src="tickets_core.js?v=0a7a0853"></script>
+<script src="wallet.js?v=0a7a0853"></script>
+<script src="tickets.js?v=0a7a0853"></script>
+<script src="host.js?v=0a7a0853"></script>
+<script src="door_core.js?v=0a7a0853"></script>
+<script src="door.js?v=0a7a0853"></script>
+<script src="account_more.js?v=0a7a0853"></script>
+<script src="moments_more.js?v=0a7a0853"></script>
+<script src="film.js?v=0a7a0853"></script>
 <!-- scenes.js only says which scene a place gets (sceneOf); its flat drawings stay off. scenes3d.js draws the tour's scene on the map, in 3D. -->
-<script src="scenes.js?v=f2f43b4f"></script>
-<script src="scenes3d.js?v=f2f43b4f"></script>
-<script src="weather.js?v=f2f43b4f"></script>
-<script src="metro.js?v=f2f43b4f"></script>
-<script src="listing.js?v=f2f43b4f"></script>
-<script src="cardscene.js?v=f2f43b4f"></script>
-<script src="tiers.js?v=f2f43b4f"></script>
-<script src="pin_look_core.js?v=f2f43b4f"></script>
-<script src="pins.js?v=f2f43b4f"></script>
-<script src="dbpins_core.js?v=f2f43b4f"></script>
-<script src="dbpins.js?v=f2f43b4f"></script>
-<script src="satellite.js?v=f2f43b4f"></script>
-<script src="sun.js?v=f2f43b4f"></script>
-<script src="concierge.js?v=f2f43b4f"></script>
-<script src="concierge_controls_core.js?v=f2f43b4f"></script>
-<script src="concierge_controls.js?v=f2f43b4f"></script>
-<script src="bookings_ui.js?v=f2f43b4f"></script>
+<script src="scenes.js?v=0a7a0853"></script>
+<script src="scenes3d.js?v=0a7a0853"></script>
+<script src="weather.js?v=0a7a0853"></script>
+<script src="metro.js?v=0a7a0853"></script>
+<script src="listing.js?v=0a7a0853"></script>
+<script src="cardscene.js?v=0a7a0853"></script>
+<script src="tiers.js?v=0a7a0853"></script>
+<script src="pin_look_core.js?v=0a7a0853"></script>
+<script src="pins.js?v=0a7a0853"></script>
+<script src="dbpins_core.js?v=0a7a0853"></script>
+<script src="dbpins.js?v=0a7a0853"></script>
+<script src="satellite.js?v=0a7a0853"></script>
+<script src="sun.js?v=0a7a0853"></script>
+<script src="concierge.js?v=0a7a0853"></script>
+<script src="concierge_controls_core.js?v=0a7a0853"></script>
+<script src="concierge_controls.js?v=0a7a0853"></script>
+<script src="bookings_ui.js?v=0a7a0853"></script>
 <script>new ResizeObserver(()=>document.documentElement.style.setProperty('--wxw',document.getElementById('wxChip').offsetWidth+'px')).observe(document.getElementById('wxChip'));
 new ResizeObserver(()=>document.documentElement.style.setProperty('--fbw',document.getElementById('filterBtn').offsetWidth+'px')).observe(document.getElementById('filterBtn'));</script>
 <script>/* No page zoom anywhere (Safari ignores user-scalable=no): pinch and double-tap zoom stop here. The map reads its own

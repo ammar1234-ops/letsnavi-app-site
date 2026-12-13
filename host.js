@@ -144,7 +144,7 @@
   }
   function notVerified(L, m) {
     const href = safeHref(m.apply_url || '/business');
-    L.body.innerHTML = `<div class="nvh-head"><h3>Host events on LetsNavi</h3><p>Hosting is for owners and managers of a verified business. Once your business is approved, you can create events here, sell or give away tickets, and scan them at the door with your phone.</p></div>
+    L.body.innerHTML = `<div class="nvh-head"><h3>Host events on LETSNAVI</h3><p>Hosting is for owners and managers of a verified business. Once your business is approved, you can create events here, sell or give away tickets, and scan them at the door with your phone.</p></div>
       <div class="pfblock" style="margin-top:16px"><div class="pfrow"><span>1. Apply with your business<small>Tell us about the business and the place.</small></span></div>
       <div class="pfrow"><span>2. Verify your email<small>We send a code to the business email.</small></span></div>
       <div class="pfrow"><span>3. We review it<small>Usually within a few working days. You will get an email.</small></span></div></div>
@@ -309,7 +309,7 @@
   /* Navi Door (door.js), built alongside; until it loads, say so instead of failing silently. */
   function scan(ev) {
     if (window.NAVI_DOOR && typeof NAVI_DOOR.open === 'function') { NAVI_DOOR.open({ id: ev.id, title: ev.title, starts_at: ev.starts_at }); return; }
-    said('The ticket scanner did not load. Reload LetsNavi and try again.');
+    said('The ticket scanner did not load. Reload LETSNAVI and try again.');
   }
 
   /* ================= Add or edit a ticket type ================= */

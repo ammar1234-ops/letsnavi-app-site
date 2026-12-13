@@ -1,5 +1,5 @@
 /* The built-in photo taker (Ammar, 29 Nov 2026: "build a built in photo taker"). NAVI_CAMERA.choose() asks "Take photo" or "Choose
-   from library" and gives back a photo (a JPEG Blob, at most 2048 px on its long side) or null. Take photo opens LetsNavi's own camera:
+   from library" and gives back a photo (a JPEG Blob, at most 2048 px on its long side) or null. Take photo opens LETSNAVI's own camera:
    the live view full screen, a shutter, flip between the back and front cameras, and the library one tap away; after the shot,
    Retake or Use photo. Where the browser or the app can't open the camera (no permission, an old phone, no camera), it falls back to
    the phone's own camera through a file input, and then to the library. Used by Messages, stories, experiences and the profile
@@ -52,7 +52,7 @@
   }
   const library = () => fileInput(false);
 
-  /* LetsNavi's own camera */
+  /* LETSNAVI's own camera */
   function camera() {
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return fileInput(true);
     return new Promise(resolve => {

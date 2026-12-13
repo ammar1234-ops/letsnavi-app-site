@@ -1,7 +1,7 @@
 /* NAVI's brain for the Atlas concept (Ammar, 19 Nov 2026: "2x smarter than
    Google's Ask Maps"). It reads one line the way a concierge would (city,
    date, time, budget per person, cuisines, vibe, who it's for, the order of
-   the evening, the kind of show) and checks every part against LetsNavi's
+   the evening, the kind of show) and checks every part against LETSNAVI's
    own data: price level against the budget, opening hours at the planned
    time on that weekday, the event's own date and start time, and the travel
    between stops. When a part can't be met it says so and offers the nearest
@@ -357,7 +357,7 @@ function solve(it,D){
   const now=localNow(m),isToday=it.date===it.today,res={ctx,sections:[],notes:[...it.notes],plan:null,pts:[]};
   if(it.nearMe&&!ctx.meXY)res.notes.push(`I don't have your location, so distances are from ${fromName(m)}. Tap the locate button for distances from you.`);
   const parts=it.parts,evIdx=parts.findIndex(p=>p.type==='event');
-  if(it.vibes.includes('quiet'))res.notes.push(`I judged “quiet” from reviews that call a place quiet, peaceful or cozy, and from LetsNavi's busy data for ${WDL[it.wd]}s where we have it.`);
+  if(it.vibes.includes('quiet'))res.notes.push(`I judged “quiet” from reviews that call a place quiet, peaceful or cozy, and from LETSNAVI's busy data for ${WDL[it.wd]}s where we have it.`);
   // 1. events first: they have fixed times
   let evSec=null,anchor=null;
   if(evIdx>=0){
@@ -509,7 +509,7 @@ function why(c,it,part,ctx){
     .map(x=>({private_dining:'private dining',great_cocktails:'cocktails',fireplace:'a fireplace',rooftop:'a rooftop',outdoor_seating:'outdoor seating',vegan_options:'vegan options',vegetarian_options:'vegetarian options',live_music:'live music',late_night:'late hours',reservations:'reservations'})[x]);
   if(fe.length)out.push(`Listed with ${andList(fe)}.`);
   if(part.budget&&d.pl)out.push(`${PRICE(d.pl)} is ${BANDTXT[d.pl]}${c.fit==='fits'&&part.budget.n?`, inside your $${part.budget.n}`:c.fit==='maybe'?`, so it may run past ${part.budget.cheap?'cheap':'$'+part.budget.n}`:''}.`);
-  const bz=busyAt(d,ctx.wd,c.at);if(bz!=null)out.push(`Usually ${busyWord(bz)} around ${tm(Math.floor(c.at/60)*60)} on ${WDL[ctx.wd]}s, from LetsNavi's busy data.`);
+  const bz=busyAt(d,ctx.wd,c.at);if(bz!=null)out.push(`Usually ${busyWord(bz)} around ${tm(Math.floor(c.at/60)*60)} on ${WDL[ctx.wd]}s, from LETSNAVI's busy data.`);
   const bad=(d.f||[]).filter(x=>['crowded','long_wait','loud','slow_service'].includes(x[0])&&x[2]>=5).sort((a,b)=>b[2]-a[2])[0];
   if(bad&&(it.vibes.includes('date')||it.vibes.includes('quiet')))out.push(`Heads-up: ${SAY[bad[0]]} (${bad[2]} reviewers).`);
   if(c.alt)out.push(`Offered because no ${CUISINES[c.alt].label} place fit.`);
@@ -708,7 +708,7 @@ function render(box,it,res){
     const empty=(s.type==='event'?!s.groups.length:!s.list.length)?`<p class="nb-why">Nothing on the map fits this part. Try another day, a wider budget or another kind of place.</p>`:'';
     return `<div class="nb-sec" style="animation-delay:${0.15*i}s">${head}${cards}${empty}</div>`;}).join('');
   const planHtml=res.plan&&res.plan.stops.length>1?planBlock(res,it):'';
-  const fine=`<div class="nb-fine" style="margin-top:14px">Price levels map to rough per-person ranges: $ up to about $15, $$ $15–30, $$$ $30–60, $$$$ over $60. Ratings, dishes and review facts come from LetsNavi's place data; hours are checked where we have them.</div>`;
+  const fine=`<div class="nb-fine" style="margin-top:14px">Price levels map to rough per-person ranges: $ up to about $15, $$ $15–30, $$$ $30–60, $$$$ over $60. Ratings, dishes and review facts come from LETSNAVI's place data; hours are checked where we have them.</div>`;
   box.querySelector('.acts').insertAdjacentHTML('beforebegin',`<div class="nb-out">${notes}${secs}${planHtml}${fine}</div>`);
   const byId=new Map();res.sections.forEach(s=>{if(s.type==='place')s.list.forEach(c=>byId.set(c.id,{place:c}));else s.groups.forEach(g=>g.items.forEach(x=>byId.set(x.id,{ev:x,g})));});
   box.querySelector('.nb-out').addEventListener('click',e=>{

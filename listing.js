@@ -4,7 +4,7 @@
    listing report first, the gallery last (his rule of 23 October): rating,
    price, open now and the week's hours, popular times by day, what people
    like and say, its features, time spent, then every photo. Everything is
-   LetsNavi's own data from details/<city>.json; nothing is invented.
+   LETSNAVI's own data from details/<city>.json; nothing is invented.
    Loaded after the page's scripts; uses its globals. */
 (function(){
 'use strict';
@@ -62,7 +62,7 @@ function contact(p){
   return uuidOf(p).then(u=>u&&CORE()?CORE().profileOf(u):null).then(x=>{const c=x&&CORE()?CORE().contactOf(x):null;if(c)cts.set(p,c);return c;}).catch(()=>null);
 }
 /* Book (24 Nov 2026): where it goes is booking_core.js bookLink, the same as the NAVI page's Book, so an OpenTable or Resy page opens
-   as its own links allow and a stored link LetsNavi cannot vouch for is not opened. With no booking link there is no Book: Call when a
+   as its own links allow and a stored link LETSNAVI cannot vouch for is not opened. With no booking link there is no Book: Call when a
    phone is stored, else Website, as the row already has them. A Book tap (and a Call to a place that takes bookings) keeps a planned
    entry and asks "Did you book it?" when the person comes back (bookings_ui.js), into the one list the Wallet and NAVI page read. */
 const BOOK=()=>window.NAVI_BOOKCORE;
