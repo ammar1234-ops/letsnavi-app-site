@@ -249,3 +249,109 @@
 
   window.NAVI_PREMIUM = { open };
 })();
+// Present the membership offer only after a verified free session. Keep checkout in the existing billing flow.
+(() => {
+  const community = document.querySelector('#pgCommunity');
+  const feed = community.querySelector('.cmin');
+  const wallet = document.querySelector('#pgWallet .wlgrid');
+  const profile = document.querySelector('#pfSavedToggle');
+  const promo = document.createElement('dialog');
+  promo.className = 'ln-offer';
+  promo.setAttribute('aria-labelledby', 'ln-offer-title');
+  promo.innerHTML = '<h2 id="ln-offer-title">LETSNAVI Premium</h2><p>Explore Community, ask NAVI unlimited questions and plan full days.</p><button class="plgo" data-upgrade>See plans and trial options</button><form method="dialog"><button autofocus>Maybe later</button></form>';
+  document.body.append(promo);
+  const css = document.createElement('style');
+  css.textContent = `
+    .ln-offer,.ln-lock{color:var(--text,#eee);background:#191a20;border:1px solid #8885;border-radius:20px;padding:24px;width:min(360px,88vw);box-sizing:border-box}
+    .ln-offer::backdrop{background:#0009}
+    .ln-offer h2,.ln-lock h2{margin:0;font-size:22px}
+    .ln-offer p,.ln-lock p{font-size:16px;line-height:1.5}
+    .ln-offer form button,.ln-rate{display:block;color:inherit;background:none;border:0;padding:14px;margin:auto;font-size:15px}
+    .ln-lock{margin:12vh auto 24px;text-align:center}
+    .ln-preview{filter:blur(6px);opacity:.48;height:104px;margin-bottom:24px;background:repeating-linear-gradient(0deg,#8395a650 0 24px,transparent 24px 37px);border-radius:15px}
+    html[data-theme=light] .ln-offer,html[data-theme=light] .ln-lock{background:white;color:#191a20}
+    .ln-offer .plgo,.ln-lock .plgo{width:100%;min-height:46px;height:auto;white-space:normal}
+    .ln-rate{text-align:center;text-decoration:underline}
+    #pgCommunity .cmin[hidden],.ln-lock[hidden]{display:none!important}`;
+  document.head.append(css);
+  wallet.insertAdjacentHTML('afterbegin','<article class="wl wide"><div class="wlh"><b>LETSNAVI Premium</b></div><button type="button" class="plgo sm" data-upgrade>Membership options</button></article>');
+  profile.insertAdjacentHTML('beforebegin','<button type="button" class="pfsec" data-upgrade>LETSNAVI Premium</button><a class="ln-rate" href="https://apps.apple.com/us/app/letsnavi/id6834323303?action=write-review">Rate LETSNAVI on the App Store</a>');
+  const lock = document.createElement('div');
+  lock.className = 'ln-lock';
+  lock.innerHTML = '<div aria-hidden="true" class="ln-preview"></div><h2>Community</h2><p role="status"></p><button class="plgo" data-upgrade>View Premium</button><button class="ln-rate" data-refresh>Check membership</button>';
+  community.prepend(lock);
+  const message = lock.querySelector('p');
+  const action = lock.querySelector('[data-upgrade]');
+  const billing = () => window.NAVI_AUTH?.signedIn() && window.NAVI_PREMIUM &&
+    (!(window.LetsNaviApp || /LetsNaviApp\//.test(navigator.userAgent)) || window.LetsNaviApp?.can?.includes('premium'));
+  let ticket = 0, member = null, shown = false, pending = false;
+  const paint = state => {
+    member = state;
+    feed.hidden = state !== true;
+    feed.inert = feed.hidden;
+    community.dispatchEvent(new Event("membershipchange"));
+    lock.hidden = !feed.hidden;
+    action.hidden = state !== false;
+    message.textContent = state === false ? 'Unlock friends, stories and local posts with Premium.' :
+      state === null ? 'Checking membership…' : 'Membership unavailable. Sign in or try again.';
+    wallet.querySelector('[data-upgrade]').textContent = state === true ? 'Manage membership' : state === false ? 'Explore Premium' : 'Membership options';
+  };
+  const original = window.PAGES.community;
+  window.PAGES.community = () => {
+    if (member === true) return original();
+    if (!pending) verify();
+  };
+  async function verify(offer = false) {
+    const id = ++ticket;
+    pending = true;
+    paint(null);
+    try {
+      const res = await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(9000)});
+      const me = res.ok && await res.json();
+      if (ticket !== id) return;
+      if (!me?.id || typeof me.premium !== 'boolean') { paint('unknown'); return; }
+      paint(me.premium);
+      if (me.premium && !community.hidden) original();
+      if (!offer || me.premium || shown || !billing() || !community.hidden || document.hidden ||
+          document.querySelector('dialog[open],.nvdemo,.nvs-layer,body.touring,body.askopen,body.pageopen,input:focus,textarea:focus,[aria-modal=true]:not([hidden])')) return;
+      const key = 'atlas.offer.v1.' + me.id;
+      const last = Number(localStorage.getItem(key));
+      if (last > 0 && Date.now()-last < 72*3600000) return;
+      promo.showModal();
+      shown = true;
+      localStorage.setItem(key,String(Date.now()));
+    } catch (_) { if (ticket === id && member === null) paint('unknown'); }
+    finally { if (ticket === id) pending = false; }
+  }
+  document.addEventListener('click',e=>{
+    if (!e.target.closest('[data-upgrade]')) return;
+    if (promo.open) promo.close();
+    shown = true;
+    if (!window.NAVI_AUTH?.signedIn()) { window.NAVI_SOCIAL?.needSignIn(); return; }
+    if (billing()) window.NAVI_PREMIUM.open();
+    else window.NAVI_SOCIAL?.said('Membership options are unavailable in this version.');
+  });
+  lock.querySelector('[data-refresh]').onclick=()=>verify();
+  function reset(){
+    ++ticket; pending = false; shown = false;
+    if (promo.open) promo.close();
+    paint(null);
+    document.querySelector('#cmBody').replaceChildren();
+    if (!community.hidden || !document.querySelector('#pgWallet').hidden) verify();
+    schedule();
+  }
+  let timer;
+  function schedule(){
+    clearTimeout(timer);
+    timer=setTimeout(()=>{if(!shown && !document.hidden && billing() && community.hidden)verify(true);},15000);
+  }
+  window.addEventListener('navi:auth',reset);
+  window.addEventListener('storage',e=>{if(e.key==='atlas.signedin')reset();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reset();});
+  new MutationObserver(()=>{
+    if (community.hidden) { if (document.querySelector("#pgWallet").hidden) { ++ticket; pending=false; paint(null); } document.querySelector('#cmBody').replaceChildren(); schedule(); }
+  }).observe(community,{attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(()=>{if(!document.querySelector('#pgWallet').hidden)verify();}).observe(document.querySelector('#pgWallet'),{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('click',e=>{if(e.target.closest('[data-tab="explore"]')&&!shown)schedule();});
+  reset();
+})();

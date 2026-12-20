@@ -62,7 +62,7 @@ window.NAVI_CLASSIC='https://classic.letsnavi.com';
 <title>LETSNAVI Explore</title>
 <!-- Design proof of concept (Ammar, 19 November 2026): the staff site's new
      front page and a candidate for the app. A 3D globe that flies down to a
-     city, LETSNAVI's own places on it as heat, pins and data spires, and an
+     city, LETSNAVI's events as heat, places as pins and data spires, and an
      intelligence-console HUD in red on black. United States only. -->
 <!-- Faster first load (23 Nov 2026). The page names its own empty icon, so the browser no longer asks for /favicon.ico, which the deploy
      sends on to the classic site (a 404). The Google Fonts CSS (#gfonts) no longer holds the first paint (display=swap already let text
@@ -1446,7 +1446,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
       words and cursor, the send / primary button (a red border, Ammar's rule), the active tab and every selected state, open now, stars,
       the plan route and its stops, the picked place, the Wallet and Profile marks, and the activity heat (24 Nov 2026, Ammar: "make the heat
       still red, but a different red than any icons ... just very faint" and "use the red throughout the app where necessary like before").
-      The heat is the same red at 20% or less (14% on white; 24 Nov 2026, Ammar: "make the heat slightly more intense"), a faint wash under the map, so it never reads as a pin or an icon.
+      The heat follows events happening now, a faint wash under the map, so it never reads as a pin or an icon.
    2. A category colour means a kind of place, and only that. Five groups (food, shopping, nightlife and music, outdoor and sport, culture and fun), plus a neutral steel 'other' (business, travel,
       car culture and anything unknown). Each has one fill (pins, glows, bars, glyphs on dark) and one ink
       (its glyphs and rims on white). The colour always comes with the kind's own glyph and, where there is room, its name, so it is never
@@ -1704,7 +1704,7 @@ html body #toast{z-index:95}
 <nav class="tabs" aria-label="LETSNAVI"><button data-tab="explore" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</button><button data-tab="community"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5M11 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5"/></svg>Community</button><button data-tab="navi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>NAVI</button><button data-tab="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/></svg>Wallet</button><button data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></svg>Profile</button></nav>
 
 <section class="page" id="pgCommunity" aria-label="Community" hidden>
-  <div class="cmin">
+  <div class="cmin" hidden inert>
     <div class="cmbar"><span class="cmeye">COMMUNITY</span></div>
     <button class="cmcity" id="cmCity"><svg class="pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span id="cmCityName">Houston</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="cmxp">
@@ -1950,13 +1950,13 @@ function addMore(m,j){
   const a=placesRef(),b=(j&&j.fp)||{};
   if(a.places!==b.places||a.events!==b.events||a.h!==b.h){console.error(`data/more/${m}.json was not made from this data.js: run navi_atlas/tools/split_places.mjs`);MORE_IN.set(m,[]);return false;}
   const got=(j.features||[]).filter(f=>f.properties.m===m&&!NAVI_PID[f.properties.i]);
-  // marked at run time, so the heat stays each city's first places only and looks as it did (Ammar, 23 Nov: heat already too vibrant)
+  // marked at run time, to distinguish additional places from the initial set
   for(const f of got)f.properties.more=1;
   prepPlaces(got);MORE_IN.set(m,got);for(const f of got)window.NAVI_PLACES.features.push(f);
   if(j.pt){MORE_PT[m]=j.pt;if(DETAILS_PT[m])DETAILS_PT[m].then(d=>withMorePt(m,d));}
   moreDraw(m);return true;
 }
-// One redraw for the cities whose extra places came together: the heat and spires sources, then the pins if one of them is in view.
+// One redraw for the cities whose extra places came together: the places and spires sources, then the pins if one of them is in view.
 const moreDrawn=new Set();let moreDrawT=0;
 function moreDraw(m){
   moreDrawn.add(m);if(moreDrawT)return;
@@ -1977,15 +1977,9 @@ function moreNear(m){
   const km=r=>Math.hypot((r[3]-mk[3])*Math.cos(mk[2]*Math.PI/180),r[2]-mk[2])*111.3;
   MARKETS.filter(r=>r[0]!==m&&km(r)<400).sort((x,y)=>km(x)-km(y)).slice(0,2).forEach((r,k)=>whenIdle(()=>moreFor(r[0]),4000+k*2000));
 }
-/* Water and parks (Ammar, 24 Nov 2026: "Make the water and green on the dark map fit more with the dark map color so make them darker
-   shades of blue and green and do the same for the white version"). Was: dark water #123352, parks #1E3B29; white water #B5D3F0, parks
-   #CDE6C4. Two strengths, each for both themes, the hue of each kept: A (in use) is darker and a little less colourful, B is one step
-   further. To use B, change GROUNDS.A to GROUNDS.B on the GROUND line. The card-open (calm) pair of each keeps the old pair's relation in
-   OKLCH: the same share of the way to the calm ground in lightness, the same share of its colour, the same hue (#123352 to #0D2133,
-   #1E3B29 to #142219, #B5D3F0 to #DDE9F5, #CDE6C4 to #E8F2E4). Water stays clearly apart from the ground and from the parks, also for
-   red-blind and green-blind eyes (CIEDE2000 in the pull request). Nothing else on the map changes. */
+/* Natural blue water and green parks for both map themes. */
 const GROUNDS={
-  A:{dark:{water:'#1A3A58',park:'#284031',calmWater:'#0F1C29',calmPark:'#141D17'},light:{water:'#A5C1DD',park:'#BED6B7',calmWater:'#D6E1ED',calmPark:'#E2ECDF'}},
+  A:{dark:{water:'#245173',park:'#315940',calmWater:'#0F1C29',calmPark:'#141D17'},light:{water:'#A9D4EF',park:'#C4E2BC',calmWater:'#D6E1ED',calmPark:'#E2ECDF'}},
   B:{dark:{water:'#122334',park:'#19291F',calmWater:'#0F1A24',calmPark:'#131B16'},light:{water:'#9BB4CE',park:'#B4CAAD',calmWater:'#D1DCE7',calmPark:'#DEE7DB'}}};
 const GROUND=GROUNDS.A;
 const style={version:8,
@@ -2000,35 +1994,33 @@ const style={version:8,
            demshade:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14},
            places:{type:'geojson',data:window.NAVI_PLACES},
            pinsrc:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
+           eventHeat:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
            events:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
            markets:{type:'geojson',data:{type:'FeatureCollection',features:MARKETS.map(([m,n,y,x])=>({type:'Feature',geometry:{type:'Point',coordinates:[x,y]},properties:{m,n,label:nice(m)}}))}},
            spires:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
            hits:{type:'geojson',data:{type:'FeatureCollection',features:[]}}},
-  sky:{'sky-color':'#0A0D14','horizon-color':'#161A22','fog-color':'#333338','fog-ground-blend':0.6,'horizon-fog-blend':0.55,'sky-horizon-blend':0.6,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,0.8,9,0]},
+  sky:{'sky-color':'#0A0D14','horizon-color':'#161A22','fog-color':'#383E40','fog-ground-blend':0.6,'horizon-fog-blend':0.55,'sky-horizon-blend':0.6,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,0.8,9,0]},
   layers:[
-    {id:'bg',type:'background',paint:{'background-color':'#333338'}},
+    {id:'bg',type:'background',paint:{'background-color':'#383E40'}},
     {id:'water',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':GROUND.dark.water}},
     {id:'land-park',type:'fill',source:'omt','source-layer':'park',paint:{'fill-color':GROUND.dark.park,'fill-opacity':1}},
-    {id:'landuse',type:'fill',source:'omt','source-layer':'landuse',paint:{'fill-color':'#37363B'}},
-    {id:'hills',type:'hillshade',source:'demshade',layout:{visibility:'none'},paint:{'hillshade-shadow-color':'#050506','hillshade-highlight-color':'#747474','hillshade-accent-color':'#37363B','hillshade-exaggeration':0.8,'hillshade-illumination-direction':315}},
-    /* Zoomed out (globe, country), each city is one soft light in the land rather than a heat sticker on top: a wide red glow fading into the
-       ground, a closer halo and a small bright core, sized by how many places the city has, drawn under the borders, roads and labels so they
-       cross over it (Ammar, 23 Nov 2026: "Blend in the red colors with the map ... Make it infused with the map"). It hands over to the
-       place heat as the camera comes down to a city. */
-    {id:'market-glow',type:'circle',source:'markets',maxzoom:9,paint:{'circle-radius':['interpolate',['linear'],['zoom'],2,['*',['/',['ln',['get','n']],11.5],26],5,['*',['/',['ln',['get','n']],11.5],52],8,['*',['/',['ln',['get','n']],11.5],90]],'circle-color':'#D60F2F','circle-blur':1,'circle-opacity':['interpolate',['linear'],['zoom'],2,0.29,6.5,0.25,8.6,0],'circle-pitch-alignment':'map'}},
-    {id:'market-halo',type:'circle',source:'markets',maxzoom:9,paint:{'circle-radius':['interpolate',['linear'],['zoom'],2,['*',['/',['ln',['get','n']],11.5],10],5,['*',['/',['ln',['get','n']],11.5],20],8,['*',['/',['ln',['get','n']],11.5],36]],'circle-color':'#FF1238','circle-blur':1,'circle-opacity':['interpolate',['linear'],['zoom'],2,0.56,6.5,0.49,8.6,0],'circle-pitch-alignment':'map'}},
-    {id:'market-light',type:'circle',source:'markets',maxzoom:9,paint:{'circle-radius':['interpolate',['linear'],['zoom'],2,2.4,5,3.4,8,5],'circle-color':'#FF1238','circle-blur':0.6,'circle-opacity':['interpolate',['linear'],['zoom'],2,0.7,6.5,0.66,8.6,0],'circle-pitch-alignment':'map'}},
+    {id:'landuse',type:'fill',source:'omt','source-layer':'landuse',paint:{'fill-color':'#3B4441'}},
+    {id:'hills',type:'hillshade',source:'demshade',layout:{visibility:'none'},paint:{'hillshade-shadow-color':'#050506','hillshade-highlight-color':'#747474','hillshade-accent-color':'#3B4441','hillshade-exaggeration':0.8,'hillshade-illumination-direction':315}},
+    /* Keep satellite's insertion anchor without showing place counts as heat. */
+    {id:'market-glow',type:'circle',source:'markets',maxzoom:9,layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],2,['*',['/',['ln',['get','n']],11.5],26],5,['*',['/',['ln',['get','n']],11.5],52],8,['*',['/',['ln',['get','n']],11.5],90]],'circle-color':'#D60F2F','circle-blur':1,'circle-opacity':['interpolate',['linear'],['zoom'],2,0.29,6.5,0.25,8.6,0],'circle-pitch-alignment':'map'}},
+    {id:'market-halo',type:'circle',source:'markets',maxzoom:9,layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],2,['*',['/',['ln',['get','n']],11.5],10],5,['*',['/',['ln',['get','n']],11.5],20],8,['*',['/',['ln',['get','n']],11.5],36]],'circle-color':'#FF1238','circle-blur':1,'circle-opacity':['interpolate',['linear'],['zoom'],2,0.56,6.5,0.49,8.6,0],'circle-pitch-alignment':'map'}},
+    {id:'market-light',type:'circle',source:'markets',maxzoom:9,layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],2,2.4,5,3.4,8,5],'circle-color':'#FF1238','circle-blur':0.6,'circle-opacity':['interpolate',['linear'],['zoom'],2,0.7,6.5,0.66,8.6,0],'circle-pitch-alignment':'map'}},
     {id:'country',type:'line',source:'omt','source-layer':'boundary',filter:['==',['get','admin_level'],2],paint:{'line-color':'#5A6070','line-opacity':['interpolate',['linear'],['zoom'],1,0.9,6,0.5],'line-width':1}},
     {id:'state',type:'line',source:'omt','source-layer':'boundary',filter:['==',['get','admin_level'],4],paint:{'line-color':'#2F2F35','line-opacity':0.8,'line-width':0.6,'line-dasharray':[2,2]}},
     {id:'roads-minor',type:'line',source:'omt','source-layer':'transportation',minzoom:12,filter:['in',['get','class'],['literal',['minor','service','street','residential']]],paint:{'line-color':'#4C4C52','line-opacity':['interpolate',['linear'],['zoom'],12,0.5,16,0.85],'line-width':['interpolate',['exponential',1.6],['zoom'],12,0.3,17,2.2]}},
     {id:'roads-major',type:'line',source:'omt','source-layer':'transportation',minzoom:6,filter:['in',['get','class'],['literal',['primary','secondary','tertiary','trunk']]],paint:{'line-color':'#63615E','line-opacity':['interpolate',['linear'],['zoom'],6,0.5,14,0.88],'line-width':['interpolate',['exponential',1.6],['zoom'],6,0.3,17,4]}},
     {id:'roads-motor',type:'line',source:'omt','source-layer':'transportation',minzoom:5,filter:['==',['get','class'],'motorway'],paint:{'line-color':'#7C756C','line-opacity':['interpolate',['linear'],['zoom'],5,0.6,14,1],'line-width':['interpolate',['exponential',1.6],['zoom'],5,0.4,17,6]}},
-    {id:'heat',type:'heatmap',source:'places',paint:{
-      'heatmap-weight':['case',['has','more'],0,['interpolate',['linear'],['ln',['+',1,['get','r']]],0,0.3,9,1]], // extra places add no heat (moreFor)
+    {id:'heat',type:'heatmap',source:'eventHeat',paint:{
+      'heatmap-weight':1,
       'heatmap-intensity':['interpolate',['linear'],['zoom'],3,0.9,10,1.8,13,2.4,15,2.2,17,1.4,18.6,1.1],
       'heatmap-radius':['interpolate',['linear'],['zoom'],3,8,9,22,13,38,15,32,16,26,17,30,18,54,18.6,82],
       'heatmap-opacity':['interpolate',['linear'],['zoom'],6.5,0,8.5,1,13,1,16,0.8,18.6,0.6],
-      'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(255,18,56,0)',0.2,'rgba(255,18,56,0.03)',0.5,'rgba(255,18,56,0.07)',0.8,'rgba(255,18,56,0.13)',1,'rgba(255,18,56,0.20)']}},
+      'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(255,18,56,0)',0.2,'rgba(255,18,56,0.07)',0.5,'rgba(255,18,56,0.17)',0.8,'rgba(255,18,56,0.29)',1,'rgba(255,18,56,0.40)']}},
     {id:'water-over',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':GROUND.dark.water}},
     {id:'buildings',type:'fill-extrusion',source:'bld','source-layer':'building',minzoom:12.5,paint:{
       // Ammar, 19 Nov: "Make the buildings a little darker, the map ground a little lighter, no window lines on buildings, more solid more texture".
@@ -2101,22 +2093,22 @@ const jclone=v=>v!==null&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;
 const layerOf=id=>style.layers.find(l=>l.id===id);
 const swapHex=(v,a,b)=>JSON.parse(JSON.stringify(v).split(a).join(b));
 const MAP_LIGHT=[
-  ['bg','background-color','#C2C1BC'],['water','fill-color',GROUND.light.water],['water-over','fill-color',GROUND.light.water],['land-park','fill-color',GROUND.light.park],['landuse','fill-color','#BCBBB6'],
-  ['hills','hillshade-shadow-color','#C9CAD0'],['hills','hillshade-highlight-color','#FFFFFF'],['hills','hillshade-accent-color','#BCBBB6'],
-  ['country','line-color','#A3A6B0'],['state','line-color','#A9A6A0'],['heat','heatmap-color',['interpolate',['linear'],['heatmap-density'],0,'rgba(255,18,56,0)',0.2,'rgba(255,18,56,0.02)',0.5,'rgba(255,18,56,0.055)',0.8,'rgba(255,18,56,0.10)',1,'rgba(255,18,56,0.14)']],['market-glow','circle-color','#D60F2F'],['market-halo','circle-color','#FF1238'],['market-light','circle-color','#D60F2F'],
+  ['bg','background-color','#EAECE7'],['water','fill-color',GROUND.light.water],['water-over','fill-color',GROUND.light.water],['land-park','fill-color',GROUND.light.park],['landuse','fill-color','#E1E5DB'],
+  ['hills','hillshade-shadow-color','#C9CAD0'],['hills','hillshade-highlight-color','#FFFFFF'],['hills','hillshade-accent-color','#E1E5DB'],
+  ['country','line-color','#A3A6B0'],['state','line-color','#A9A6A0'],['heat','heatmap-color',['interpolate',['linear'],['heatmap-density'],0,'rgba(255,18,56,0)',0.2,'rgba(255,18,56,0.05)',0.5,'rgba(255,18,56,0.13)',0.8,'rgba(255,18,56,0.23)',1,'rgba(255,18,56,0.32)']],['market-glow','circle-color','#D60F2F'],['market-halo','circle-color','#FF1238'],['market-light','circle-color','#D60F2F'],
   ['roads-minor','line-color','#FFFFFF'],['roads-major','line-color','#FFFFFF'],['roads-motor','line-color','#FDF3DF'],
   ['buildings','fill-extrusion-color',['interpolate',['linear'],['coalesce',['get','render_height'],10],0,'#D2D5DB',10,'#CDD1D7',40,'#C6CBD3',120,'#BEC4CE',300,'#B8BFCA']],
   ['clusters','circle-color','#FFFFFF'],['cluster-count','text-color','#111216'],
   ['pin-labels','text-field',swapHex(layerOf('pin-labels').layout['text-field'],'#B4B7C2','#5A5D69'),'layout'],['pin-labels','text-color','#111216'],['pin-labels','text-halo-color','#FFFFFF'],
   ['events-labels','text-field',swapHex(layerOf('events-labels').layout['text-field'],'#B4B7C2','#5A5D69'),'layout'],['events-labels','text-color','#111216'],['events-labels','text-halo-color','#FFFFFF'],
-  ['market-core','circle-color','#C2C1BC'],['market-labels','text-color','#111216'],['market-labels','text-halo-color','#FFFFFF'],
+  ['market-core','circle-color','#EAECE7'],['market-labels','text-color','#111216'],['market-labels','text-halo-color','#FFFFFF'],
   ['metro-casing','line-color','#FFFFFF'],['metro-lines','line-color','#111216'],['metro-labels','text-color','#4A4C56'],['metro-labels','text-halo-color','#FFFFFF'],
   ['hits-ring','circle-stroke-color','#111216'],
   ['city-labels','text-color',['match',['get','class'],['city','town'],'#111216','#4A4C56']],['city-labels','text-halo-color','#FFFFFF'],
   // a plan's route, added when a plan is drawn (ensurePlanLayers); its dark values are the last item
   ['plan-glow','line-opacity',.1,'paint',.2],
   ['plan-halo','circle-opacity',.09,'paint',.18],['plan-stop','circle-color','#FFFFFF','paint','#050506'],['plan-num','text-color','#111216','paint','#FFFFFF']];
-const SKY_L={'sky-color':'#EEF2F7','horizon-color':'#C2C1BC','fog-color':'#C2C1BC'};
+const SKY_L={'sky-color':'#EEF2F7','horizon-color':'#EAECE7','fog-color':'#EAECE7'};
 // light only: a pale casing under each road class, as the white sample draws them
 const ROAD_CASE=[['roads-minor','#A9A7A1',[12,1.1,17,4.2]],['roads-major','#A19D93',[6,0.9,17,6.4]],['roads-motor','#B3A07C',[5,1.1,17,8.6]]];
 const caseLayer=([id,c,w])=>{const r=jclone(layerOf(id));return {...r,id:id+'-casing',paint:{...r.paint,'line-color':c,'line-width':['interpolate',['exponential',1.6],['zoom'],...w]}};};
@@ -3218,9 +3210,9 @@ function unfocus(back=true){
 window.focusOn=focusOn;window.unfocus=unfocus;
 const HEAT_OP=['interpolate',['linear'],['zoom'],6.5,0,8.5,1,13,1,16,0.8,18.6,0.6];
 /* A listing opened from its icon (Ammar, 19 Nov): everything else fades, the red included. The heat goes out, the water dims, the other pins and bubbles pull right back. */
-const CALM=[['bg','background-color','#333338','#121214'],['water','fill-color',GROUND.dark.water,GROUND.dark.calmWater],['water-over','fill-color',GROUND.dark.water,GROUND.dark.calmWater],['land-park','fill-color',GROUND.dark.park,GROUND.dark.calmPark],['landuse','fill-color','#37363B','#121214']];
+const CALM=[['bg','background-color','#383E40','#121214'],['water','fill-color',GROUND.dark.water,GROUND.dark.calmWater],['water-over','fill-color',GROUND.dark.water,GROUND.dark.calmWater],['land-park','fill-color',GROUND.dark.park,GROUND.dark.calmPark],['landuse','fill-color','#3B4441','#121214']];
 // light: the ground goes whiter instead of darker; the halo and the border are lighter to start with
-const CALM_L=[['bg','background-color','#C2C1BC','#FAF9F7'],['water','fill-color',GROUND.light.water,GROUND.light.calmWater],['water-over','fill-color',GROUND.light.water,GROUND.light.calmWater],['land-park','fill-color',GROUND.light.park,GROUND.light.calmPark],['landuse','fill-color','#BCBBB6','#F7F6F3']];
+const CALM_L=[['bg','background-color','#EAECE7','#FAF9F7'],['water','fill-color',GROUND.light.water,GROUND.light.calmWater],['water-over','fill-color',GROUND.light.water,GROUND.light.calmWater],['land-park','fill-color',GROUND.light.park,GROUND.light.calmPark],['landuse','fill-color','#E1E5DB','#F7F6F3']];
 let calmed=false,fpAt=[null,false]; // kept so a theme switch can set the same state again (mapTheme)
 function calm(on){
   calmed=!!on;const lt=LT();
@@ -3641,7 +3633,7 @@ function recount(){
 }
 function filter(){
   const f=['in',['get','c'],['literal',[...picked]]];
-  ['heat','spires'].forEach(l=>map.setFilter(l,f));
+  map.setFilter('spires',f);refreshEventHeat();
   const all=picked.size>=cats.length;
   map.isMoving()?map.once('moveend',refreshPins):refreshPins();
   ['events-glow','events-ping','events-ping2','events-pins','events-glyph','events-labels'].forEach(l=>map.getLayer(l)&&map.setFilter(l,all?null:f));
@@ -3709,7 +3701,7 @@ function mapKey(){
     P&&row(img(P.sample('bundle',busy[0],busy),0.56),'Several places together: tap to list them'),
     P&&row(img(P.sample('event','music'),0.56),'An event in the next 3 days; grey ring, later'),
     db&&row(img(db,1,db.opacity),'More places, shown when you zoom in close'),
-    row(`<i class="mkglow" style="background:radial-gradient(circle,${glow} 0,transparent 70%)"></i>`,'Faint glow: where places gather'),
+    row(`<i class="mkglow" style="background:radial-gradient(circle,${glow} 0,transparent 70%)"></i>`,'Red glow: events happening now'),
     P&&row(img(P.sample('picked','foodanddrink')),'NAVI red ring: the place you picked'),
     metroOn&&line&&row(`<i class="mkline" style="background:${line}"></i>`,'Metro lines and stations'),
     sat&&row(sat.outerHTML,(window.NAVI_MAP&&NAVI_MAP.get()==='satellite'?'Satellite photo on':'Map')+': the layers button switches it')
@@ -3719,7 +3711,61 @@ $('mkBtn').addEventListener('click',()=>{const open=$('mkBody').hidden;if(open)m
 // the key stays open between visits to Filter, so it is drawn again each time Filter opens (Metro or Satellite may have changed meanwhile)
 $('filterBtn').addEventListener('click',()=>{if(!$('mkBody').hidden&&!$('filterPanel').hidden)mapKey();});
 for(const ev of ['navitheme','navimapmode'])window.addEventListener(ev,()=>{if(!$('mkBody').hidden)setTimeout(mapKey,0);});
+// Use the server's open_now rule, including duration and its fallback for missing ends.
+// Count each event once, independently of how the icons are bundled.
+function eventHeatData(rows,selected,all){
+  const unique=new Map();
+  for(const item of rows){
+    if(!item || item.type!=='event' || !item.id || (!all&&!selected.has(item.primary_category)))continue;
+    const {longitude:x,latitude:y}=item;
+    if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>180||Math.abs(y)>90)continue;
+    if(/cancel|postpon|resched/i.test(item.status||''))continue;
+    unique.set(item.id,{type:'Feature',geometry:{type:'Point',coordinates:[x,y]},properties:{}});
+  }
+  return {type:'FeatureCollection',features:[...unique.values()]};
+}
+let eventMarket=null,eventRows=[],eventUntil=0,eventRequest=null;
+async function refreshEventHeat(){
+  const source=map.getSource('eventHeat');
+  if(!source)return;
+  const market=mode==='city'?current:null;
+  if(market!==eventMarket){
+    eventRequest?.abort();eventRequest=null;eventMarket=market;eventRows=[];eventUntil=0;
+  }
+  const draw=()=>map.getSource('eventHeat')?.setData(eventHeatData(eventRows,picked,picked.size>=cats.length));
+  if(Date.now()>=eventUntil)eventRows=[];
+  draw();
+  if(!market||document.hidden||eventRequest||Date.now()<eventUntil)return;
+  const controller=new AbortController();
+  eventRequest=controller;
+  const timeout=setTimeout(()=>controller.abort(),12000);
+  try{
+    const rows=[],seen=new Set();
+    const params=new URLSearchParams({type:'event',market_slug:market,open_now:'true',limit:'50'});
+    for(let page=0;page<10;page++){
+      const response=await fetch('/api/explore?'+params,{signal:controller.signal,credentials:'same-origin'});
+      if(!response.ok)throw Error('Events unavailable');
+      const data=await response.json();
+      if(!Array.isArray(data.items))throw Error('Invalid event page');
+      rows.push(...data.items);
+      if(!data.next_cursor||seen.has(data.next_cursor))break;
+      seen.add(data.next_cursor);params.set('cursor',data.next_cursor);
+    }
+    if(controller!==eventRequest||controller.signal.aborted)return;
+    eventRows=rows;eventUntil=Date.now()+60000;draw();
+  }catch(_){
+    if(controller===eventRequest){eventRows=[];eventUntil=Date.now()+15000;draw();}
+  }finally{
+    clearTimeout(timeout);
+    if(controller===eventRequest)eventRequest=null;
+  }
+}
 map.on('load',filter);
+map.on('style.load',refreshEventHeat);
+map.on('moveend',refreshEventHeat);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshEventHeat();});
+setInterval(()=>{if(!document.hidden)refreshEventHeat();},30000);
+
 /* Every city's places have just been merged in (per-city data, 23 Nov 2026): redraw what was waiting for another city's places. */
 window.addEventListener('navi:places',e=>{
   const stale=e.detail&&e.detail.stale;
@@ -4512,12 +4558,12 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="camera.js?v=0a7a0853"></script>
 <script src="profile_social.js?v=0a7a0853"></script>
 <script src="settings.js?v=0a7a0853"></script>
-<script src="stories.js?v=0a7a0853"></script>
+<script src="stories.js?v=0a7a0853-offers1"></script>
 <script src="follows.js?v=0a7a0853"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
 window.NAVI_REWARDS_ON=false;</script>
-<script src="premium.js?v=0a7a0853"></script>
+<script src="premium.js?v=0a7a0853-offers1"></script>
 <script src="referral_ask.js?v=0a7a0853"></script>
 <!-- Navi Tickets (4 Dec 2026): tickets_core.js is the pure part; tickets.js is Get tickets on an event, host.js is Settings > Host events,
      door_core.js and door.js are Navi Door, the scanner a host opens from Scan tickets. -->

@@ -85,9 +85,12 @@
       + others.map((g, i) => `<button type="button" class="nst-b" data-p="${i}" aria-label="${esc(g.author.username || '')}'s story"><span class="nst-ring${unseen(g) ? ' new' : ''}"><span class="nst-av">${face(g.author)}</span></span><span>${esc(g.author.username || g.author.display_name || '')}</span></button>`).join('');
     el._others = others; el._mine = mine;
   }
+  let revision = 0;
   async function load() {
-    if (!signedIn()) { me = null; people = []; draw(); return; }
+    const request = ++revision;
+    if (!signedIn() || !pg || pg.hidden || !pg.querySelector('.cmin:not([hidden])')) { me = null; people = []; draw(); return; }
     const [m, f] = await Promise.all([whoAmI(), req('/api/stories/feed')]);
+    if (revision !== request) return;
     me = m; people = f.status === 200 && f.j && Array.isArray(f.j.people) ? f.j.people.filter(g => g && g.author && Array.isArray(g.stories) && g.stories.length) : [];
     draw();
   }
@@ -231,9 +234,8 @@
   }
 
   const pg = document.getElementById('pgCommunity');
-  if (pg) { draw(); new MutationObserver(() => { if (!pg.hidden) load(); }).observe(pg, { attributes: true, attributeFilter: ['hidden'] }); if (!pg.hidden) load(); }
-  window.addEventListener('storage', e => { if (e.key === 'atlas.signedin') load(); });
-  window.addEventListener('navi:auth', () => load());
+  if (pg) { draw(); pg.addEventListener('membershipchange', load); }
+
 
   /* ---- Profile photo: tap the photo on your profile */
   function setFace(av, url, name) {
