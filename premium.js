@@ -2,7 +2,7 @@
    Settings > LETSNAVI Premium opens this page.
    - In the iPhone app: one button hands over to the app's own Premium screen (Apple in-app purchase, restore included). The
      shell catches [data-ln-native="premium"] and opens it; card payments never show inside the app.
-   - On the web: the plans (GET /api/billing/premium/plans: monthly, yearly, student, free trial days), then checkout
+   - On the web: the plans (GET /api/billing/premium/plans: one monthly plan and eligible free trial days), then checkout
      (POST /api/billing/premium/checkout {plan}; a billing address first when Stripe Tax asks for one), the card in Stripe's
      Payment Element, and Premium turning on once Stripe tells LETSNAVI (the page checks /api/auth/me for a little while).
      Subscribers get Manage or cancel (POST /api/billing/premium/portal, Stripe's portal). Premium billed by Apple is managed
@@ -61,7 +61,7 @@
   }
   const detail = (r, fallback) => { const d = r && r.j && r.j.detail; return typeof d === 'string' ? d : (d && d.message) || fallback; };
   const money = (cents, cur) => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: (cur || 'usd').toUpperCase(), minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100); } catch (e) { return '$' + (cents / 100).toFixed(2); } };
-  const PLAN = { monthly: 'Monthly', yearly: 'Yearly', student: 'Student' };
+  const PLAN = { monthly: 'Monthly' };
   const PER = { month: 'a month', year: 'a year' };
   const BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
@@ -125,13 +125,14 @@
     if (on) { drawOn(L, perks); return; }
     if (inApp()) {
       L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}
-        <button type="button" class="nvp-go" data-ln-native="premium">See Premium</button>
+        <p class="lead">14 days free for eligible new subscribers, then $4.99 a month.</p><button type="button" class="nvp-go" data-ln-native="premium">See Apple subscription</button>
         <p class="fine">Premium in the app is bought, restored and cancelled with your Apple ID.</p></div>`;
+      if (pl.j && pl.j.referral_access_days === 14) addReferral(L);
       return;
     }
-    const plans = pl.status === 200 && pl.j && Array.isArray(pl.j.plans) ? pl.j.plans.filter(p => p.available) : [];
-    const trial = pl.j && +pl.j.trial_days || 0;
-    if (!plans.length) { L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}<p class="lead">Premium is not open yet. Check back soon.</p></div>`; return; }
+    const plans = pl.status === 200 && pl.j && Array.isArray(pl.j.plans) ? pl.j.plans.filter(p => p.key === 'monthly' && p.available && p.amount_cents === 499 && p.currency === 'usd' && p.interval === 'month') : [];
+    const trial = pl.j && +pl.j.trial_days === 14 ? 14 : 0;
+    if (!plans.length) { L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}<p class="lead">The $4.99 monthly offer is being updated. Please try again shortly.</p></div>`; if (pl.j && pl.j.referral_access_days === 14) addReferral(L); return; }
     let pick = (plans.find(p => p.eligible && p.key === 'monthly') || plans.find(p => p.eligible) || {}).key;
     L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}
       <div class="nvp-plans" role="radiogroup" aria-label="Choose a plan">${plans.map(p => {
@@ -147,6 +148,32 @@
       pick = b.dataset.k; body.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
       body.querySelector('[data-go]').disabled = false; }));
     body.querySelector('[data-go]').addEventListener('click', e => checkout(L, pick, null, e.currentTarget));
+    if (pl.j && pl.j.referral_access_days === 14) addReferral(L);
+  }
+
+  // This is free access, not a trial subscription: no StoreKit or card call.
+  function addReferral(L) {
+    const box = document.createElement('div'); box.className = 'nvp';
+    box.innerHTML = `<h3>Have a referral code?</h3><p>Get 14 days of Premium without subscribing. No payment method and no automatic renewal.</p>
+      <form><label>Referral code <input name="referral" autocomplete="off" required minlength="2" maxlength="32"></label>
+      <button type="submit" class="nvp-go alt">Redeem free access</button><p role="status" aria-live="polite"></p></form>`;
+    L.body.appendChild(box);
+    box.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault(); const button = box.querySelector('button'), status = box.querySelector('[role="status"]');
+      button.disabled = true; status.textContent = 'Checking code…';
+      const username = box.querySelector('input').value.trim();
+      const r = await api('/api/billing/premium/referral/redeem', {method:'POST',body:JSON.stringify({username})});
+      const until = r.j && Date.parse(r.j.until);
+      if (r.status === 200 && r.j && r.j.premium === true && r.j.will_renew === false && Number.isFinite(until) && until > Date.now()) {
+        status.textContent = 'Premium access is on until ' + new Date(until).toLocaleDateString() + '. No subscription was started.';
+        box.querySelector('input').disabled = true;
+        try { window.dispatchEvent(new CustomEvent('navi:auth', {detail:{signedIn:true}})); } catch (e) {}
+        setTimeout(() => { L.close(); open(); }, 1500);
+      } else {
+        status.textContent = r.status === 404 && (!r.j || typeof r.j.detail !== 'string' || r.j.detail === 'Not Found') ? 'Referral access is being updated. Please try again shortly.' : detail(r, 'That code could not be redeemed. Try again.');
+        button.disabled = false;
+      }
+    });
   }
 
   function drawOn(L, perks) {
