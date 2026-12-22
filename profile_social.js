@@ -15,7 +15,8 @@
   const HEART = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3.1 4.5 7 4.5c2 0 3.6 1.1 5 2.8 1.4-1.7 3-2.8 5-2.8 3.9 0 6.1 3.9 4.6 7.3C19.5 16.4 12 21 12 21Z"/></svg>';
   const css = `
   .pfsocial{padding-bottom:24px}
-  .pfstop{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px;padding:2px 0 0 4px}
+  .pfstop{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px;padding:8px 0 8px 4px;position:sticky;top:0;z-index:15;background:var(--ink,#050506)}
+  html[data-theme=light] .pfstop{background:#f6f6f8}
   /* Ammar, 28 Nov 2026: "The edit profile button should be small and next to the settings button." */
   /* Ammar, 28 Nov 2026: "Put messages, edit profile button and settings button next to each other. Push messages to the right". */
   .pfstr{display:flex;align-items:center;gap:8px} .pfmsg{padding:0} .pfedit{font:600 13px/1 Inter,system-ui,sans-serif;padding:0 14px} .pfedit[hidden]{display:none}
