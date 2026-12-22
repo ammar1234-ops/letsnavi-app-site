@@ -1759,7 +1759,7 @@ html body #toast{z-index:95}
   <div class="pgin">
     <div class="pfhead"><div class="av">N</div><div><h1>Guest</h1><span>Sign in to keep your plans, XP and conversations.</span></div><button class="plgo sm" data-signin>Sign in</button></div>
     <button type="button" class="pfsec pfsecdrop" id="pfSavedToggle" aria-expanded="false" aria-controls="pfSaved"><span id="pfSavedLabel">Saved places</span></button><div class="pfblock" id="pfSaved" hidden></div>
-    <h3 class="pfsec">Your plans</h3><div class="pfblock" id="pfPlans"></div>
+    <button type="button" class="pfsec pfsecdrop" id="pfPlansToggle" aria-expanded="false" aria-controls="pfPlans"><span id="pfPlansLabel">Your plans</span></button><div class="pfblock" id="pfPlans" hidden></div>
     <h3 class="pfsec">Explore your city</h3>
     <div class="pfblock rows"><button data-go="wallet">XP and badges<span class="pfsetv" data-pfxp style="margin-left:auto;margin-right:6px"></span></button><button data-go="wallet" data-rewards hidden>Rewards</button><button data-go="wallet">Leaderboard</button></div>
     <h3 class="pfsec">Preferences</h3>
@@ -4578,14 +4578,17 @@ function drawSaved(places){
   const f=box.querySelector('.pfsvfind');if(f)f.oninput=()=>{savedQ=f.value;const at=f.selectionStart;drawSaved(places);const g=box.querySelector('.pfsvfind');if(g){g.focus();try{g.setSelectionRange(at,at);}catch(e){}}};
 }
 PAGES.profile=()=>{
-  const tog=$('pfSavedToggle'),lab=$('pfSavedLabel');
-  if(tog&&!tog._drop){tog._drop=1;const set=on=>{tog.setAttribute('aria-expanded',on?'true':'false');$('pfSaved').hidden=!on;try{sessionStorage.setItem('atlas.savedOpen',on?'1':'0');}catch(e){}};
-    let open=false;try{open=sessionStorage.getItem('atlas.savedOpen')==='1';}catch(e){}
-    set(open);tog.addEventListener('click',()=>set(tog.getAttribute('aria-expanded')!=='true'));}
+  const wireDrop=(togId,boxId,key)=>{const tog=$(togId),box=$(boxId);if(!tog||!box||tog._drop)return;tog._drop=1;
+    const set=on=>{tog.setAttribute('aria-expanded',on?'true':'false');box.hidden=!on;try{sessionStorage.setItem(key,on?'1':'0');}catch(e){}};
+    let open=false;try{open=sessionStorage.getItem(key)==='1';}catch(e){}
+    set(open);tog.addEventListener('click',()=>set(tog.getAttribute('aria-expanded')!=='true'));};
+  wireDrop('pfSavedToggle','pfSaved','atlas.savedOpen');
+  wireDrop('pfPlansToggle','pfPlans','atlas.plansOpen');
   let places=[];try{places=NAVI_SAVED.read(localStorage);}catch(e){}
-  if(lab)lab.textContent='Saved places ('+places.length+')';
+  const lab=$('pfSavedLabel');if(lab)lab.textContent='Saved places ('+places.length+')';
   drawSaved(places);
-  const list=savedPlans();
+  const list=savedPlans(),plab=$('pfPlansLabel');
+  if(plab)plab.textContent='Your plans ('+list.length+')';
   $('pfPlans').innerHTML=list.length?list.map((x,i)=>`<button class="pfplan" data-p="${i}"><span><b>${esc(x.title)}</b><small>${x.stops} stops · starts ${esc(x.at)}</small></span><span>›</span></button>`).join('')
     :`<div class="empty" style="margin:12px"><b>No plans yet</b>Ask NAVI to build a city plan, then save it.</div><button class="plgo" style="margin:0 12px 12px;width:calc(100% - 24px)" id="pfMake">Plan my day</button>`;
   $('pfPlans').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openSaved(list[+b.dataset.p]));
