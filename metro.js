@@ -38,19 +38,38 @@ async function get(m,lat,lng,kind){
   const r=await fetch(`${API}/api/transit/nearby?market_slug=${encodeURIComponent(m)}&lat=${lat.toFixed(6)}&lng=${lng.toFixed(6)}&area=map&kind=${kind}&limit=6`);
   if(!r.ok)throw new Error(r.status);return r.json();
 }
-async function openAt(lng,lat,kind){
+const FARE_HINT={'houston-tx':'$1.25 single ride · $3 day pass (METRO)','new-york-ny':'$2.90 single ride (MTA)','chicago-il':'$2.25–$2.50 rail (CTA)','los-angeles-ca':'$1.75 single ride (LA Metro)','washington-dc':'$2.25–$6.75 distance fare (WMATA)','san-francisco-ca':'$2.50–$2.75 Muni / distance BART','atlanta-ga':'$2.50 single ride (MARTA)','dallas-tx':'$3 AM/PM pass (DART)','denver-co':'$2.75 local (RTD)','austin-tx':'$1.25 local (CapMetro)','miami-fl':'$2.25 single ride (Miami-Dade)','phoenix-az':'$2.00 single ride (Valley Metro)','san-diego-ca':'$2.50 single ride (MTS)'};
+async function openAt(lng,lat,kind,featName){
   const m=marketAt(lng,lat),my=++seq,W=words(m);
   if(window.focusOn)focusOn({pid:null},[lng,lat]);
-  cbSay('listing',W.meta,`Reading <b>scheduled times</b> near this stop…`);
-  let d;
+  cbSay('listing',W.meta,`Reading <b>live transit &amp; schedule</b> near this point…`);
+  let d=null;
   try{d=await get(m,lat,lng,kind);
-    // a line's own kind can be filed differently in a city's timetable: ask for every kind before saying there is no stop
     if(kind!=='all'&&d.options&&!d.options.length)d=await get(m,lat,lng,'all');}
-  catch(e){if(my===seq)cbSay('listing',W.meta,'Stops are not available right now. The timetable could not be read.');return;}
-  if(my!==seq)return; // a newer tap is being read
-  const opts=d.options;
-  if(d.departures_status==='unavailable'||!opts){cbSay('listing',W.meta,'Times for this area are unavailable right now.');return;}
-  if(!opts.length){cbSay('listing',W.meta,'No stops within a short walk of this point.');return;}
+  catch(e){d=null;}
+  if(my!==seq)return;
+  const gTransit=`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=transit`;
+  const gWalk=`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
+  const gStops=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((featName?featName+' ':'')+'transit station')}&center=${lat},${lng}`;
+  const fare=FARE_HINT[m]||'Varies by route & agency';
+  const opts=d&&Array.isArray(d.options)?d.options:[];
+  if(!opts.length){
+    const label=featName?esc(featName):`${W.agency==='METRO'?'METRO':'Transit'} station area`;
+    cbSay('listing',W.meta,`<b>${label}</b> — live arrivals, departures, routes &amp; fare via Google Maps.`);
+    $('cbCard').innerHTML=`<div class="lcard mcard"><div class="lbody">
+      <div class="lk">${W.stop(kind)} · ${esc(title(nice(m)))}</div>
+      <div class="ln">${label}</div>
+      <div class="mrow"><span class="mtx"><b>Typical fare</b><small>${esc(fare)}</small></span></div>
+      <div class="ls">Open Google Maps for live arrival/departure times, platform alerts, exact route transfers, and updated fares.</div>
+      <div class="lbtns"><button data-go="live">Live Times</button><button data-go="transit">Transit Route</button><button data-go="walking">Walk</button></div>
+    </div></div>`;
+    setStop(featName||'this transit stop');
+    $('cbCard').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
+      const k=b.dataset.go;
+      window.open(k==='live'?gStops:k==='transit'?gTransit:gWalk,'_blank','noopener');
+    }));
+    return;
+  }
   // one stop: the nearest one tapped; its lines and directions as rows
   const stop=opts[0],here=opts.filter(o=>o.stop_id===stop.stop_id),others=opts.filter(o=>o.stop_id!==stop.stop_id).slice(0,2);
   if(window.focusOn)focusOn({pid:null},[stop.longitude,stop.latitude]);
@@ -63,11 +82,11 @@ async function openAt(lng,lat,kind){
       <div class="ln">${esc(stop.stop_name)}</div>
       ${here.map(row).join('')}
       ${others.length?`<div class="lk" style="margin-top:12px">Also near</div>${others.map(o=>row(o).replace('</small></span></div>',`</small><small class="near">${esc(o.stop_name)} · ${dist(o.distance_m)}</small></span></div>`)).join('')}`:''}
-      <div class="ls">${W.from} Live positions are a separate feed.</div>
-      <div class="lbtns"><button data-go="walking">Walk</button><button data-go="transit">Transit</button></div>
+      <div class="ls">${W.from} Typical fare: ${esc(fare)}.</div>
+      <div class="lbtns"><button data-go="walking">Walk</button><button data-go="transit">Transit</button><button data-go="live">Google Live</button></div>
     </div></div>`;
   setStop(stop.stop_name);
-  $('cbCard').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>window.open(dir(b.dataset.go),'_blank','noopener')));
+  $('cbCard').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>window.open(b.dataset.go==='live'?gStops:dir(b.dataset.go),'_blank','noopener')));
 }
 
 const css=document.createElement('style');css.textContent=`
@@ -90,7 +109,8 @@ $('askGo')&&$('askGo').addEventListener('click',()=>{const i=$('ask');if(askStop
 
 // one tap on a station also lands on the line under it: the first layer hit answers, so a second read never overwrites the card
 const tap=kind=>e=>{if(typeof metroOn!=='undefined'&&!metroOn)return;const oe=e.originalEvent;if(oe){if(oe._metro)return;oe._metro=1;}const f=e.features[0];
-  const [lng,lat]=f.geometry.type==='Point'?f.geometry.coordinates:[e.lngLat.lng,e.lngLat.lat];openAt(lng,lat,kind);};
+  const fn=f&&f.properties&&(f.properties.name||f.properties.name_en||f.properties.ref)||'';
+  const [lng,lat]=f.geometry.type==='Point'?f.geometry.coordinates:[e.lngLat.lng,e.lngLat.lat];openAt(lng,lat,kind,fn);};
 /* A tap on a station is the station's: the place pin under it no longer opens its card first, for the transit card to write over it a
    moment later. The mouseup comes before every layer's click (this map fires no 'preclick' on a tap; a phone's tap sends a mouseup
    too, as it sends the click), so a mouseup on a station marks the next 350 ms, and a card asked for in them is not opened. */

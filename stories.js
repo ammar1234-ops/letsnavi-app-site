@@ -87,7 +87,14 @@
   .ig-stage-wrap{padding:6px 16px 0;flex:1;min-height:0;display:flex;flex-direction:column}
   .ig-stage{position:relative;width:100%;aspect-ratio:4/5;max-height:54vh;border-radius:20px;border:1px solid #141417;background:#09090b;display:grid;place-items:center;overflow:hidden}
   html[data-theme=light] .ig-stage{border-color:#e4e5ea;background:#fff}
-  .ig-stage img{width:100%;height:100%;object-fit:cover;display:block}
+  .ig-stage img{width:100%;height:100%;object-fit:cover;display:block;touch-action:none;cursor:grab;transform-origin:center center;will-change:transform}
+  .ig-stage img:active{cursor:grabbing}
+  .ig-crop-bar{display:flex;align-items:center;gap:10px;margin-top:8px;padding:6px 12px;border-radius:12px;border:1px solid #141417;background:#09090b}
+  .ig-crop-bar[hidden]{display:none!important}
+  .ig-crop-bar input[type=range]{flex:1;accent-color:var(--red,#ff1238)}
+  .ig-crop-bar span{font:600 11.5px Inter,system-ui,sans-serif;color:var(--muted,#9b9ba1);white-space:nowrap}
+  .ig-crop-bar button{border:0;background:transparent;color:inherit;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;padding:4px 8px}
+  html[data-theme=light] .ig-crop-bar{background:#fff;border-color:#e4e5ea}
   .ig-stage.fit img{object-fit:contain}
   .ig-stage-empty{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted,#9b9ba1);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;padding:24px;text-align:center}
   .ig-fit-btn{position:absolute;left:12px;bottom:12px;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(9,9,11,.78);backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer}
@@ -304,6 +311,11 @@
           <label for="${fileId}" class="ig-stage-empty">${CAM}<span>Tap to choose a photo</span></label>
           <button type="button" class="ig-fit-btn" data-fit hidden aria-label="Toggle fit">${IG_FIT}</button>
         </div>
+        <div class="ig-crop-bar" data-cropbar hidden>
+          <span>Drag to recenter</span>
+          <input type="range" min="1" max="3" step="0.02" value="1" data-zoom aria-label="Zoom">
+          <button type="button" data-reset>Reset</button>
+        </div>
         <div class="ig-bar">
           <strong>Recents</strong>
           <div class="ig-bar-acts">
@@ -335,7 +347,44 @@
     const stage = $q('[data-stage]'), input = $q('input[type=file]'), img = $q('.ig-stage img'), empty = $q('.ig-stage-empty'), fitBtn = $q('[data-fit]');
     const thumb = $q('.ig-thumb'), cap = $q('textarea'), tagBtn = $q('[data-tag]'), chosen = $q('.nst-chosen');
     const note1 = $q('[data-note1]'), note2 = $q('[data-note2]');
+    const cropBar = $q('[data-cropbar]'), zoomIn = $q('[data-zoom]'), resetBtn = $q('[data-reset]');
     let file = null, place = null, step = 1, previewUrl = '';
+    let panX = 0, panY = 0, zoom = 1, drag = null;
+    const applyTransform = () => { img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`; };
+    const resetCrop = () => { panX = 0; panY = 0; zoom = 1; if (zoomIn) zoomIn.value = '1'; applyTransform(); };
+    img.addEventListener('pointerdown', e => {
+      if (!file) return;
+      e.preventDefault(); img.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX - panX, y: e.clientY - panY };
+    });
+    img.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const maxX = Math.max(0, (stage.clientWidth * zoom - stage.clientWidth) * 0.5 + 80);
+      const maxY = Math.max(0, (stage.clientHeight * zoom - stage.clientHeight) * 0.5 + 80);
+      panX = Math.max(-maxX, Math.min(maxX, e.clientX - drag.x));
+      panY = Math.max(-maxY, Math.min(maxY, e.clientY - drag.y));
+      applyTransform();
+    });
+    ['pointerup', 'pointercancel'].forEach(ev => img.addEventListener(ev, () => { drag = null; }));
+    if (zoomIn) zoomIn.addEventListener('input', () => { zoom = parseFloat(zoomIn.value) || 1; applyTransform(); });
+    if (resetBtn) resetBtn.addEventListener('click', resetCrop);
+    const exportCropped = () => new Promise(resolve => {
+      if (!file || (zoom === 1 && panX === 0 && panY === 0)) { resolve(file); return; }
+      const sw = stage.clientWidth || 360, sh = stage.clientHeight || 450;
+      const outW = 1080, outH = Math.round(outW * (sh / sw));
+      const cv = document.createElement('canvas'); cv.width = outW; cv.height = outH;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, outW, outH);
+      const nw = img.naturalWidth || 1, nh = img.naturalHeight || 1;
+      const fit = stage.classList.contains('fit');
+      const baseScale = fit ? Math.min(outW / nw, outH / nh) : Math.max(outW / nw, outH / nh);
+      const s = baseScale * zoom;
+      const dw = nw * s, dh = nh * s;
+      const dx = (outW - dw) / 2 + panX * (outW / sw);
+      const dy = (outH - dh) / 2 + panY * (outH / sh);
+      try { ctx.drawImage(img, dx, dy, dw, dh); cv.toBlob(b => resolve(b || file), 'image/jpeg', 0.9); }
+      catch (err) { resolve(file); }
+    });
     const taggedIds = new Set();
     if (window.NAVI_PEOPLE && NAVI_PEOPLE.attachMentions) NAVI_PEOPLE.attachMentions(cap, { onPick: p => taggedIds.add(String(p.id)) });
     const cleanup = () => { if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {} comp.remove(); };
@@ -344,7 +393,8 @@
       file = S().shrink ? await S().shrink(raw) : raw;
       if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {}
       previewUrl = URL.createObjectURL(file);
-      img.src = previewUrl; img.hidden = false; empty.hidden = true; fitBtn.hidden = false;
+      resetCrop();
+      img.src = previewUrl; img.hidden = false; empty.hidden = true; fitBtn.hidden = false; if (cropBar) cropBar.hidden = false;
       thumb.src = previewUrl; nextBtn.disabled = false;
     };
     $q('[data-cam]').addEventListener('click', () => {
@@ -372,7 +422,8 @@
       const prevShare = shareBtn.textContent;
       if (story) nextBtn.textContent = 'Sharing…'; else shareBtn.textContent = 'Sharing…';
       note1.hidden = true; note2.hidden = true;
-      const fd = new FormData(); fd.append('photo', file, story ? 'story.jpg' : 'moment.jpg');
+      const uploadFile = await exportCropped();
+      const fd = new FormData(); fd.append('photo', uploadFile, story ? 'story.jpg' : 'moment.jpg');
       if (place && place.id) fd.append('place_id', place.id);
       else if (place && place.customText) fd.append('location_text', place.customText.slice(0, 400));
       if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', 'public'); fd.append('experience', place && place.id ? 'true' : 'false'); fd.append('on_profile', 'true'); if (taggedIds.size) fd.append('tagged', Array.from(taggedIds).join(',')); }
