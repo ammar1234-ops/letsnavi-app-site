@@ -23,7 +23,8 @@
   .pfstop .pfsttl{font:600 12px/1 var(--mono,"Roboto Mono",monospace);letter-spacing:.16em;color:var(--muted,#9b9ba1)}
   .pfgear,.pfback{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 10px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:var(--text,#fff);cursor:pointer;font:600 14px Inter,system-ui,sans-serif}
   .pfsme{display:flex;align-items:center;gap:18px}
-  .pfsav{flex:none;width:64px;height:64px;border-radius:50%;background:var(--red,#ff1238);color:#fff;display:grid;place-items:center;font:700 26px/1 var(--mono,"Roboto Mono",monospace);overflow:hidden;box-shadow:0 0 0 3px var(--ink,#050506),0 0 0 5px rgba(255,18,56,.55)}
+  .pfsav{flex:none;width:64px;height:64px;border-radius:50%;background:var(--red,#ff1238);color:#fff;display:grid;place-items:center;font:700 26px/1 var(--mono,"Roboto Mono",monospace);overflow:hidden}
+  .pfsav[data-has="1"]{background:transparent}
   .pfsav img{width:100%;height:100%;object-fit:cover}
   .pfsnums{flex:1;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;min-width:0}
   .pfsnums b{display:block;color:var(--text,#fff);font:700 16px/1.15 Inter,system-ui,sans-serif}
