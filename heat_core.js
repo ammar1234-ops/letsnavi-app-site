@@ -163,12 +163,50 @@
   }
 
   /**
+   * Computes calibrated Global-mode hotspots from live market summary rows
+   * ([slug, placeCount, lat, lon]) so Globe zoom shows real major-market glow
+   * immediately even before per-city places load.
+   */
+  function computeGlobalMarketHotspots(markets) {
+    if (!Array.isArray(markets) || !markets.length) return [];
+    var rows = [];
+    var maxLog = 0;
+    for (var i = 0; i < markets.length; i++) {
+      var m = markets[i];
+      if (!m) continue;
+      var slug = Array.isArray(m) ? m[0] : m.slug;
+      var count = Number(Array.isArray(m) ? m[1] : m.place_count) || 0;
+      var lat = Number(Array.isArray(m) ? m[2] : m.lat);
+      var lon = Number(Array.isArray(m) ? m[3] : (m.lng !== undefined ? m.lng : m.lon));
+      if (!validCoords(lon, lat) || count <= 0) continue;
+      var score = Math.log1p(count);
+      if (score > maxLog) maxLog = score;
+      rows.push({ slug: slug, lon: lon, lat: lat, score: score, count: count });
+    }
+    if (!rows.length || maxLog <= 0) return [];
+
+    var features = [];
+    for (var j = 0; j < rows.length; j++) {
+      var r = rows[j];
+      var norm = clamp(r.score / maxLog, 0, 1);
+      var weight = Math.round((0.36 + 0.59 * norm) * 1000) / 1000;
+      features.push({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [r.lon, r.lat] },
+        properties: { w: weight, kind: 'market', market: r.slug || '' }
+      });
+    }
+    return features;
+  }
+
+  /**
    * Builds the combined GeoJSON FeatureCollection for the Atlas `heat` layer.
    */
   function buildAtlasHeatData(params) {
     var opts = params || {};
     var eventRows = Array.isArray(opts.eventRows) ? opts.eventRows : [];
     var placeFeatures = Array.isArray(opts.placeFeatures) ? opts.placeFeatures : [];
+    var markets = Array.isArray(opts.markets) ? opts.markets : [];
     var selectedCats = opts.selectedCats || null;
     var allCats = opts.allCats !== undefined ? !!opts.allCats : true;
     var nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
@@ -193,7 +231,7 @@
 
     var popularFeatures = market
       ? computePopularPlaceHotspots(placeFeatures, market, selectedCats, allCats, opts.popularOptions)
-      : [];
+      : computeGlobalMarketHotspots(markets);
 
     return {
       type: 'FeatureCollection',
@@ -210,6 +248,7 @@
     POPULAR_WEIGHT_MAX: POPULAR_WEIGHT_MAX,
     classifyEventHeat: classifyEventHeat,
     computePopularPlaceHotspots: computePopularPlaceHotspots,
+    computeGlobalMarketHotspots: computeGlobalMarketHotspots,
     buildAtlasHeatData: buildAtlasHeatData
   };
 

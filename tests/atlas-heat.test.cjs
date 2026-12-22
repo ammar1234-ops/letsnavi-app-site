@@ -143,3 +143,24 @@ test('buildAtlasHeatData blends valid events and calibrated hotspots while respe
   assert.equal(musicOnly.features.length, 1);
   assert.equal(musicOnly.features[0].properties.kind, 'event');
 });
+
+test('buildAtlasHeatData emits calibrated market hotspots in Global mode (market = null)', () => {
+  const markets = [
+    ['new-york-ny', 97881, 40.7363, -73.9819],
+    ['houston-tx', 31792, 29.7698, -95.4289],
+    ['breckenridge-co', 1295, 39.5404, -106.0465],
+  ];
+  const globalHeat = heat.buildAtlasHeatData({
+    eventRows: [],
+    placeFeatures: [],
+    markets,
+    market: null,
+    nowMs: NOW,
+  });
+  assert.equal(globalHeat.features.length, 3);
+  const byMarket = new Map(globalHeat.features.map((f) => [f.properties.market, f]));
+  assert.equal(byMarket.get('new-york-ny').properties.kind, 'market');
+  assert.ok(byMarket.get('new-york-ny').properties.w > byMarket.get('houston-tx').properties.w);
+  assert.ok(byMarket.get('houston-tx').properties.w > byMarket.get('breckenridge-co').properties.w);
+  assert.ok(byMarket.get('breckenridge-co').properties.w >= 0.36);
+});

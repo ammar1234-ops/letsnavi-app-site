@@ -1823,7 +1823,7 @@ if(!window.maplibregl){window.maplibregl=NAVI_INERT();window.NAVI_NOMAP='library
 <script src="saved_core.js?v=0a7a0853"></script>
 <script src="booking_core.js?v=0a7a0853"></script>
 <script src="bookings_core.js?v=0a7a0853"></script>
-<script src="heat_core.js?v=0a7a0853-heat1"></script>
+<script src="heat_core.js?v=0a7a0853-heat2"></script>
 
 <script>
 /* Markets: LETSNAVI's 30 live markets, place counts and their medians, read
@@ -2027,9 +2027,9 @@ const style={version:8,
     {id:'roads-motor',type:'line',source:'omt','source-layer':'transportation',minzoom:5,filter:['==',['get','class'],'motorway'],paint:{'line-color':'#7C756C','line-opacity':['interpolate',['linear'],['zoom'],5,0.6,14,1],'line-width':['interpolate',['exponential',1.6],['zoom'],5,0.4,17,6]}},
     {id:'heat',type:'heatmap',source:'eventHeat',paint:{
       'heatmap-weight':['coalesce',['get','w'],1],
-      'heatmap-intensity':['interpolate',['linear'],['zoom'],3,0.9,10,1.8,13,2.4,15,2.2,17,1.4,18.6,1.1],
-      'heatmap-radius':['interpolate',['linear'],['zoom'],3,8,9,22,13,38,15,32,16,26,17,30,18,54,18.6,82],
-      'heatmap-opacity':['interpolate',['linear'],['zoom'],6.5,0,8.5,1,13,1,16,0.8,18.6,0.6],
+      'heatmap-intensity':['interpolate',['linear'],['zoom'],2,1.15,3,1.25,6.5,1.45,10,1.8,13,2.4,15,2.2,17,1.4,18.6,1.1],
+      'heatmap-radius':['interpolate',['linear'],['zoom'],2,18,3,24,6.5,24,9,22,13,38,15,32,16,26,17,30,18,54,18.6,82],
+      'heatmap-opacity':['interpolate',['linear'],['zoom'],2,0.82,6.5,0.92,8.5,1,13,1,16,0.8,18.6,0.6],
       'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(255,18,56,0)',0.2,'rgba(255,18,56,0.07)',0.5,'rgba(255,18,56,0.17)',0.8,'rgba(255,18,56,0.29)',1,'rgba(255,18,56,0.40)']}},
     {id:'water-over',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':GROUND.dark.water}},
     {id:'buildings',type:'fill-extrusion',source:'bld','source-layer':'building',minzoom:12.5,paint:{
@@ -3734,6 +3734,7 @@ function eventHeatData(rows,selected,all,market){
     return window.NAVI_HEAT.buildAtlasHeatData({
       eventRows:rows,
       placeFeatures:(window.NAVI_PLACES&&window.NAVI_PLACES.features)||[],
+      markets:typeof MARKETS!=='undefined'?MARKETS:[],
       market:market!==undefined?market:(mode==='city'?current:null),
       selectedCats:selected,
       allCats:all
