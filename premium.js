@@ -122,17 +122,17 @@
     if (me.status === 401) { L.close(); needSignIn(); return; }
     const on = !!(me.j && me.j.premium);
     const perks = '<ul><li>Ask NAVI as much as you like, with no monthly limit</li><li>Plan full days and tours with NAVI</li><li>Support LETSNAVI as it grows to more cities</li></ul>';
-    if (on) { drawOn(L, perks); return; }
+    if (on) { drawOn(L, perks); addOwnReferral(L); return; }
     if (inApp()) {
       L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}
         <p class="lead">14 days free for eligible new subscribers, then $4.99 a month.</p><button type="button" class="nvp-go" data-ln-native="premium">See Apple subscription</button>
         <p class="fine">Premium in the app is bought, restored and cancelled with your Apple ID.</p></div>`;
-      if (pl.j && pl.j.referral_access_days === 14) addReferral(L);
+      if (pl.j && pl.j.referral_access_days === 14) { addReferral(L); addOwnReferral(L); }
       return;
     }
     const plans = pl.status === 200 && pl.j && Array.isArray(pl.j.plans) ? pl.j.plans.filter(p => p.key === 'monthly' && p.available && p.amount_cents === 499 && p.currency === 'usd' && p.interval === 'month') : [];
     const trial = pl.j && +pl.j.trial_days === 14 ? 14 : 0;
-    if (!plans.length) { L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}<p class="lead">The $4.99 monthly offer is being updated. Please try again shortly.</p></div>`; if (pl.j && pl.j.referral_access_days === 14) addReferral(L); return; }
+    if (!plans.length) { L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}<p class="lead">The $4.99 monthly offer is being updated. Please try again shortly.</p></div>`; if (pl.j && pl.j.referral_access_days === 14) { addReferral(L); addOwnReferral(L); } return; }
     let pick = (plans.find(p => p.eligible && p.key === 'monthly') || plans.find(p => p.eligible) || {}).key;
     L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}
       <div class="nvp-plans" role="radiogroup" aria-label="Choose a plan">${plans.map(p => {
@@ -148,7 +148,46 @@
       pick = b.dataset.k; body.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
       body.querySelector('[data-go]').disabled = false; }));
     body.querySelector('[data-go]').addEventListener('click', e => checkout(L, pick, null, e.currentTarget));
-    if (pl.j && pl.j.referral_access_days === 14) addReferral(L);
+    if (pl.j && pl.j.referral_access_days === 14) { addReferral(L); addOwnReferral(L); }
+  }
+
+  async function addOwnReferral(L) {
+    const box = document.createElement('div'); box.className = 'nvp';
+    box.innerHTML = `<h3>Give 2 weeks, get 2 weeks</h3><p>Share your code so friends get 14 days of Premium free without subscribing with Apple ID, and you get 14 days free too (up to 3 uses).</p><p class="fine" data-ref-meta>Loading your referral code…</p>
+      <div data-ref-edit><label>Your referral code <input name="code" autocomplete="off" minlength="2" maxlength="32"></label>
+      <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="nvp-go alt" data-ref-save style="flex:1;margin-top:0">Save code</button><button type="button" class="nvp-go alt" data-ref-copy style="flex:none;width:auto;padding:0 16px;margin-top:0">Copy</button></div>
+      <p role="status" aria-live="polite"></p></div>`;
+    L.body.appendChild(box);
+    const input = box.querySelector('input[name="code"]'), meta = box.querySelector('[data-ref-meta]'), status = box.querySelector('[role="status"]'), saveBtn = box.querySelector('[data-ref-save]');
+    const r = await api('/api/billing/premium/referral');
+    if (r.status === 200 && r.j) {
+      input.value = r.j.code || '';
+      const used = typeof r.j.uses_count === 'number' ? r.j.uses_count : 0;
+      const maxU = typeof r.j.max_uses === 'number' ? r.j.max_uses : 3;
+      meta.textContent = `${used} / ${maxU} uses used · ${Math.max(0, maxU - used)} remaining`;
+    } else {
+      meta.textContent = 'Set a username or custom code (2–32 chars).';
+    }
+    box.querySelector('[data-ref-copy]').addEventListener('click', async () => {
+      if (!input.value.trim()) return;
+      try { await navigator.clipboard.writeText(input.value.trim()); status.textContent = 'Referral code copied.'; } catch (e) { status.textContent = 'Code: ' + input.value.trim(); }
+    });
+    saveBtn.addEventListener('click', async () => {
+      const code = input.value.trim();
+      if (code.length < 2) { status.textContent = 'Code must be at least 2 characters.'; return; }
+      saveBtn.disabled = true; status.textContent = 'Saving…';
+      const res = await api('/api/billing/premium/referral/code', { method: 'PUT', body: JSON.stringify({ code }) });
+      saveBtn.disabled = false;
+      if (res.status === 200 && res.j) {
+        input.value = res.j.code || code;
+        const used = typeof res.j.uses_count === 'number' ? res.j.uses_count : 0;
+        const maxU = typeof res.j.max_uses === 'number' ? res.j.max_uses : 3;
+        meta.textContent = `${used} / ${maxU} uses used · ${Math.max(0, maxU - used)} remaining`;
+        status.textContent = 'Referral code saved.';
+      } else {
+        status.textContent = detail(res, 'Could not update referral code.');
+      }
+    });
   }
 
   // This is free access, not a trial subscription: no StoreKit or card call.

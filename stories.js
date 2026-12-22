@@ -61,50 +61,50 @@
   .pfsav.mine img{border-radius:50%}
   .pfsav .pfscam{position:absolute;right:-3px;bottom:-3px;width:24px;height:24px;border-radius:50%;background:var(--red,#ff1238);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 3px var(--ink,#050506)}
   html[data-theme=light] .pfsav .pfscam{box-shadow:0 0 0 3px #f6f6f8}
-  /* Instagram-style Create sheet & 2-step composer */
-  .ig-sheet-bg{position:fixed;inset:0;z-index:74;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}
-  .ig-sheet{width:min(520px,100%);background:#121317;color:#fff;border-radius:24px 24px 0 0;padding:10px 0 calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.08)}
-  html[data-theme=light] .ig-sheet{background:#fff;color:#111216;border-top-color:#e4e5ea}
-  .ig-handle{width:38px;height:4px;border-radius:999px;background:rgba(255,255,255,.26);margin:2px auto 12px}
-  html[data-theme=light] .ig-handle{background:#d0d1d8}
-  .ig-sheet-title{text-align:center;font:700 16px/1.2 Inter,system-ui,sans-serif;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08)}
+  /* Instagram-style Create sheet & 2-step composer in LETSNAVI glass/card design */
+  .ig-sheet-bg{position:fixed;inset:0;z-index:74;background:rgba(0,0,0,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;padding:0 8px calc(8px + env(safe-area-inset-bottom,0px))}
+  .ig-sheet{width:min(480px,100%);background:#09090b;color:#fff;border-radius:22px;padding:10px 8px 8px;border:1px solid #141417;box-shadow:0 20px 50px rgba(0,0,0,.55)}
+  html[data-theme=light] .ig-sheet{background:#fff;color:#111216;border-color:#e4e5ea}
+  .ig-handle{width:36px;height:4px;border-radius:999px;background:#2a2c33;margin:2px auto 10px}
+  html[data-theme=light] .ig-handle{background:#d6d7dd}
+  .ig-sheet-title{text-align:center;font:700 15px/1.2 var(--mono,Inter,system-ui,sans-serif);padding:2px 0 12px;border-bottom:1px solid #141417}
   html[data-theme=light] .ig-sheet-title{border-bottom-color:#ececf0}
-  .ig-create-row{display:flex;align-items:center;gap:14px;width:100%;padding:15px 20px;border:0;border-bottom:1px solid rgba(255,255,255,.07);background:transparent;color:inherit;font:600 15px/1.2 Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
-  .ig-create-row:last-child{border-bottom:0}
+  .ig-create-row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 14px;border:0;border-radius:14px;background:transparent;color:inherit;font:600 15px/1.2 Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+  .ig-create-row:hover{background:#121318}
+  html[data-theme=light] .ig-create-row:hover{background:#f4f4f7}
   .ig-create-row svg{width:22px;height:22px;flex:none;opacity:.92}
-  html[data-theme=light] .ig-create-row{border-bottom-color:#f0f0f4}
-  .ig-comp{position:fixed;inset:0;z-index:76;background:#000;color:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-  html[data-theme=light] .ig-comp{background:#fff;color:#111216}
-  .ig-top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
-  html[data-theme=light] .ig-top{border-bottom-color:#ececf0}
-  .ig-top-btn{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:inherit;display:grid;place-items:center;cursor:pointer}
-  html[data-theme=light] .ig-top-btn{background:#f0f0f4}
-  .ig-top-title{font:700 16px/1.2 Inter,system-ui,sans-serif}
-  .ig-next{height:36px;padding:0 16px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 14px/1 Inter,system-ui,sans-serif;cursor:pointer}
-  .ig-next:disabled{opacity:.38;cursor:default}
-  .ig-stage{position:relative;width:100%;aspect-ratio:1/1;max-height:52vh;background:#0b0b0e;display:grid;place-items:center;overflow:hidden}
-  html[data-theme=light] .ig-stage{background:#f2f2f6}
+  .ig-comp{position:fixed;inset:0;z-index:76;background:var(--ink,#050506);color:#fff;display:flex;flex-direction:column;padding-top:var(--ln-top,env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+  .ig-comp [hidden]{display:none!important}
+  html[data-theme=light] .ig-comp{background:#f6f6f8;color:#111216}
+  .ig-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+  .ig-top-btn{width:40px;height:40px;border-radius:999px;border:1px solid #1a1a1e;background:#09090b;color:inherit;display:grid;place-items:center;cursor:pointer}
+  html[data-theme=light] .ig-top-btn{border-color:#e4e5ea;background:#fff}
+  .ig-top-title{font:700 16px/1.2 var(--mono,Inter,system-ui,sans-serif)}
+  .ig-next{height:38px;padding:0 18px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 14px/1 var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
+  .ig-next:disabled{opacity:.35;cursor:default}
+  .ig-stage-wrap{padding:6px 16px 0;flex:1;min-height:0;display:flex;flex-direction:column}
+  .ig-stage{position:relative;width:100%;aspect-ratio:4/5;max-height:54vh;border-radius:20px;border:1px solid #141417;background:#09090b;display:grid;place-items:center;overflow:hidden}
+  html[data-theme=light] .ig-stage{border-color:#e4e5ea;background:#fff}
   .ig-stage img{width:100%;height:100%;object-fit:cover;display:block}
   .ig-stage.fit img{object-fit:contain}
   .ig-stage-empty{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted,#9b9ba1);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;padding:24px;text-align:center}
-  .ig-fit-btn{position:absolute;left:12px;bottom:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;cursor:pointer}
-  .ig-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
-  html[data-theme=light] .ig-bar{border-bottom-color:#ececf0}
-  .ig-bar strong{font:700 15px Inter,system-ui,sans-serif}
+  .ig-fit-btn{position:absolute;left:12px;bottom:12px;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(9,9,11,.78);backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer}
+  .ig-bar{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:12px 16px;border-radius:16px;border:1px solid #141417;background:#09090b}
+  html[data-theme=light] .ig-bar{border-color:#e4e5ea;background:#fff}
+  .ig-bar strong{font:700 14px var(--mono,Inter,system-ui,sans-serif)}
   .ig-bar-acts{display:flex;gap:8px}
-  .ig-pill{height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:inherit;font:600 13px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-  html[data-theme=light] .ig-pill{border-color:#d6d7dd;background:#f4f4f7}
-  .ig-step2{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
-  .ig-cap-row{display:flex;gap:12px;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.08)}
-  html[data-theme=light] .ig-cap-row{border-bottom-color:#ececf0}
-  .ig-thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:#141417}
-  .ig-cap-row textarea{flex:1;min-height:72px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
-  .ig-opt-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 4px;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:transparent;color:inherit;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
-  html[data-theme=light] .ig-opt-row{border-bottom-color:#ececf0}
+  .ig-pill{height:36px;padding:0 14px;border-radius:999px;border:1px solid #1a1a1e;background:#0d0d10;color:inherit;font:600 13px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  html[data-theme=light] .ig-pill{border-color:#e4e5ea;background:#f4f4f7}
+  .ig-step2{flex:1;overflow-y:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:12px}
+  .ig-card{border:1px solid #141417;background:#09090b;border-radius:16px;padding:14px 16px}
+  html[data-theme=light] .ig-card{border-color:#e4e5ea;background:#fff}
+  .ig-cap-row{display:flex;gap:12px;align-items:flex-start}
+  .ig-thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:#141417}
+  .ig-cap-row textarea{flex:1;min-height:76px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
+  .ig-opt-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:2px 0;border:0;background:transparent;color:inherit;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
   .ig-opt-row small{color:var(--muted,#9b9ba1);font-weight:500;font-size:13px}
-  .ig-share-foot{padding:12px 16px;border-top:1px solid rgba(255,255,255,.08)}
-  html[data-theme=light] .ig-share-foot{border-top-color:#ececf0}
-  .ig-share-btn{width:100%;height:46px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
+  .ig-share-foot{padding:12px 16px}
+  .ig-share-btn{width:100%;height:48px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 15px var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
   .ig-share-btn:disabled{opacity:.45;cursor:default}`;
   document.head.appendChild(css);
   const PLUS = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
@@ -226,7 +226,7 @@
         <span class="ig-top-title">${story ? 'New story' : 'New post'}</span>
         <button type="button" class="ig-next" data-next disabled>${story ? 'Share' : 'Next'}</button>
       </div>
-      <div data-pane="1" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <div class="ig-stage-wrap" data-pane="1">
         <div class="ig-stage" data-stage>
           <input type="file" accept="image/*" hidden>
           <img alt="" hidden>
@@ -240,18 +240,18 @@
             <button type="button" class="ig-pill" data-pick>Library</button>
           </div>
         </div>
-        <div class="nvs-note" data-note1 hidden style="margin:12px 16px"></div>
+        <div class="nvs-note" data-note1 hidden style="margin-top:12px"></div>
       </div>
       <div class="ig-step2" data-pane="2" hidden>
-        <div class="ig-cap-row">
+        <div class="ig-card ig-cap-row">
           <img class="ig-thumb" alt="">
           <textarea maxlength="280" placeholder="Write a caption…" aria-label="Caption"></textarea>
         </div>
-        <div class="nst-place" style="margin-top:0">
+        <div class="ig-card nst-place" style="margin-top:0">
           <button type="button" class="ig-opt-row" data-tag><span>Add location</span><small>Tag a place ›</small></button>
           <div class="nst-chosen" hidden></div>
         </div>
-        <div class="ig-opt-row" style="cursor:default"><span>Audience</span><small>Public</small></div>
+        <div class="ig-card"><div class="ig-opt-row" style="cursor:default"><span>Audience</span><small>Public</small></div></div>
         <div class="nvs-note" data-note2 hidden></div>
       </div>
       <div class="ig-share-foot" data-foot hidden>
@@ -274,11 +274,16 @@
       img.src = previewUrl; img.hidden = false; empty.hidden = true; fitBtn.hidden = false;
       thumb.src = previewUrl; nextBtn.disabled = false;
     };
-    comp.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', () => input.click()));
+    const openLibrary = () => {
+      if (window.NAVI_CAMERA) NAVI_CAMERA.choose(story ? 'Your story' : 'Your post').then(setFile);
+      else input.click();
+    };
+    comp.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', openLibrary));
     $q('[data-cam]').addEventListener('click', () => {
       if (window.NAVI_CAMERA) NAVI_CAMERA.choose(story ? 'Your story' : 'Your post').then(setFile);
       else { input.setAttribute('capture', 'environment'); input.click(); setTimeout(() => input.removeAttribute('capture'), 200); }
     });
+    openLibrary();
     input.addEventListener('change', () => setFile(input.files && input.files[0]));
     fitBtn.addEventListener('click', () => stage.classList.toggle('fit'));
     const showChosen = () => {
@@ -398,13 +403,18 @@
     const r = await req('/api/people/me/avatar', { method: 'DELETE' });
     if (r.status === 200 && r.j) { setFace(av, null, r.j.display_name || r.j.username); said('Your profile photo is removed.'); } else said('Your photo was not removed. Try again.');
   }
+  function editProfilePhotoMenu(hasPhoto) {
+    if (!hasPhoto) { upload(); return; }
+    S().menu('Edit profile photo', [
+      { label: 'Choose new photo', run: upload },
+      { label: 'Remove current photo', danger: true, run: removePhoto },
+    ]);
+  }
   function avatarTap(e) {
     const av = e.target.closest('#pfsAv'); if (!av || !av.classList.contains('mine')) return;
     if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    const extra = [{ label: av.dataset.has ? 'Change profile photo' : 'Add a profile photo', run: upload }];
-    if (av.dataset.has) extra.push({ label: 'Remove profile photo', danger: true, run: removePhoto });
-    shareMenu(extra);
+    shareMenu([{ label: 'Edit profile photo', run: () => editProfilePhotoMenu(!!av.dataset.has) }]);
   }
   document.addEventListener('click', avatarTap); document.addEventListener('keydown', avatarTap);
   /* The camera badge goes on whenever profile_social.js draws your photo. */
