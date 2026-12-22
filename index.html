@@ -434,7 +434,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .pllink.back{margin:16px 0 0;text-decoration:none;color:var(--red)}
   .plgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
   .plgrid label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#9b9ba1}
-  .plgrid select,.pfrow select{height:42px;border-radius:12px;border:1px solid #1a1a1e;background:#09090b;color:#fff;font-family:var(--mono);font-size:14px;padding:0 10px}
+  .plgrid select,.pfrow select{height:42px;border-radius:12px;border:1px solid #1a1a1e;background:#09090b;color:#fff;font-family:var(--mono);font-size:14px;padding:0 12px;line-height:40px;margin:0;align-self:center;vertical-align:middle}
   .plseg{display:flex;gap:6px;flex-wrap:wrap} .plseg button{flex:1;min-width:64px;height:40px;border-radius:12px;border:1px solid #141417;background:#0d0d10;color:#ececee;font-family:var(--mono);font-size:14px;cursor:pointer}
   .plseg button[aria-pressed=true]{border-color:var(--red);background:rgba(var(--tint),.14);color:#fff}
   .plseg.mini button{flex:none;min-width:0;height:32px;padding:0 12px;font-size:13px;border-radius:999px}
@@ -568,15 +568,16 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
 
   /* Community, the live build's compact layout */
   .cmin{max-width:640px;margin:0 auto;padding:20px 20px 32px}
-  .cmbar{min-height:44px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:15;background:var(--ink,#050506);padding:8px 0;margin-top:-8px}
+  .cmbar{min-height:44px;display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:15;background:var(--ink,#050506);padding:8px 0;margin-top:-8px}
   html[data-theme=light] .cmbar{background:#f6f6f8}
-  .cmeye{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:2.86px;color:#fff;flex:none}
-  .cmbtns{display:flex;gap:10px}
-  .cmround{width:40px;height:40px;border-radius:50%;background:#0d0d10;border:1px solid #1a1a1e;color:#fff;display:grid;place-items:center;cursor:pointer}
-  .cmround svg,.cmcity svg,.cmout svg,.badges svg,.person svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-  .cmcity{margin-top:0;height:36px;padding:0 10px;border-radius:999px;background:#0d0d10;border:1px solid #1a1a1e;color:#fff;display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:13px;font-weight:600;cursor:pointer;min-width:0;max-width:44%}
+  .cmeye{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:1.6px;color:#fff;flex:none}
+  .cmbtns{display:flex;gap:6px}
+  .cmround{width:36px;height:36px;border-radius:50%;background:#0d0d10;border:1px solid #1a1a1e;color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+  .cmround svg,.cmcity svg,.cmout svg,.badges svg,.person svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .cmcity{margin-top:0;height:34px;padding:0 9px;border-radius:999px;background:#0d0d10;border:1px solid #1a1a1e;color:#fff;display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:12px;font-weight:600;cursor:pointer;flex:0 1 auto;min-width:0;max-width:46%}
   .cmcity span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cmcity svg{width:16px;height:16px;flex:none} .cmcity .pin{color:var(--accent)}
+  .cmcity svg{width:14px;height:14px;flex:none} .cmcity .pin{color:var(--accent)}
+  @media (max-width:420px){.cmbar .nvs-hd{gap:5px!important}.cmround{width:34px;height:34px}.cmeye{font-size:11px;letter-spacing:1.2px}.cmcity{padding:0 8px;font-size:11.5px;max-width:136px}}
   .cmxp{margin-top:12px;border-radius:22px;background:#0d0d10;border:1px solid #1a1a1e;padding:16px 16px 8px}
   .cmxp .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .cmxp .xp{font-family:var(--mono);font-size:26px;font-weight:700;letter-spacing:-.5px;color:#fff;display:flex;align-items:center;gap:8px}
@@ -3457,7 +3458,7 @@ function whenDrawn(done){
    The map's last place name is not: close in, the city point is gone, and that name stays on the city just left
    (a Chicago-timezone visitor opens on Houston, so an Austin place with no locality still read HOUSTON). */
 function placeCity(p){return p&&p.m?NAVI_TOUR.cardCity(p.m):'';}
-function placeArea(p){return (p&&p.lc)||placeCity(p)||'';}
+function placeArea(p){return String((p&&p.lc)||placeCity(p)||'').replace(/^[,\s]+|[,\s]+$/g,'');}
 function holo(p,level,d={}){
   const el=$('holo'),txt=$('holoTxt'),run=tourRun,CDN=PHOTO_CDN,tok=++holoTok,live=()=>tok===holoTok&&run===tourRun;
   holoCur={p,d,xy:holoAt,run,at:tourAt}; // what See more opens
@@ -3868,13 +3869,14 @@ function busyLines(d,m){
 }
 function levelOf(p,d){if(p.t&&!d.b)return 'BUSY';const rows=busyRows(d);if(rows){const n=localNow(p.m),v=rows[n.wd][n.h];if(v!=null)return v>=7?'PACKED':v>=5?'BUSY':v>=3?'STEADY':'QUIET';}return BUSY(p.r);}
 async function showCard(p,xy){
+  if(!$('listSheet').hidden)closeList();
   $('card').classList.add('show');document.body.classList.add('carded');$('placeCard').hidden=false;
   if(p.t){ // an event
-    $('cardCat').textContent=`${p.c} · Event`;$('cardName').textContent=p.t;
+    $('cardCat').textContent=`${p.c} · Event`;$('cardName').textContent=String(p.t||'').replace(/^[,\s]+|[,\s]+$/g,'');
     const rows=[['Venue',p.v],['When',evWhen(p)],['From',p.p!=null?(p.p?`$${Math.round(p.p)}`:'Free'):null],['Tickets',p.tk?'On sale':null]];
     $('cardKv').innerHTML=rows.filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');return;
   }
-  $('cardCat').textContent=p.c;$('cardName').textContent=p.n;
+  $('cardCat').textContent=p.c;$('cardName').textContent=String(p.n||'').replace(/^[,\s]+|[,\s]+$/g,'');
   const base=[['Location',placeArea(p)||null],['Rating',p.ra?`★ ${p.ra}`:null],['Reviews',p.r?Number(p.r).toLocaleString():null]];
   $('cardKv').innerHTML=base.filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   const d=await detailOf(p),st=openState(d,p.m),more=[['Price',PRICE(d.pl)||null],['Hours',st&&st.text],['Known for',d.d&&d.d.map(x=>x[0]).slice(0,2).join(', ')]];
@@ -4646,7 +4648,7 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="host.js?v=0a7a0853"></script>
 <script src="door_core.js?v=0a7a0853"></script>
 <script src="door.js?v=0a7a0853"></script>
-<script src="account_more.js?v=0a7a0853"></script>
+<script src="account_more.js?v=0a7a0853-a1"></script>
 <script src="moments_more.js?v=0a7a0853"></script>
 <script src="film.js?v=0a7a0853"></script>
 <!-- scenes.js only says which scene a place gets (sceneOf); its flat drawings stay off. scenes3d.js draws the tour's scene on the map, in 3D. -->

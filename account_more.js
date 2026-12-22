@@ -422,6 +422,9 @@
     // the page's empty state says there are no plans; with plans on the account it would be wrong
     host.querySelectorAll(':scope>.empty,:scope>#pfMake').forEach(x => x.remove());
     host.appendChild(box);
+    const localCount = host.querySelectorAll('.pfplan:not([data-amplan])').length;
+    const plab = document.getElementById('pfPlansLabel');
+    if (plab) plab.textContent = 'Your plans (' + (localCount + items.length) + ')';
     if (!host.querySelector('.pfplan:not([data-amplan])')) box.querySelector('.pfsec').style.borderTop = '0';
     box.addEventListener('click', e => { const b = e.target.closest('[data-amplan]'); if (b) openPlan(b.dataset.amplan); });
   }
