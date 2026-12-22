@@ -438,7 +438,26 @@
     L.body.innerHTML = `<p class="amsec">${esc(stops.length ? when(stops[0].start_local).toUpperCase() : 'NO STOPS')}</p>
       ${stops.length ? `<div class="amblock">${stops.map((s, i) => `<div class="amrow"><span>${esc(s.title)}<small>${esc([clock(s.start_local), s.subtitle].filter(Boolean).join(' · '))}</small></span><button type="button" data-stop="${i}">Map</button></div>`).join('')}</div>` : ''}
       ${p.summary ? `<p class="amnote">${esc(p.summary)}</p>` : ''}
-      <div class="stf"><p class="hint">Saved to your LETSNAVI account, so it is in the app too.</p><button type="button" class="plgo stdanger" data-del>Remove this plan</button></div>`;
+      <div class="stf" style="display:grid;gap:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="plgo" style="flex:1;min-width:110px" data-share>Share link</button>
+          <button type="button" class="plgo ghost" style="flex:1;min-width:110px" data-ics>Add to calendar</button>
+          <button type="button" class="plgo ghost" style="flex:1;min-width:100px" data-rename>Rename</button>
+        </div>
+        <p class="hint">Saved to your LETSNAVI account, so it is in the app too.</p>
+        <button type="button" class="plgo stdanger" data-del>Remove this plan</button>
+      </div>`;
+    const makeShareUrl = () => {
+      const m = (stops[0] && nearestMarket(+stops[0].latitude, +stops[0].longitude)) || 'houston-tx';
+      const payload = { v: 1, k: 'navi', m, t: p.title || 'A plan on LETSNAVI', s: stops.slice(0, 12).map(s => ({ n: String(s.title || '').slice(0, 120), c: '', tm: clock(s.start_local), x: isFinite(+s.longitude) ? Math.round(+s.longitude * 1e5) / 1e5 : null, y: isFinite(+s.latitude) ? Math.round(+s.latitude * 1e5) / 1e5 : null, k: s.kind === 'event' ? 'event' : 'place', i: null, u: s.place_id && UUID.test(s.place_id) ? s.place_id : null })) };
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return `${location.origin}${location.pathname}#plan=${b64}`;
+    };
+    const makeIcs = () => {
+      const fmt = d => { const p2 = n => String(n).padStart(2, '0'); return `${d.getUTCFullYear()}${p2(d.getUTCMonth()+1)}${p2(d.getUTCDate())}T${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}00Z`; };
+      const evs = stops.map((s, idx) => { const st = local8601(s.start_local); const s0 = isNaN(st) ? new Date() : st; const s1 = new Date(s0.getTime() + 90 * 60000); return `BEGIN:VEVENT\r\nUID:${id}-${idx}@letsnavi.com\r\nDTSTAMP:${fmt(new Date())}\r\nDTSTART:${fmt(s0)}\r\nDTEND:${fmt(s1)}\r\nSUMMARY:${String(s.title || 'Stop').replace(/[\r\n]/g, ' ')}\r\nDESCRIPTION:${String(s.subtitle || 'LETSNAVI plan').replace(/[\r\n]/g, ' ')}\r\nEND:VEVENT`; }).join('\r\n');
+      return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//LETSNAVI//Plan//EN\r\n${evs}\r\nEND:VCALENDAR\r\n`;
+    };
     L.body.addEventListener('click', async e => {
       const sb = e.target.closest('[data-stop]');
       if (sb) {
@@ -447,6 +466,27 @@
         const x = { name: s.title, xy: [+s.longitude, +s.latitude] }, m = nearestMarket(+s.latitude, +s.longitude);
         if (m) x.m = m; if (s.place_id && UUID.test(s.place_id)) x.db = s.place_id; if (s.kind === 'event' && s.start_local) x.at = s.start_local;
         try { if (typeof openSavedPlace === 'function') openSavedPlace(x); } catch (er) {}
+        return;
+      }
+      const sh = e.target.closest('[data-share]');
+      if (sh) {
+        const url = makeShareUrl();
+        try { if (navigator.share) { await navigator.share({ url, title: p.title || 'LETSNAVI plan' }); say('Share sheet opened.'); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
+        try { await navigator.clipboard.writeText(url); say('Share link copied.'); } catch (er) { window.prompt('Copy your read-only plan link:', url); say('Link ready to copy.'); }
+        return;
+      }
+      const ic = e.target.closest('[data-ics]');
+      if (ic) {
+        try { const blob = new Blob([makeIcs()], { type: 'text/calendar;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${(p.title || 'letsnavi-plan').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.ics`; document.body.appendChild(a); a.click(); a.remove(); say('Calendar file downloaded.'); } catch (er) { say('Could not export calendar file.'); }
+        return;
+      }
+      const rn = e.target.closest('[data-rename]');
+      if (rn) {
+        const next = window.prompt('Rename this plan:', p.title || 'Your plan');
+        if (!next || !next.trim() || next.trim() === p.title) return;
+        const x = await api('/api/itineraries/' + encodeURIComponent(id), 'PATCH', { title: next.trim().slice(0, 80) });
+        if (ok(x.status)) { p.title = next.trim().slice(0, 80); plansCache = null; L.el.querySelector('.nvs-top h2').textContent = p.title; say('Plan renamed.'); redrawProfile(); }
+        else { say(detail(x, 'Rename is not available for this plan right now.')); }
         return;
       }
       const d = e.target.closest('[data-del]'); if (!d) return;

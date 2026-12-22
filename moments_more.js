@@ -286,7 +286,11 @@
     const paint = () => {
       const list = all(); let i = 0, h = '';
       if (failed && !list.length) { L.body.innerHTML = '<div class="nvs-empty"><b>Photos did not load</b>Check your connection and try again.</div>'; return; }
-      if (!list.length) { L.body.innerHTML = `<div class="nvs-empty"><b>No photos yet</b>Be the first to share a photo of ${esc(name)}.<button type="button" class="plgo" data-add style="margin-top:14px">Add a photo</button></div>`; return; }
+      if (!list.length) {
+        const hasHero = !!document.querySelector('.card img[src], .sheet img[src], #card img[src]');
+        L.body.innerHTML = `<div class="nvs-empty"><b>${hasHero ? 'No additional photos yet' : 'No photos yet'}</b>Be the first to share a photo of ${esc(name)}.<button type="button" class="plgo" data-add style="margin-top:14px">Add a photo</button></div>`;
+        return;
+      }
       if (st.live.length) h += `<div class="nvm-sec">Live now</div><div class="nvm-grid">${st.live.map(() => tile(list[i], i++)).join('')}</div>`;
       if (st.exp.length) h += `<div class="nvm-sec">From people</div><div class="nvm-grid">${st.exp.map(() => tile(list[i], i++)).join('')}</div>`;
       if (st.expNext) h += '<button type="button" class="nvm-pill nvm-moreb" data-more="exp">More from people</button>';
@@ -390,8 +394,8 @@
   const dayLabel = date => { const d = new Date(date + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
   async function shareLink(payload, what) {
     const url = `${SITE}#plan=${b64(JSON.stringify(payload))}`;
-    try { if (navigator.share) { await navigator.share({ url, title: what }); return url; } } catch (e) { if (e && e.name === 'AbortError') return url; }
-    try { await navigator.clipboard.writeText(url); said('Link copied.'); } catch (e) { said(url); }
+    try { if (navigator.share) { await navigator.share({ url, title: what }); said('Share sheet opened.'); return url; } } catch (e) { if (e && e.name === 'AbortError') return url; }
+    try { await navigator.clipboard.writeText(url); said('Link copied.'); } catch (e) { try { window.prompt('Copy your read-only plan link:', url); } catch (er) {} said('Link ready to copy.'); }
     return url;
   }
   function dayPayload(day) {

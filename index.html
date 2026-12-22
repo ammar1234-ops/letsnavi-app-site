@@ -1693,7 +1693,10 @@ html body #toast{z-index:95}
         <label>Date<select id="plDate"></select></label>
         <label>Start time<select id="plStart"></select></label>
         <label>Finish by<select id="plEnd"></select></label>
-        <label>Spending limit · per person<select id="plLimit"><option value="30">$30</option><option value="70" selected>$70</option><option value="120">$120</option><option value="0">No limit</option></select></label>
+        <label>Spending limit · per person<select id="plLimit"><option value="30">$30</option><option value="50">$50</option><option value="70" selected>$70</option><option value="120">$120</option><option value="0">No limit</option></select></label>
+        <label>Custom budget ($)<input id="plLimitCustom" type="number" min="0" step="5" inputmode="numeric" placeholder="e.g. 50"></label>
+        <label>Party size<select id="plParty"><option value="1">1 person</option><option value="2" selected>2 people</option><option value="3">3 people</option><option value="4">4 people</option><option value="6">6+ people</option></select></label>
+        <label>Dietary<select id="plDiet"><option value="">No preference</option><option value="halal">Halal</option><option value="vegan">Vegan</option><option value="vegetarian">Vegetarian</option><option value="gluten_free">Gluten-free</option></select></label>
       </div>
       <div class="pllabel">How are you getting around?</div>
       <div class="plseg" id="plMode"><button data-v="walk">Walk</button><button data-v="drive" aria-pressed="true">Drive</button><button data-v="transit">Transit</button></div>
@@ -4060,8 +4063,13 @@ function planOptions(){
   const m=cityOf(),dsel=$('plDate').selectedOptions[0];
   const start=+$('plStart').value,end=Math.max(+$('plEnd').value,start+120);
   const mk=MARKETS.find(r=>r[0]===m),land=LAND[m];
+  const rawCustom=$('plLimitCustom')?$('plLimitCustom').value.trim():'';
+  const customLimit=rawCustom!==''&&isFinite(+rawCustom)&&+rawCustom>=0?+rawCustom:null;
+  const party=$('plParty')?+$('plParty').value:2;
+  const diet=$('plDiet')?$('plDiet').value:'';
   return {m,ints:plan.ints,date:$('plDate').value,dateLabel:dsel?dsel.textContent:'',wd:dsel?+dsel.dataset.wd:5,start,end,
-    mode:segVal('plMode')||'drive',maxLeg:+(segVal('plLeg')||25),limit:+$('plLimit').value,
+    mode:segVal('plMode')||'drive',maxLeg:+(segVal('plLeg')||25),limit:customLimit!==null?customLimit:+$('plLimit').value,
+    party,diet,
     origin:me?[me.getLngLat().lng,me.getLngLat().lat]:land?[land[0],land[1]]:[mk[3],mk[2]]};
 }
 function openAt(d,wd,min){
@@ -4131,7 +4139,18 @@ function showDay(day){
     <p class="plnote">Some travel times are estimated from distance. Opening hours are checked where LETSNAVI has them.</p>
     <div class="plbtns"><button class="plgo" id="plSave">${saved?'Saved in this session ✓':'Save this plan'}</button><button class="plgo ghost" id="plAgain">Build again</button></div>
     <button class="pllink" id="plChange">Change my choices</button></div>`;
-  $('plSave').onclick=()=>{savePlan(day);$('plSave').textContent='Saved in this session ✓';toast('Saved to your plans. Find it on Profile.');};
+  $('plSave').onclick=()=>{
+    savePlan(day);
+    $('plSave').textContent='Saved in this session ✓';
+    const t=$('toast');
+    if(t){
+      t.innerHTML='Saved to your plans · <button type="button" id="toastOpenPlans" style="background:none;border:0;color:var(--red,#ff1238);font-weight:700;padding:0;cursor:pointer;text-decoration:underline">Open Profile →</button>';
+      t.classList.add('on');
+      const btn=$('toastOpenPlans');
+      if(btn)btn.onclick=()=>{if(window.NAVI_OPEN_MY_PLANS)window.NAVI_OPEN_MY_PLANS();t.classList.remove('on');};
+      clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('on'),6000);
+    }else{toast('Saved to your plans. Find it on Profile.');}
+  };
   $('plAgain').onclick=()=>{plan.banned=new Set(day.stops.map(s=>s.id));buildAndShow();};
   $('plChange').onclick=()=>planStep(1);
   el.querySelectorAll('[data-swap]').forEach(b=>b.onclick=e=>{e.stopPropagation();plan.banned.add(day.stops[+b.dataset.swap].id);buildAndShow();});
@@ -4587,6 +4606,8 @@ PAGES.profile=()=>{
     set(open);tog.addEventListener('click',()=>set(tog.getAttribute('aria-expanded')!=='true'));};
   wireDrop('pfSavedToggle','pfSaved','atlas.savedOpen');
   wireDrop('pfPlansToggle','pfPlans','atlas.plansOpen');
+  window.NAVI_OPEN_MY_PLANS=()=>{openTab('profile');try{sessionStorage.setItem('atlas.plansOpen','1');}catch(e){}const t=$('pfPlansToggle'),b=$('pfPlans');if(t&&b){t.setAttribute('aria-expanded','true');b.hidden=false;t.scrollIntoView({behavior:'smooth',block:'start'});}};
+  window.NAVI_OPEN_SAVED=()=>{openTab('profile');try{sessionStorage.setItem('atlas.savedOpen','1');}catch(e){}const t=$('pfSavedToggle'),b=$('pfSaved');if(t&&b){t.setAttribute('aria-expanded','true');b.hidden=false;t.scrollIntoView({behavior:'smooth',block:'start'});}};
   let places=[];try{places=NAVI_SAVED.read(localStorage);}catch(e){}
   const lab=$('pfSavedLabel');if(lab)lab.textContent='Saved places ('+places.length+')';
   drawSaved(places);
@@ -4648,8 +4669,8 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="host.js?v=0a7a0853"></script>
 <script src="door_core.js?v=0a7a0853"></script>
 <script src="door.js?v=0a7a0853"></script>
-<script src="account_more.js?v=0a7a0853-a1"></script>
-<script src="moments_more.js?v=0a7a0853"></script>
+<script src="account_more.js?v=0a7a0853-ln3"></script>
+<script src="moments_more.js?v=0a7a0853-ln3"></script>
 <script src="film.js?v=0a7a0853"></script>
 <!-- scenes.js only says which scene a place gets (sceneOf); its flat drawings stay off. scenes3d.js draws the tour's scene on the map, in 3D. -->
 <script src="scenes.js?v=0a7a0853"></script>
