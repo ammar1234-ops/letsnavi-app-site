@@ -289,19 +289,23 @@
   document.body.append(promo);
   const css = document.createElement('style');
   css.textContent = `
-    .ln-offer,.ln-lock{color:var(--text,#eee);background:#191a20;border:1px solid #8885;border-radius:20px;padding:24px;width:min(360px,88vw);box-sizing:border-box}
+    .ln-offer,.ln-lock{color:var(--text,#eee);background:#09090b;border:1px solid #141417;border-radius:16px;padding:24px;width:min(360px,88vw);box-sizing:border-box}
     .ln-offer::backdrop{background:#0009}
     .ln-offer h2,.ln-lock h2{margin:0;font-size:22px}
     .ln-offer p,.ln-lock p{font-size:16px;line-height:1.5}
     .ln-offer form button,.ln-rate{display:block;color:inherit;background:none;border:0;padding:14px;margin:auto;font-size:15px}
     .ln-lock{margin:12vh auto 24px;text-align:center}
-    .ln-preview{filter:blur(6px);opacity:.48;height:104px;margin-bottom:24px;background:repeating-linear-gradient(0deg,#8395a650 0 24px,transparent 24px 37px);border-radius:15px}
-    html[data-theme=light] .ln-offer,html[data-theme=light] .ln-lock{background:white;color:#191a20}
+    .ln-preview{filter:blur(6px);opacity:.48;height:104px;margin-bottom:24px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 24px,transparent 24px 37px);border-radius:15px}
+    html[data-theme=light] .ln-offer,html[data-theme=light] .ln-lock{background:white;color:#191a20;border-color:#e4e5ea}
+    html[data-theme=light] .ln-preview{background:repeating-linear-gradient(0deg,#8395a650 0 24px,transparent 24px 37px)}
     .ln-offer .plgo,.ln-lock .plgo{width:100%;min-height:46px;height:auto;white-space:normal}
+    .ln-prem-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .ln-prem-card .wlh{margin:0}
+    .ln-prem-card .plgo.sm{margin:0;height:38px;padding:0 16px;font-size:13px;white-space:nowrap;border-radius:999px}
     .ln-rate{text-align:center;text-decoration:underline}
     #pgCommunity .cmin[hidden],.ln-lock[hidden]{display:none!important}`;
   document.head.append(css);
-  wallet.insertAdjacentHTML('afterbegin','<article class="wl wide"><div class="wlh"><b>LETSNAVI Premium</b></div><button type="button" class="plgo sm" data-upgrade>Membership options</button></article>');
+  wallet.insertAdjacentHTML('afterbegin','<article class="wl wide ln-prem-card"><div class="wlh"><b>LETSNAVI Premium</b></div><button type="button" class="plgo sm" data-upgrade>Membership options</button></article>');
   profile.insertAdjacentHTML('beforebegin','<button type="button" class="pfsec" data-upgrade>LETSNAVI Premium</button><a class="ln-rate" href="https://apps.apple.com/us/app/letsnavi/id6834323303?action=write-review">Rate LETSNAVI on the App Store</a>');
   const lock = document.createElement('div');
   lock.className = 'ln-lock';
