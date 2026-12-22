@@ -73,6 +73,16 @@
   .nvs-b.me{align-self:flex-end;background:var(--red,#ff1238);color:#fff}
   .nvs-b.nvs-imgonly,html[data-theme=light] .nvs-b.nvs-imgonly{padding:0!important;background:transparent!important;border:0!important;border-radius:16px;overflow:hidden}
   .nvs-b img{display:block;max-width:240px;border-radius:16px}
+  .nvs-mic{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer}
+  .nvs-mic.rec{background:var(--red,#ff1238);border-color:var(--red,#ff1238);color:#fff;animation:nvs-pulse 1s ease-in-out infinite}
+  @keyframes nvs-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .nvs-voice{display:flex;align-items:center;gap:10px;min-width:170px}
+  .nvs-voice button{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:inherit;display:grid;place-items:center;cursor:pointer;padding:0}
+  html[data-theme=light] .nvs-b:not(.me) .nvs-voice button{background:rgba(0,0,0,.08)}
+  .nvs-vwave{flex:1;display:flex;align-items:center;gap:2.5px;height:22px}
+  .nvs-vwave i{flex:1;max-width:3px;border-radius:2px;background:currentColor;opacity:.45;transition:opacity .15s}
+  .nvs-voice.playing .nvs-vwave i{opacity:.95}
+  .nvs-voice span{flex:none;font:600 12px/1 var(--mono,"Roboto Mono",monospace);font-variant-numeric:tabular-nums;opacity:.85}
   .cmbar .nvs-hd{margin-left:auto;display:flex;gap:8px}
   .nvs-pick{display:grid;place-items:center;aspect-ratio:4/5;max-height:46vh;width:100%;border-radius:16px;border:1.5px dashed var(--line-3,#3a3d47);cursor:pointer;overflow:hidden;background:var(--fill-2,#15161b)}
   .nvs-pickin{color:var(--muted,#9b9ba1);font-weight:600}
@@ -329,7 +339,7 @@
        an ordinary thread. */
     all.sort((x, y) => (y.request ? 1 : 0) - (x.request ? 1 : 0));
     L.body.innerHTML = all.map(c => `<button type="button" class="nvs-row${c.unread ? ' unread' : ''}" data-c="${esc(c.id)}">${avatar(c.person)}<div class="t"><b>${esc(c.person.display_name || c.person.username)}</b>${c.request ? '<span class="nvs-req">Request</span>' : ''}
-      <small>${esc(c.last_text || kinds[c.last_kind] || '')} · ${ago(c.updated_at)}</small></div>${c.unread ? '<span class="u"></span>' : ''}</button>`).join('');
+      <small>${esc(c.last_text && /^\[\[voice:/.test(c.last_text) ? 'Voice note' : (c.last_text || kinds[c.last_kind] || ''))} · ${ago(c.updated_at)}</small></div>${c.unread ? '<span class="u"></span>' : ''}</button>`).join('');
     L.body.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = all.find(x => String(x.id) === b.dataset.c); if (c) { b.classList.remove('unread'); b.querySelector('.u')?.remove(); thread(c); } });
   }
   async function thread(c) {
@@ -337,7 +347,7 @@
     L.el.querySelector('.nvs-scroll').remove();
     L.el.insertAdjacentHTML('beforeend', `<div class="nvs-msgs"><div class="nvs-empty">Loading…</div></div><div class="nvs-note" hidden></div>
       <div class="nvs-att-prev" hidden><img alt="Photo to send"><button type="button" aria-label="Remove the photo">${I.close}</button></div>
-      <form class="nvs-write" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo">${I.camera}</button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message"><button type="submit" disabled>Send</button></form>`);
+      <form class="nvs-write" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo">${I.camera}</button><button type="button" class="nvs-mic" aria-label="Record voice note"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message"><button type="submit" disabled>Send</button></form>`);
     const box = L.el.querySelector('.nvs-msgs'), form = L.el.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('[type=submit]'), note = L.el.querySelector('.nvs-note');
     /* a photo in the conversation (Ammar, 29 Nov 2026: "You're not able to send photos in conversations. Enable this"): taken with
        LETSNAVI's own camera or picked from the library, shown above the box, sent with any words (POST .../photos) */
@@ -352,10 +362,68 @@
     const top = L.el.querySelector('.nvs-top');
     top.insertAdjacentHTML('beforeend', `<button type="button" class="nvs-dots" data-tmenu aria-label="More options for this conversation">${I.dots}</button>`);
     top.querySelector('[data-tmenu]').addEventListener('click', () => othersMenu('Conversation', c.person, null, '', () => L.close()));
+    const fmtSec = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    const bars = [8, 14, 19, 11, 17, 21, 13, 18, 10, 15, 19, 12, 9, 16, 11].map(h => `<i style="height:${h}px"></i>`).join('');
+    const PLAY = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    const PAUSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
     const bubble = m => { const mine = me && m.author && String(m.author.id) === String(me);
+      const vm = !m.photo_url && !m.moment && typeof m.text === 'string' && m.text.match(/^\[\[voice:(\d+):([^\]]+)\]\]$/);
       const imgOnly = !!((m.photo_url || m.moment) && !m.text);
-      const body = m.photo_url ? `<img src="${esc(m.photo_url)}" alt="">${m.text ? esc(m.text) : ''}` : m.moment ? `<img src="${esc(m.moment.photo_url)}" alt="">${m.text ? esc(m.text) : ''}` : m.place ? `Shared a place: ${esc(m.place.name || 'a place')}` : esc(m.text || '');
+      const body = vm ? `<div class="nvs-voice" data-vurl="${esc(vm[2])}" data-vdur="${esc(vm[1])}"><button type="button" data-vplay aria-label="Play voice note">${PLAY}</button><div class="nvs-vwave">${bars}</div><span>${fmtSec(vm[1])}</span></div>`
+        : m.photo_url ? `<img src="${esc(m.photo_url)}" alt="">${m.text ? esc(m.text) : ''}` : m.moment ? `<img src="${esc(m.moment.photo_url)}" alt="">${m.text ? esc(m.text) : ''}` : m.place ? `Shared a place: ${esc(m.place.name || 'a place')}` : esc(m.text || '');
       return `<div class="nvs-b${mine ? ' me' : ''}${imgOnly ? ' nvs-imgonly' : ''}" data-mid="${esc(m.id)}"${mine ? '' : ' title="Press and hold to report"'}>${body}</div>`; };
+    let activeAudio = null, activeWrap = null;
+    box.addEventListener('click', e => {
+      const pb = e.target.closest('[data-vplay]'); if (!pb) return;
+      const wrap = pb.closest('.nvs-voice'), url = wrap && wrap.dataset.vurl; if (!url) return;
+      if (activeWrap === wrap && activeAudio) {
+        if (activeAudio.paused) { activeAudio.play().catch(() => {}); pb.innerHTML = PAUSE; wrap.classList.add('playing'); }
+        else { activeAudio.pause(); pb.innerHTML = PLAY; wrap.classList.remove('playing'); }
+        return;
+      }
+      if (activeAudio) { activeAudio.pause(); if (activeWrap) { activeWrap.classList.remove('playing'); const ob = activeWrap.querySelector('[data-vplay]'); if (ob) ob.innerHTML = PLAY; } }
+      const aud = new Audio(url); activeAudio = aud; activeWrap = wrap;
+      pb.innerHTML = PAUSE; wrap.classList.add('playing');
+      aud.onended = () => { pb.innerHTML = PLAY; wrap.classList.remove('playing'); };
+      aud.onerror = () => { pb.innerHTML = PLAY; wrap.classList.remove('playing'); said('Voice note could not play.'); };
+      aud.play().catch(() => { pb.innerHTML = PLAY; wrap.classList.remove('playing'); });
+    });
+    const micBtn = form.querySelector('.nvs-mic');
+    let rec = null, recStream = null, recChunks = [], recStart = 0, recTimer = 0;
+    const stopRec = () => { clearInterval(recTimer); micBtn.classList.remove('rec'); input.placeholder = 'Message…';
+      if (recStream) { recStream.getTracks().forEach(t => t.stop()); recStream = null; } rec = null; };
+    micBtn.addEventListener('click', async () => {
+      if (rec && rec.state === 'recording') { rec.stop(); return; }
+      if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) { said('Voice notes are not supported here.'); return; }
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+        recChunks = []; rec = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);
+        rec.ondataavailable = ev => { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+        rec.onstop = async () => {
+          const dur = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+          const type = rec.mimeType || mime || 'audio/webm';
+          const blob = new Blob(recChunks, { type });
+          stopRec();
+          if (blob.size < 200) return;
+          const fd = new FormData();
+          fd.append('audio', blob, type.includes('mp4') ? 'voice.m4a' : 'voice.webm');
+          fd.append('duration', String(dur));
+          note.hidden = true;
+          try {
+            const r2 = await fetch(`/api/conversations/${encodeURIComponent(c.id)}/voice`, { method: 'POST', body: fd, credentials: 'same-origin' });
+            const j2 = await r2.json().catch(() => null);
+            if (r2.status === 201 && j2) { if (!msgs.length) box.innerHTML = ''; msgs.push(j2); box.insertAdjacentHTML('beforeend', bubble(j2)); box.scrollTop = box.scrollHeight; }
+            else { note.hidden = false; note.textContent = (j2 && j2.detail) || 'Voice note did not send.'; }
+          } catch (err) { note.hidden = false; note.textContent = 'Voice note did not send.'; }
+        };
+        recStart = Date.now();
+        micBtn.classList.add('rec');
+        input.placeholder = 'Recording 0:00 — tap mic to send';
+        recTimer = setInterval(() => { input.placeholder = `Recording ${fmtSec((Date.now() - recStart) / 1000)} — tap mic to send`; }, 500);
+        rec.start();
+      } catch (err) { stopRec(); said('Allow microphone access to send a voice note.'); }
+    });
     // a message someone else sent: press and hold it (or right-click) to report it
     const reportMsg = el => { const m = msgs.find(x => String(x.id) === el.dataset.mid); if (!m || el.classList.contains('me')) return;
       menu('Message', [{ label: 'Report this message', run: () => report(`/api/conversations/${encodeURIComponent(c.id)}/messages/${encodeURIComponent(m.id)}/reports`, 'this message') },
