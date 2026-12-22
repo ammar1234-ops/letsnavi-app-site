@@ -97,7 +97,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
 @font-face{font-family:'NaviMaterial';src:url('icons/navi-material.woff2') format('woff2');font-display:block}
 @font-face{font-family:'NaviIcons';src:url('icons/NaviIcons.ttf') format('truetype');font-display:block}
   /* Colors, type, glass, spacing, radius, and motion live in look/tokens.css. */
-  *{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--ink);color:var(--text);font-family:var(--mono);overflow:hidden}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} html,body{margin:0;height:100%;background:var(--ink);color:var(--text);font-family:var(--mono);overflow:hidden}
   #map{position:fixed;inset:0}
   /* The aura: a red horizon glow and a scanline veil over the whole scene. */
   .aura{display:none;
@@ -1573,6 +1573,30 @@ html body input:not([type=checkbox]):not([type=radio]):not([type=range]),html bo
 html body .plseg button[aria-pressed=true],html body .plchips button[aria-pressed=true],html body .plseg.mini button[aria-pressed=true]{background:var(--accent,#ff1238);border-color:var(--accent,#ff1238)!important;color:#fff}
 html[data-theme=light] body .plchips button[aria-pressed=true],html[data-theme=light] body .plseg button[aria-pressed=true]{background:var(--accent,#ff1238)!important;border-color:var(--accent,#ff1238)!important;color:#fff!important}
 html body .plseg.mini{flex-wrap:nowrap;flex:none}
+button,a,label,[role=button]{-webkit-tap-highlight-color:transparent}
+button:focus:not(:focus-visible){outline:none}
+@media (hover:none),(pointer:coarse){
+  .pill:not([aria-pressed=true]):not(.on):hover,
+  html[data-theme=light] .pill:not([aria-pressed=true]):not(.on):hover,
+  .citybtn:hover,html[data-theme=light] .citybtn:hover,
+  .zoomgrp button:hover,html[data-theme=light] .zoomgrp button:hover,
+  .cbx:hover,html[data-theme=light] .cbx:hover,
+  .wxpick:hover,html[data-theme=light] .wxpick:hover,
+  .citymenu button:not(.on):hover,html[data-theme=light] .citymenu button:not(.on):hover,
+  .listsheet li:hover,html[data-theme=light] .listsheet li:hover,
+  .pfblock.rows>button:hover,html[data-theme=light] .pfblock.rows>button:hover,
+  .pfplan:hover,html[data-theme=light] .pfplan:hover,
+  .busy:hover,html[data-theme=light] .busy:hover,
+  .navi .acts button:not([aria-pressed=true]):hover,html[data-theme=light] .navi .acts button:not([aria-pressed=true]):hover,
+  .navi .menu button:hover,html[data-theme=light] .navi .menu button:hover,
+  .apcards button:hover,html[data-theme=light] .apcards button:hover,
+  .searchpill .listbtn:not([aria-expanded=true]):hover,html[data-theme=light] .searchpill .listbtn:not([aria-expanded=true]):hover{
+    background:transparent!important;box-shadow:none!important;
+  }
+  .apcards button:hover::before{opacity:0!important}
+  .iconbtn:hover,html[data-theme=light] .iconbtn:hover{box-shadow:none!important}
+  .btn:not([aria-pressed=true]):hover,html[data-theme=light] .btn:not([aria-pressed=true]):hover{background:transparent!important;border-color:var(--line-2,#2a2c33)!important;color:var(--text)!important}
+}
 /* Plan my day (Ammar, 28 Nov 2026: "plan my day buttons don't work"): Next and Build my day stay pinned at the foot of the planner,
    so they never sit under a list still gliding from a scroll; on iPhone a tap that lands mid-glide only stops the scroll. */
 html body #plStep1 #plNext,html body #plStep2 #plBuild{position:sticky;bottom:12px;z-index:3;background:#0d0d10 !important;box-shadow:0 0 0 10px #050506,0 24px 0 12px #050506 !important}
@@ -4585,7 +4609,7 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="camera.js?v=0a7a0853"></script>
 <script src="profile_social.js?v=0a7a0853-av1"></script>
 <script src="settings.js?v=0a7a0853"></script>
-<script src="stories.js?v=0a7a0853-ig4"></script>
+<script src="stories.js?v=0a7a0853-ig5"></script>
 <script src="follows.js?v=0a7a0853"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
