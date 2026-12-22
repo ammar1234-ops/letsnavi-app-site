@@ -47,11 +47,21 @@
   .nst-ph{flex:1;position:relative;min-height:0;display:grid;place-items:center}
   .nst-ph img{max-width:100%;max-height:100%;object-fit:contain;display:block}
   .nst-ph .l,.nst-ph .r{position:absolute;top:0;bottom:0;width:35%;left:0;border:0;background:transparent;cursor:pointer}.nst-ph .r{left:auto;right:0;width:65%}
-  .nst-foot{position:relative;z-index:6;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px))}
-  .nst-like{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(15,15,18,.68);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .14s ease,color .14s ease,border-color .14s ease}
-  .nst-like svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-  .nst-like[aria-pressed=true]{color:#ff1238;border-color:rgba(255,18,56,.45);transform:scale(1.08)}
+  .nst-foot{position:relative;z-index:6;flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+  .nst-msg{flex:1;min-width:0;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.32);background:rgba(12,12,15,.55);color:#fff;padding:0 16px;font:500 14.5px Inter,system-ui,sans-serif;outline:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .nst-msg::placeholder{color:rgba(255,255,255,.78)}
+  .nst-msg:focus{border-color:#fff}
+  .nst-act,.nst-like{width:42px;height:42px;flex:none;border-radius:50%;border:0;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer;transition:transform .14s ease,color .14s ease}
+  .nst-act svg,.nst-like svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .nst-like[aria-pressed=true]{color:#ff1238;transform:scale(1.1)}
   .nst-like[aria-pressed=true] svg{fill:#ff1238;stroke:#ff1238}
+  .nst-hl-row{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:12px 0 4px}
+  .nst-hl-row::-webkit-scrollbar{display:none}
+  .nst-hl-b{flex:none;width:68px;border:0;background:none;color:inherit;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font:500 11.5px/1.2 Inter,system-ui,sans-serif}
+  .nst-hl-c{width:62px;height:62px;border-radius:50%;border:1.5px solid #2a2c33;background:#0d0d10;display:grid;place-items:center;overflow:hidden;color:inherit;padding:2px}
+  html[data-theme=light] .nst-hl-c{border-color:#d6d7dd;background:#fff}
+  .nst-hl-c img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+  .nst-hl-b span{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nst-burst{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;color:#ff1238;pointer-events:none;z-index:9;opacity:0;transform:scale(.4);transition:transform .22s ease,opacity .28s ease}
   .nst-burst.on{opacity:.96;transform:scale(1.12)}
   .nst-burst svg{width:100%;height:100%;fill:#ff1238;filter:drop-shadow(0 6px 20px rgba(0,0,0,.55))}
@@ -98,7 +108,12 @@
   html[data-theme=light] .ig-stage{border-color:#e4e5ea;background:#fff}
   .ig-stage img{width:100%;height:100%;object-fit:cover;display:block;touch-action:none;cursor:grab;transform-origin:center center;will-change:transform}
   .ig-stage img:active{cursor:grabbing}
-  .ig-crop-bar{display:flex;align-items:center;gap:10px;margin-top:8px;padding:6px 12px;border-radius:12px;border:1px solid #141417;background:#09090b}
+  .ig-crop-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid #141417;background:#09090b}
+  .ig-ratios{display:flex;gap:6px;width:100%}
+  .ig-ratios button{flex:1;height:28px;border-radius:999px;border:1px solid #2a2c33;background:transparent;color:var(--muted,#9b9ba1);font:600 12px var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
+  .ig-ratios button[aria-pressed=true]{border-color:var(--red,#ff1238);color:#fff;background:rgba(255,18,56,.14)}
+  html[data-theme=light] .ig-ratios button{border-color:#d6d7dd;color:#5a5d66}
+  html[data-theme=light] .ig-ratios button[aria-pressed=true]{color:#111216}
   .ig-crop-bar[hidden]{display:none!important}
   .ig-crop-bar input[type=range]{flex:1;accent-color:var(--red,#ff1238)}
   .ig-crop-bar span{font:600 11.5px Inter,system-ui,sans-serif;color:var(--muted,#9b9ba1);white-space:nowrap}
@@ -321,8 +336,13 @@
           <button type="button" class="ig-fit-btn" data-fit hidden aria-label="Toggle fit">${IG_FIT}</button>
         </div>
         <div class="ig-crop-bar" data-cropbar hidden>
-          <span>Drag to recenter</span>
-          <input type="range" min="1" max="3" step="0.02" value="1" data-zoom aria-label="Zoom">
+          <div class="ig-ratios" role="group" aria-label="Aspect ratio">
+            <button type="button" data-ratio="9/16" aria-pressed="false">9:16</button>
+            <button type="button" data-ratio="1/1" aria-pressed="false">1:1</button>
+            <button type="button" data-ratio="3/4" aria-pressed="true">3:4</button>
+          </div>
+          <span>Zoom / Shrink</span>
+          <input type="range" min="0.6" max="3" step="0.02" value="1" data-zoom aria-label="Zoom or shrink">
           <button type="button" data-reset>Reset</button>
         </div>
         <div class="ig-bar">
@@ -377,6 +397,14 @@
     ['pointerup', 'pointercancel'].forEach(ev => img.addEventListener(ev, () => { drag = null; }));
     if (zoomIn) zoomIn.addEventListener('input', () => { zoom = parseFloat(zoomIn.value) || 1; applyTransform(); });
     if (resetBtn) resetBtn.addEventListener('click', resetCrop);
+    comp.querySelectorAll('[data-ratio]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const r = btn.dataset.ratio;
+        stage.style.aspectRatio = r;
+        comp.querySelectorAll('[data-ratio]').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        resetCrop();
+      });
+    });
     const exportCropped = () => new Promise(resolve => {
       if (!file || (zoom === 1 && panX === 0 && panY === 0)) { resolve(file); return; }
       const sw = stage.clientWidth || 360, sh = stage.clientHeight || 450;
@@ -507,12 +535,50 @@
   const ago = t => { const m = Math.max(1, Math.round((Date.now() - new Date(t)) / 60000)); return m < 60 ? m + 'm' : Math.round(m / 60) + 'h'; };
 
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.6-9.1C.8 8 2.6 4.5 6.3 4.5c2 0 3.7 1.1 5.7 3.2 2-2.1 3.7-3.2 5.7-3.2 3.7 0 5.5 3.5 3.9 6.9-2.1 4.4-9.6 9.1-9.6 9.1z"/></svg>';
+  const COMMENT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8c-1.5 0-2.9-.4-4.1-1.1L3.5 20.5l1.6-4.7A8 8 0 1 1 21 12z"/></svg>';
+  const SEND_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>';
   const LIKE_STORE = 'atlas.storyLikes.v1';
+  const HL_STORE = 'atlas.highlights.v1';
   const readLikes = () => { try { return JSON.parse(localStorage.getItem(LIKE_STORE) || '{}') || {}; } catch (e) { return {}; } };
   const saveLike = (id, on) => { try { const m = readLikes(); if (on) m[id] = 1; else delete m[id]; localStorage.setItem(LIKE_STORE, JSON.stringify(m)); } catch (e) {} };
+  const readHighlights = () => { try { const x = JSON.parse(localStorage.getItem(HL_STORE) || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } };
+  const writeHighlights = list => { try { localStorage.setItem(HL_STORE, JSON.stringify(list)); } catch (e) {} drawHighlights(); };
+  function createHighlight(initialStory) {
+    const title = (prompt('Highlight name (e.g. Houston, Nights, Food):') || '').trim().slice(0, 28);
+    if (!title) return;
+    const list = readHighlights();
+    list.unshift({ id: 'hl_' + Date.now(), title, cover: initialStory ? initialStory.photo_url : '', stories: initialStory ? [initialStory] : [] });
+    writeHighlights(list);
+    said(`Highlight "${title}" created.`);
+  }
+  function addStoryToHighlight(st) {
+    const list = readHighlights();
+    const opts = list.map(h => ({ label: `Add to "${h.title}"`, run: () => {
+      if (!h.stories.some(x => x.id === st.id)) { h.stories.push(st); if (!h.cover) h.cover = st.photo_url; writeHighlights(list); }
+      said(`Added to "${h.title}".`);
+    } }));
+    opts.push({ label: 'New highlight…', run: () => createHighlight(st) });
+    S().menu('Highlights', opts);
+  }
+  function drawHighlights() {
+    const pf = document.getElementById('pgProfile'); if (!pf) return;
+    const anchor = pf.querySelector('.pfshead, .pfhead'); if (!anchor) return;
+    let row = pf.querySelector('.nst-hl-row');
+    if (!row) { row = document.createElement('div'); row.className = 'nst-hl-row'; anchor.after(row); }
+    const list = readHighlights();
+    row.innerHTML = `<button type="button" class="nst-hl-b" data-hl-new><span class="nst-hl-c">${PLUS}</span><span>New</span></button>`
+      + list.map((h, i) => `<button type="button" class="nst-hl-b" data-hl="${i}"><span class="nst-hl-c">${h.cover ? `<img src="${esc(h.cover)}" alt="">` : esc(h.title.charAt(0).toUpperCase())}</span><span>${esc(h.title)}</span></button>`).join('');
+    row.onclick = e => {
+      if (e.target.closest('[data-hl-new]')) { createHighlight(null); return; }
+      const b = e.target.closest('[data-hl]'); if (!b) return;
+      const h = list[+b.dataset.hl]; if (!h || !h.stories.length) { said('Add a story to this highlight first.'); return; }
+      view([{ author: { username: h.title }, stories: h.stories }], 0, true);
+    };
+  }
+  drawHighlights(); setTimeout(drawHighlights, 1200);
 
-  /* ---- The viewer: one person's stories in order, then the next person's.
-     Instagram-style completion bar (5s each), hold to pause, tap right/left to navigate, heart button or double-tap to like. */
+  /* ---- The viewer: Instagram-exact bar (Send message..., Heart, Comment, Share, + Highlight on mine),
+     completion timer (5s each), hold to pause, tap right/left, double-tap heart burst. */
   function view(groups, gi, mine) {
     if (!groups || !groups[gi]) return;
     const v = document.createElement('div'); v.className = 'nst-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Story');
@@ -521,7 +587,7 @@
     const DUR = 5000;
     const stopClock = () => { clearTimeout(timer); timer = 0; cancelAnimationFrame(raf); raf = 0; };
     const close = () => { stopClock(); v.remove(); document.removeEventListener('keydown', key); draw(); };
-    const key = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); };
+    const key = e => { if (document.activeElement && document.activeElement.tagName === 'INPUT') { if (e.key === 'Escape') document.activeElement.blur(); return; } if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); };
     document.addEventListener('keydown', key);
     function next() { const st = groups[g].stories; if (s < st.length - 1) { s++; show(); } else if (g < groups.length - 1 && !mine) { g++; s = 0; show(); } else close(); }
     function prev() { if (s > 0) { s--; show(); } else if (g > 0 && !mine) { g--; s = groups[g].stories.length - 1; show(); } else show(); }
@@ -558,8 +624,14 @@
       saveLike(st.id, nxt);
       if (btn) { btn.setAttribute('aria-pressed', nxt ? 'true' : 'false'); btn.setAttribute('aria-label', nxt ? 'Unlike story' : 'Like story'); }
       if (nxt && burst) { burst.classList.add('on'); setTimeout(() => burst.classList.remove('on'), 520); }
-      // Optimistically sync to backend if supported; never throws or blocks UI if older backend returns 404/405
       try { req(`/api/stories/${encodeURIComponent(st.id)}/like`, { method: nxt ? 'PUT' : 'DELETE' }); } catch (e) {}
+    }
+    function shareStory(st, a) {
+      const url = `${location.origin}/?story=${encodeURIComponent(st.id)}`;
+      const title = `@${a.username || 'letsnavi'}'s story on LETSNAVI`;
+      if (navigator.share) { navigator.share({ title, url }).catch(() => {}); }
+      else if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(() => said('Story link copied.')).catch(() => said('Could not copy link.')); }
+      else said('Share link ready: ' + url);
     }
     function show() {
       stopClock(); paused = false; elapsed = 0;
@@ -569,19 +641,43 @@
         <div class="nst-hd"><span class="nst-av">${face(a)}</span><div>${esc(a.username || a.display_name || '')}<small>${ago(st.created_at)}${st.place && st.place.name ? ' · ' + esc(st.place.name) : ''}</small></div>
         ${mine ? '' : `<button type="button" data-more aria-label="More options for this story">${DOTS}</button>`}<button type="button" data-x aria-label="Close">${X}</button></div>
         <div class="nst-ph"><img src="${esc(st.photo_url)}" alt=""><div class="nst-burst" aria-hidden="true">${HEART}</div><button type="button" class="l" aria-label="Previous"></button><button type="button" class="r" aria-label="Next"></button></div>
-        <div class="nst-foot"><button type="button" class="nst-like" data-like aria-pressed="${liked ? 'true' : 'false'}" aria-label="${liked ? 'Unlike story' : 'Like story'}">${HEART}</button></div>`;
+        <div class="nst-foot">
+          <input type="text" class="nst-msg" data-msg placeholder="Send message…" maxlength="280" aria-label="Send message">
+          <button type="button" class="nst-like" data-like aria-pressed="${liked ? 'true' : 'false'}" aria-label="${liked ? 'Unlike story' : 'Like story'}">${HEART}</button>
+          <button type="button" class="nst-act" data-comment aria-label="Comment on story">${COMMENT_IC}</button>
+          <button type="button" class="nst-act" data-share-story aria-label="Share story">${SEND_IC}</button>
+          ${mine ? `<button type="button" class="nst-act" data-hl-add aria-label="Add to highlight">${PLUS}</button>` : ''}
+        </div>`;
       const bar = v.querySelectorAll('.nst-bars b')[s];
+      const msgIn = v.querySelector('[data-msg]');
       const likeBtn = v.querySelector('[data-like]');
       const burst = v.querySelector('.nst-burst');
       v.querySelector('[data-x]').onclick = close;
       v.querySelector('.l').onclick = prev;
-      v.querySelector('.r').onclick = e => {
+      v.querySelector('.r').onclick = () => {
         const now = Date.now();
         if (now - lastTap < 280) { lastTap = 0; toggleLike(st, likeBtn, burst, true); return; }
         lastTap = now;
         next();
       };
       if (likeBtn) likeBtn.onclick = e => { e.stopPropagation(); toggleLike(st, likeBtn, burst, false); };
+      const cmtBtn = v.querySelector('[data-comment]');
+      if (cmtBtn && msgIn) cmtBtn.onclick = e => { e.stopPropagation(); pause(bar); msgIn.focus(); };
+      const shrBtn = v.querySelector('[data-share-story]');
+      if (shrBtn) shrBtn.onclick = e => { e.stopPropagation(); pause(bar); shareStory(st, a); };
+      const hlBtn = v.querySelector('[data-hl-add]');
+      if (hlBtn) hlBtn.onclick = e => { e.stopPropagation(); pause(bar); addStoryToHighlight(st); };
+      if (msgIn) {
+        msgIn.addEventListener('focus', () => pause(bar));
+        msgIn.addEventListener('blur', () => resume(bar));
+        msgIn.addEventListener('keydown', e => {
+          if (e.key !== 'Enter') return;
+          const text = msgIn.value.trim(); if (!text) return;
+          msgIn.value = ''; msgIn.blur();
+          try { req(`/api/stories/${encodeURIComponent(st.id)}/reply`, { method: 'POST', body: { body: text } }); } catch (err) {}
+          said('Message sent.');
+        });
+      }
       const ph = v.querySelector('.nst-ph');
       if (ph) {
         ph.addEventListener('pointerdown', () => pause(bar));
