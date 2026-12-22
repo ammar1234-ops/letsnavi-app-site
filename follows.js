@@ -48,8 +48,19 @@
   .nvf-btn{flex:none;min-height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:600 13.5px/1 Inter,system-ui,sans-serif;cursor:pointer}
   .nvf-btn.on{background:transparent;color:var(--text,#fff);border:1px solid var(--line-2,#2a2c33)}
   .nvf-btn:disabled{opacity:.5}
+  .nvf-dots{flex:none;width:34px;height:34px;border-radius:999px;border:0;background:transparent;color:var(--muted,#9b9ba1);display:grid;place-items:center;cursor:pointer}
+  .pfsnums [data-conn]{cursor:pointer}
+  .nvf-mentions{position:fixed;z-index:92;background:#0f1014;color:#fff;border:1px solid #22242b;border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.48);max-height:220px;overflow-y:auto;padding:6px}
+  .nvf-mitem{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:inherit;text-align:left;cursor:pointer;font:14px/1.25 Inter,system-ui,sans-serif}
+  .nvf-mitem:active{background:rgba(255,255,255,.08)}
+  .nvf-mitem .nvs-av{width:32px;height:32px;font-size:13px}
+  .nvf-mitem span{flex:1;min-width:0}.nvf-mitem b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nvf-mitem small{display:block;color:var(--muted,#9b9ba1);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nvs-mention{border:0;background:none;padding:0;margin:0;color:var(--red,#ff1238);font:inherit;font-weight:600;cursor:pointer;display:inline}
   .nvs-post .nvs-ph .nvs-av,.nvs-post .nvs-ph b,.nvs-cap b,[data-cid] .nvs-av,[data-cid] .t>b{cursor:pointer}
   html[data-theme=light] .nvf-search input{background:#fff;color:#111216}
+  html[data-theme=light] .nvf-mentions{background:#fff;color:#111216;border-color:#e4e5ea;box-shadow:0 12px 32px rgba(0,0,0,.14)}
+  html[data-theme=light] .nvf-mitem:active{background:#f2f3f6}
   html[data-theme=light] .nvf-tabs button[aria-selected=true],html[data-theme=light] .nvf-act .plgo.on,html[data-theme=light] .nvf-btn.on{color:#111216}`;
   document.head.appendChild(css);
 
@@ -137,7 +148,7 @@
       const [label, on] = FOLLOW[p.follow_relationship] || FOLLOW.none;
       L.body.innerHTML = `<div class="nvf-head">
         <div class="pfsme">${avatar(p, 'pfsav')}
-          <div class="pfsnums"><div><b>${p.moment_count == null ? '–' : num(p.moment_count)}</b><span>Posts</span></div><div><b>${num(p.follower_count)}</b><span>Followers</span></div><div><b>${num(p.following_count)}</b><span>Following</span></div></div></div>
+          <div class="pfsnums"><div><b>${p.moment_count == null ? '–' : num(p.moment_count)}</b><span>Posts</span></div><div role="button" tabindex="0" data-conn="followers"><b>${num(p.follower_count)}</b><span>Followers</span></div><div role="button" tabindex="0" data-conn="following"><b>${num(p.following_count)}</b><span>Following</span></div></div></div>
         <div class="pfsname"><h1>${esc(p.display_name || p.username)}</h1><span class="u">@${esc(p.username)}</span></div>
         ${p.relationship === 'friend' ? '<p class="nvf-priv">You are friends.</p>' : ''}
         <div class="pfsact nvf-act"><button type="button" class="plgo ${on}" data-follow>${label}</button><button type="button" class="plgo on" data-msg>Message</button></div></div>
@@ -145,6 +156,7 @@
           : '<div class="nvs-empty"><b>This account is private</b>Follow them to see their posts.</div>'}`;
       L.body.querySelector('[data-follow]').addEventListener('click', e => { e.currentTarget.disabled = true; toggleFollow(p, draw); });
       L.body.querySelector('[data-msg]').addEventListener('click', () => message(p));
+      L.body.querySelectorAll('[data-conn]').forEach(el => el.addEventListener('click', () => connections(p, el.dataset.conn)));
       L.body.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; draw(); }));
       if (canSee) grid(L.body.querySelector('[data-grid]'), p, tab);
     };
@@ -162,6 +174,157 @@
   /* ---- a person in a list */
   function personRow(p, right) {
     return `<div class="nvf-row" data-p="${esc(p.id)}">${avatar(p)}<div class="t" data-open><b>${esc(p.display_name || p.username)}</b><small>@${esc(p.username)}</small></div>${right || ''}</div>`;
+  }
+
+  /* ---- followers & following: searchable, profile links, follow/unfollow, message & 3-dots menu */
+  async function connections(person, initialTab = 'followers') {
+    if (!signedIn()) { needSignIn(); return; }
+    if (!person || !person.id) return;
+    let tab = initialTab === 'following' ? 'following' : 'followers';
+    const title = person.username ? `@${person.username}` : (person.display_name || 'Connections');
+    const L = layer(title);
+    L.body.insertAdjacentHTML('beforebegin', `<div class="nvf-tabs" style="margin-top:0;flex:none" role="tablist"><button type="button" role="tab" data-ctab="followers" aria-selected="${tab === 'followers'}">Followers</button><button type="button" role="tab" data-ctab="following" aria-selected="${tab === 'following'}">Following</button></div>
+      <form class="nvf-search" role="search"><input type="search" placeholder="Search followers & following" aria-label="Search followers and following" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></form>`);
+    const tabs = L.el.querySelectorAll('[data-ctab]');
+    const input = L.el.querySelector('.nvf-search input');
+    L.el.querySelector('.nvf-search').addEventListener('submit', e => { e.preventDefault(); input.blur(); });
+    let lists = { followers: [], following: [] }, myId = null, isMine = false;
+    const byId = new Map();
+    const rowAction = p => {
+      if (myId && String(p.id) === String(myId)) return '';
+      const rel = p.follow_relationship || 'none';
+      const btn = rel === 'following'
+        ? `<button type="button" class="nvf-btn on" data-msg>Message</button>`
+        : rel === 'requested'
+          ? `<button type="button" class="nvf-btn on" data-fol>Requested</button>`
+          : `<button type="button" class="nvf-btn" data-fol>${tab === 'followers' && isMine ? 'Follow back' : 'Follow'}</button>`;
+      return `${btn}<button type="button" class="nvf-dots" data-dots aria-label="More options for @${esc(p.username || '')}">${DOTS}</button>`;
+    };
+    const render = () => {
+      tabs.forEach(b => {
+        const k = b.dataset.ctab;
+        b.setAttribute('aria-selected', k === tab ? 'true' : 'false');
+        b.textContent = `${num(lists[k].length)} ${k === 'followers' ? 'followers' : 'following'}`;
+      });
+      const q = input.value.trim().toLowerCase().replace(/^@/, '');
+      const src = lists[tab] || [];
+      const shown = q ? src.filter(p => (p.username || '').toLowerCase().includes(q) || (p.display_name || '').toLowerCase().includes(q)) : src;
+      if (!shown.length) {
+        L.body.innerHTML = `<div class="nvs-empty">${q ? `No one matching “${esc(q)}”.` : (tab === 'followers' ? 'No followers yet.' : 'Not following anyone yet.')}</div>`;
+        return;
+      }
+      L.body.innerHTML = shown.map(p => personRow(p, rowAction(p))).join('');
+    };
+    tabs.forEach(b => b.addEventListener('click', () => { tab = b.dataset.ctab; render(); }));
+    input.addEventListener('input', render);
+    L.body.addEventListener('click', async e => {
+      const row = e.target.closest('[data-p]'); if (!row) return;
+      const p = byId.get(row.dataset.p); if (!p) return;
+      if (e.target.closest('[data-open]')) { open(p); return; }
+      if (e.target.closest('[data-msg]')) { message(p); return; }
+      const folBtn = e.target.closest('[data-fol]');
+      if (folBtn) { folBtn.disabled = true; toggleFollow(p, render); return; }
+      if (e.target.closest('[data-dots]')) {
+        const rel = p.follow_relationship || 'none';
+        const items = [
+          { label: rel === 'following' ? 'Message' : 'Send message request', run: () => message(p) },
+          { label: 'View profile', run: () => open(p) },
+        ];
+        if (rel === 'following' || rel === 'requested') {
+          items.push({ label: rel === 'requested' ? 'Cancel follow request' : 'Unfollow', danger: true, run: () => toggleFollow(p, render) });
+        } else {
+          items.push({ label: tab === 'followers' && isMine ? 'Follow back' : 'Follow', run: () => toggleFollow(p, render) });
+        }
+        if (S().menu) S().menu(`@${p.username || p.display_name || 'user'}`, items);
+      }
+    });
+    L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
+    const id = encodeURIComponent(person.id);
+    const [meRes, flRes, fgRes] = await Promise.all([api('/api/people/me'), api(`/api/people/${id}/followers`), api(`/api/people/${id}/following`)]);
+    if (!L.el.isConnected) return;
+    myId = meRes.status === 200 && meRes.j && meRes.j.id ? String(meRes.j.id) : null;
+    isMine = !!(myId && String(person.id) === myId);
+    lists.followers = flRes.status === 200 && flRes.j && Array.isArray(flRes.j.people) ? flRes.j.people : [];
+    lists.following = fgRes.status === 200 && fgRes.j && Array.isArray(fgRes.j.people) ? fgRes.j.people : [];
+    [...lists.followers, ...lists.following].forEach(p => { if (p && p.id) byId.set(String(p.id), p); });
+    render();
+  }
+
+  /* ---- @mention autocomplete for captions & comments from following/followers */
+  let myConnCache = null, myConnAt = 0, myConnPromise = null;
+  async function loadMyConnections() {
+    if (!signedIn()) return [];
+    if (myConnCache && Date.now() - myConnAt < 60000) return myConnCache;
+    if (myConnPromise) return myConnPromise;
+    myConnPromise = (async () => {
+      try {
+        const meRes = await api('/api/people/me');
+        const id = meRes.status === 200 && meRes.j && meRes.j.id ? encodeURIComponent(meRes.j.id) : null;
+        if (!id) return [];
+        const [fg, fl] = await Promise.all([api(`/api/people/${id}/following`), api(`/api/people/${id}/followers`)]);
+        const seen = new Map();
+        const add = res => {
+          const arr = res.status === 200 && res.j && Array.isArray(res.j.people) ? res.j.people : [];
+          arr.forEach(p => { if (p && p.id && p.username && !seen.has(String(p.id))) seen.set(String(p.id), p); });
+        };
+        add(fg); add(fl);
+        myConnCache = Array.from(seen.values());
+        myConnAt = Date.now();
+        return myConnCache;
+      } finally { myConnPromise = null; }
+    })();
+    return myConnPromise;
+  }
+  function attachMentions(inputEl, opts = {}) {
+    if (!inputEl) return;
+    let box = null, matches = [];
+    const hide = () => { if (box) { box.remove(); box = null; } };
+    const place = () => {
+      if (!box || !inputEl.isConnected) { hide(); return; }
+      const r = inputEl.getBoundingClientRect();
+      const w = Math.min(340, Math.max(220, window.innerWidth - 24));
+      const left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12));
+      box.style.width = w + 'px';
+      box.style.left = left + 'px';
+      if (opts.above) { box.style.top = 'auto'; box.style.bottom = Math.max(12, window.innerHeight - r.top + 8) + 'px'; }
+      else { box.style.bottom = 'auto'; box.style.top = Math.min(window.innerHeight - 230, r.bottom + 6) + 'px'; }
+    };
+    const update = async () => {
+      const val = inputEl.value || '', pos = inputEl.selectionStart != null ? inputEl.selectionStart : val.length;
+      const before = val.slice(0, pos);
+      const m = before.match(/(?:^|\s)@([a-zA-Z0-9._]{0,30})$/);
+      if (!m) { hide(); return; }
+      const q = m[1].toLowerCase();
+      const all = await loadMyConnections();
+      if (!inputEl.isConnected) return;
+      matches = (q ? all.filter(p => (p.username || '').toLowerCase().includes(q) || (p.display_name || '').toLowerCase().includes(q)) : all).slice(0, 8);
+      if (!matches.length) { hide(); return; }
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'nvf-mentions';
+        box.setAttribute('role', 'listbox');
+        box.addEventListener('mousedown', e => e.preventDefault());
+        box.addEventListener('click', e => {
+          const btn = e.target.closest('[data-mi]'); if (!btn) return;
+          const p = matches[+btn.dataset.mi]; if (!p) return;
+          const v = inputEl.value || '', cur = inputEl.selectionStart != null ? inputEl.selectionStart : v.length;
+          const head = v.slice(0, cur).replace(/@([a-zA-Z0-9._]{0,30})$/, '@' + p.username + ' ');
+          inputEl.value = head + v.slice(cur);
+          const nextPos = head.length;
+          inputEl.focus();
+          try { inputEl.setSelectionRange(nextPos, nextPos); } catch (err) {}
+          inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+          if (opts.onPick) opts.onPick(p);
+          hide();
+        });
+        document.body.appendChild(box);
+      }
+      box.innerHTML = matches.map((p, i) => `<button type="button" class="nvf-mitem" role="option" data-mi="${i}">${avatar(p)}<span><b>${esc(p.display_name || p.username)}</b><small>@${esc(p.username)}</small></span></button>`).join('');
+      place();
+    };
+    inputEl.addEventListener('input', update);
+    inputEl.addEventListener('blur', () => setTimeout(hide, 160));
+    window.addEventListener('resize', place);
   }
 
   /* ---- Find people: search, requests waiting on you, friends. With forMessage, a tap starts a conversation. */
@@ -214,6 +377,8 @@
      Messages gets a plus for a new conversation. Read from the page as it is drawn, so social.js stays as it is. */
   document.addEventListener('click', e => {
     const t = e.target; if (!t || !t.closest) return;
+    const mention = t.closest('[data-mention]');
+    if (mention) { e.preventDefault(); e.stopPropagation(); open(mention.dataset.mention); return; }
     const post = t.closest('.nvs-post'), com = t.closest('[data-cid]');
     let name = null;
     if (post && (t.closest('.nvs-ph .nvs-av') || t.closest('.nvs-ph b') || t.closest('.nvs-cap b'))) {
@@ -246,5 +411,5 @@
     .observe(document.body, { childList: true, subtree: true });
   decorate();
 
-  window.NAVI_PEOPLE = { open, find, follow: toggleFollow, message };
+  window.NAVI_PEOPLE = { open, find, follow: toggleFollow, message, connections, attachMentions };
 })();

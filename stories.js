@@ -282,6 +282,8 @@
     const thumb = $q('.ig-thumb'), cap = $q('textarea'), tagBtn = $q('[data-tag]'), chosen = $q('.nst-chosen');
     const note1 = $q('[data-note1]'), note2 = $q('[data-note2]');
     let file = null, place = null, step = 1, previewUrl = '';
+    const taggedIds = new Set();
+    if (window.NAVI_PEOPLE && NAVI_PEOPLE.attachMentions) NAVI_PEOPLE.attachMentions(cap, { onPick: p => taggedIds.add(String(p.id)) });
     const cleanup = () => { if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {} comp.remove(); };
     const setFile = async raw => {
       if (!raw) return;
@@ -318,7 +320,7 @@
       note1.hidden = true; note2.hidden = true;
       const fd = new FormData(); fd.append('photo', file, story ? 'story.jpg' : 'moment.jpg');
       if (place) fd.append('place_id', place.id);
-      if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', 'public'); fd.append('experience', 'true'); fd.append('on_profile', 'true'); }
+      if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', 'public'); fd.append('experience', 'true'); fd.append('on_profile', 'true'); if (taggedIds.size) fd.append('tagged', Array.from(taggedIds).join(',')); }
       const r = await req(story ? '/api/stories' : '/api/moments', { method: 'POST', body: fd });
       if (r.status === 201) {
         cleanup(); said(story ? 'Your story is up for 24 hours.' : place ? `Your post at ${place.name} is up.` : 'Your post is up.');

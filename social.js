@@ -187,12 +187,14 @@
   }
 
   /* ---- comments */
+  const linkMentions = s => esc(s).replace(/(^|[^a-zA-Z0-9._])@([a-zA-Z0-9._]{2,30})/g, '$1<button type="button" class="nvs-mention" data-mention="$2">@$2</button>');
   async function comments(m, onCount) {
     const s = sheet('Comments');
     s.el.insertAdjacentHTML('beforeend', `<div class="nvs-list"><div class="nvs-empty">Loading…</div></div><div class="nvs-note" hidden></div>
       <form class="nvs-write"><input type="text" maxlength="500" placeholder="${signedIn() ? 'Add a comment…' : 'Sign in to comment'}" aria-label="Add a comment"><button type="submit" disabled>Post</button></form>`);
     const list = s.el.querySelector('.nvs-list'), form = s.el.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('button'), note = s.el.querySelector('.nvs-note');
-    const row = c => `<div class="nvs-row" data-cid="${esc(c.id)}">${avatar(c.author)}<div class="t"><b>${esc(c.author.username)}</b> ${esc(c.text)}<small>${ago(c.created_at)}</small></div><button type="button" class="nvs-dots" data-cmenu aria-label="More options for this comment">${I.dots}</button></div>`;
+    if (window.NAVI_PEOPLE && NAVI_PEOPLE.attachMentions) NAVI_PEOPLE.attachMentions(input, { above: true });
+    const row = c => `<div class="nvs-row" data-cid="${esc(c.id)}">${avatar(c.author)}<div class="t"><b>${esc(c.author.username)}</b> ${linkMentions(c.text)}<small>${ago(c.created_at)}</small></div><button type="button" class="nvs-dots" data-cmenu aria-label="More options for this comment">${I.dots}</button></div>`;
     const r = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`);
     const all = r.status === 200 && r.j && Array.isArray(r.j.comments) ? r.j.comments : [];
     if (r.status === 401) { list.innerHTML = '<div class="nvs-empty"><b>Sign in to see comments</b>Comments are for people with a LETSNAVI account.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; list.querySelector('[data-nvsin]').addEventListener('click', () => { s.close(); needSignIn(); }); }
@@ -228,7 +230,7 @@
       <div class="nvs-acts"><button type="button" data-like class="${liked ? 'on' : ''}" aria-label="${liked ? 'Unlike' : 'Like'}" aria-pressed="${liked}">${I.heart}</button>
         <button type="button" data-com aria-label="Comments">${I.comment}</button><button type="button" data-share aria-label="Share">${I.share}</button></div>
       <div class="nvs-likes" data-count>${num(m.like_count)} ${+m.like_count === 1 ? 'like' : 'likes'}</div>
-      ${m.caption ? `<div class="nvs-cap"><b>${esc(a.username || '')}</b>${esc(m.caption)}</div>` : ''}
+      ${m.caption ? `<div class="nvs-cap"><b>${esc(a.username || '')}</b>${linkMentions(m.caption)}</div>` : ''}
       <button type="button" class="nvs-more" data-com>${m.comment_count ? `View ${m.comment_count === 1 ? 'the comment' : `all ${num(m.comment_count)} comments`}` : 'Add a comment'}</button>
       <span class="nvs-place">${ago(m.created_at)}</span></article>`;
   }
