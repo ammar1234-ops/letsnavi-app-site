@@ -495,17 +495,17 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .pfhead>div:nth-child(2){flex:1;min-width:0} .pfhead h1{font-size:24px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pfhead span{color:#9b9ba1;font-size:13.5px;overflow-wrap:anywhere}
   /* A long name or email ends in an ellipsis and never pushes the page sideways (Ammar, 27 Nov 2026). */
   .page{overflow-x:hidden}
-  .pfsec{margin:24px 0 8px;font-family:var(--pixel);font-size:11px;font-weight:500;letter-spacing:.14em;color:#6c6c72;text-transform:uppercase}
+  .pfsec{margin:24px 0 8px;font-family:var(--mono,"Roboto Mono",monospace);font-size:11px;font-weight:600;letter-spacing:.12em;color:#6c6c72;text-transform:uppercase}
   button.pfsecdrop{display:flex;width:100%;align-items:center;justify-content:space-between;padding:0;border:0;background:transparent;color:inherit;cursor:pointer;text-align:left;box-shadow:none}
   button.pfsecdrop::after{content:"›";font-size:16px;letter-spacing:0;text-transform:none}
   button.pfsecdrop[aria-expanded=true]::after{transform:rotate(90deg)}
-  .pfblock{border:1px solid #141417;background:#09090b;border-radius:16px;overflow:hidden}
-  .pfblock.rows>button,.pfrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 16px;border:0;border-bottom:1px solid #222;background:transparent;color:#fff;font-family:var(--mono);font-size:15px;text-align:left;cursor:pointer}
+  .pfblock{border:1px solid #141417;background:#09090b;border-radius:16px;overflow:hidden;font-family:var(--sans,Inter,system-ui,-apple-system,sans-serif)}
+  .pfblock.rows>button,.pfrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 16px;border:0;border-bottom:1px solid #222;background:transparent;color:#fff;font-family:var(--sans,Inter,system-ui,-apple-system,sans-serif);font-size:15px;font-weight:500;text-align:left;cursor:pointer}
   [data-rewards][hidden]{display:none!important}
   .pfblock.rows>button::after{content:"›";color:#6c6c72;font-size:20px} .pfblock.rows>:last-child{border-bottom:0} .pfblock.rows>button:hover{background:#0d0d10}
-  .pfrow{cursor:default} .pfplan{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #222;background:transparent;color:#fff;text-align:left;cursor:pointer;font-family:var(--mono)}
+  .pfrow{cursor:default} .pfplan{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 16px;border:0;border-bottom:1px solid #222;background:transparent;color:#fff;text-align:left;cursor:pointer;font-family:var(--sans,Inter,system-ui,-apple-system,sans-serif)}
   .pfplan b{display:block;font-size:15px} .pfplan small{color:#9b9ba1;font-size:12.5px} .pfplan:hover{background:#0d0d10}
-  .pfabout{margin:26px 0 0;color:#6b6b6b;font-size:12px;line-height:1.6;text-align:center}
+  .pfabout{margin:26px 0 0;color:#6b6b6b;font-family:var(--sans,Inter,system-ui,-apple-system,sans-serif);font-size:12px;line-height:1.6;text-align:center}
   .toast{position:fixed;z-index:20;left:50%;bottom:calc(var(--tabh) + 90px);transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 18px;border-radius:14px;background:#0d0d10;border:1px solid #1a1a1e;color:#fff;font-size:14px;max-width:calc(100vw - 32px);transition:opacity .25s,transform .25s;box-shadow:0 10px 30px rgba(0,0,0,.5)}
   .toast.on{opacity:1;transform:translate(-50%,0)}
   body.pageopen .askbar,body.pageopen .filterbtn,body.pageopen .mapctl,body.pageopen .topbar,body.pageopen .wxchip{visibility:hidden}
@@ -1761,7 +1761,7 @@ html body #toast{z-index:95}
     <button type="button" class="pfsec pfsecdrop" id="pfSavedToggle" aria-expanded="false" aria-controls="pfSaved"><span id="pfSavedLabel">Saved places</span></button><div class="pfblock" id="pfSaved" hidden></div>
     <button type="button" class="pfsec pfsecdrop" id="pfPlansToggle" aria-expanded="false" aria-controls="pfPlans"><span id="pfPlansLabel">Your plans</span></button><div class="pfblock" id="pfPlans" hidden></div>
     <h3 class="pfsec">Explore your city</h3>
-    <div class="pfblock rows"><button data-go="wallet">XP and badges<span class="pfsetv" data-pfxp style="margin-left:auto;margin-right:6px"></span></button><button data-go="wallet" data-rewards hidden>Rewards</button><button data-go="wallet">Leaderboard</button></div>
+    <div class="pfblock rows"><button data-go="wallet">XP and badges<span class="pfsetv" data-pfxp style="margin-left:auto;margin-right:6px"></span></button><button data-go="wallet" data-rewards hidden>Rewards</button></div>
     <h3 class="pfsec">Preferences</h3>
     <div class="pfblock rows">
       <div class="pfrow"><span>Appearance</span><span class="plseg mini" id="pfTheme"><button data-v="system">System</button><button data-v="light">Light</button><button data-v="dark">Dark</button></span></div>
@@ -4611,13 +4611,13 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="social.js?v=0a7a0853-soc1"></script>
 <script src="camera.js?v=0a7a0853"></script>
 <script src="profile_social.js?v=0a7a0853-av2"></script>
-<script src="settings.js?v=0a7a0853"></script>
+<script src="settings.js?v=0a7a0853-set1"></script>
 <script src="stories.js?v=0a7a0853-ig6"></script>
 <script src="follows.js?v=0a7a0853-fl1"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
 window.NAVI_REWARDS_ON=false;</script>
-<script src="premium.js?v=f5f7fc4-offers4"></script>
+<script src="premium.js?v=f5f7fc4-offers5"></script>
 <script src="referral_ask.js?v=0a7a0853"></script>
 <!-- Navi Tickets (4 Dec 2026): tickets_core.js is the pure part; tickets.js is Get tickets on an event, host.js is Settings > Host events,
      door_core.js and door.js are Navi Door, the scanner a host opens from Scan tickets. -->

@@ -76,10 +76,13 @@
   }
   const busy = (btn, on, text) => { btn.disabled = on; if (text) btn.textContent = text; };
 
-  // ---- the sections, drawn into Settings above the display preferences
+  // ---- the sections, drawn into Settings above and below the display preferences
   const top = document.createElement('div'); top.id = 'pfSetAcct';
+  const foot = document.createElement('div'); foot.id = 'pfSetFoot';
   const head = box.querySelector('.pfsethead');
   head.insertAdjacentElement('afterend', top);
+  const aboutEl = box.querySelector('.pfabout');
+  if (aboutEl) aboutEl.insertAdjacentElement('beforebegin', foot); else box.appendChild(foot);
   let acct = null, person = null, memory = null, usage = null, prefs = null, board = null;
 
   const keepHist = () => { try { return localStorage.getItem(HIST) !== '0'; } catch (e) { return true; } };
@@ -92,6 +95,7 @@
       top.innerHTML = `<h3 class="pfsec">Account</h3>
         <div class="pfblock"><div class="signin" style="margin:0"><div><b>Sign in to set your username, interests and what NAVI remembers.</b><span>Your account works the same here and in the LETSNAVI app.</span></div><button class="plgo sm" data-signin>Sign in</button></div></div>
         <h3 class="pfsec">NAVI</h3><div class="pfblock rows">${histRows()}</div>`;
+      foot.innerHTML = '';
       return;
     }
     const city = acct.home_market_slug ? acct.home_market_slug.replace(/-[a-z]{2}$/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Not set';
@@ -99,31 +103,33 @@
     const usageHtml = !u ? '<span class="pfsetv">Not available</span>'
       : u.limit == null ? `<b>${u.used}</b> questions this month · no limit`
       : `<b>${u.used}</b> of ${u.limit} questions used${u.resets_on ? ` · starts again ${new Date(u.resets_on + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}<div class="bar"><i style="width:${Math.min(100, Math.round(100 * u.used / Math.max(1, u.limit)))}%"></i></div>`;
-    top.innerHTML = `<h3 class="pfsec">Account</h3>
+    top.innerHTML = `<h3 class="pfsec">Account &amp; Membership</h3>
       <div class="pfblock rows">
         <button type="button" class="pfgo" data-act="profile"><span>Username and profile</span><span class="pfsetv">${person && person.username ? '@' + esc(person.username) : 'Choose a username'}</span></button>
         <button type="button" class="pfgo" data-act="info"><span>Personal information</span></button>
-        <button type="button" class="pfgo" data-act="city"><span>My city</span><span class="pfsetv">${esc(city)}</span></button>
         <button type="button" class="pfgo" data-act="premium"><span>LETSNAVI Premium</span><span class="pfsetv">${acct.premium ? 'On' : 'Off'}</span></button>
-        <button type="button" class="pfgo" data-act="board"><span>Leaderboard</span><span class="pfsetv">${board ? (board.hidden ? 'Hidden' : esc(board.display_name || '')) : ''}</span></button>
-        <button type="button" class="pfgo" data-act="host"><span>Host events</span><span class="pfsetv">Tickets and check-ins</span></button>
-        <button type="button" class="pfgo" data-act="blocked"><span>Blocked people</span></button>
         <button type="button" class="pfgo" data-act="password"><span>Change password</span></button>
-        <button type="button" class="pfgo danger" data-act="delete"><span>Delete account</span></button>
+        <button type="button" class="pfgo" data-act="blocked"><span>Blocked people</span></button>
       </div>
-      <h3 class="pfsec">NAVI</h3>
+      <h3 class="pfsec">NAVI &amp; Discovery</h3>
       <div class="pfblock rows">
+        <button type="button" class="pfgo" data-act="prefs"><span>Interests and budget</span><span class="pfsetv">${prefs && prefs.interests.length ? prefs.interests.length + (prefs.interests.length === 1 ? ' interest' : ' interests') : 'Not set'}</span></button>
         <div class="pfrow"><span>Learn from my conversations</span>${seg('stMem', !!(memory && memory.enabled))}</div>
         <button type="button" class="pfgo" data-act="memory"><span>What NAVI remembers</span><span class="pfsetv">${memory ? ((n => n + (n === 1 ? ' thing' : ' things'))((memory.stated || []).length + (memory.profile || []).length)) : ''}</span></button>
         ${histRows()}
         <div class="pfusage"><div style="display:flex;justify-content:space-between;gap:10px"><span>Usage</span><span class="pfsetv" style="max-width:70%">${u && u.limit == null ? usageHtml : ''}</span></div>${u && u.limit != null ? `<div class="pfnote" style="margin:6px 0 0">${usageHtml}</div>` : (!u ? `<div class="pfnote" style="margin:6px 0 0">${usageHtml}</div>` : '')}</div>
       </div>
-      <p class="pfnote">Your NAVI history is kept in this browser only. Learning is on by default: NAVI remembers things you tell it about yourself, like a diet or an area you go out in, and your Discovery preferences. See, delete or turn it off here.</p>
-      <h3 class="pfsec">Discovery preferences</h3>
+      <p class="pfnote">Your NAVI history is kept in this browser only. Learning is on by default: NAVI remembers things you tell it about yourself and your Discovery preferences.</p>
+      <h3 class="pfsec">Creator &amp; Community</h3>
       <div class="pfblock rows">
-        <button type="button" class="pfgo" data-act="prefs"><span>Interests and budget</span><span class="pfsetv">${prefs && prefs.interests.length ? prefs.interests.length + (prefs.interests.length === 1 ? ' interest' : ' interests') : 'Not set'}</span></button>
-      </div>
-      <div class="pfblock rows" style="margin-top:14px"><button type="button" class="pfgo danger nochev" data-act="signout"><span>Sign out</span></button></div>`;
+        <button type="button" class="pfgo" data-act="host"><span>Host events</span><span class="pfsetv">Tickets and check-ins</span></button>
+        <button type="button" class="pfgo" data-act="board"><span>Leaderboard</span><span class="pfsetv">${board ? (board.hidden ? 'Hidden' : esc(board.display_name || '')) : ''}</span></button>
+      </div>`;
+    foot.innerHTML = `<h3 class="pfsec">Session</h3>
+      <div class="pfblock rows">
+        <button type="button" class="pfgo danger nochev" data-act="signout"><span>Sign out</span></button>
+        <button type="button" class="pfgo danger" data-act="delete"><span>Delete account</span></button>
+      </div>`;
   }
 
   async function load() {
@@ -138,7 +144,7 @@
     draw();
   }
 
-  top.addEventListener('click', async e => {
+  const onSettingsClick = async e => {
     const sb = e.target.closest('.plseg button');
     if (sb) {
       const on = sb.dataset.v === 'on', id = sb.parentElement.id;
@@ -163,7 +169,9 @@
       say('Signed out.'); load(); try { window.NAVI_PROFILE && NAVI_PROFILE.reload(); } catch (x) {} return;
     }
     const open = PAGESET[act]; if (open) open();
-  });
+  };
+  top.addEventListener('click', onSettingsClick);
+  foot.addEventListener('click', onSettingsClick);
 
   // ---- the pages
   const PAGESET = {

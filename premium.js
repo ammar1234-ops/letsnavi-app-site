@@ -26,19 +26,21 @@
       headers: { 'Content-Type': 'application/json' } })
       .then(r => r.ok ? r.json() : null)
       .then(j => {
-        if (!j || typeof j.token !== 'string') return false;
+        if (!j || typeof j.token !== 'string') { handed = null; return false; }
         LetsNaviNative.postMessage(JSON.stringify({ type: 'session', token: j.token })); handedAt = Date.now(); return true;
       })
-      .catch(() => false);
+      .catch(() => { handed = null; return false; });
     return handed;
   }
   async function openInApp(btn) {
     const was = btn.textContent; btn.disabled = true; btn.textContent = 'Opening…';
-    const ok = await handOver(false);
+    const stale = !handedAt || Date.now() - handedAt >= 5 * 60 * 1000;
+    const ok = await handOver(stale);
     // the app reads the account for the session it was just given; give it a moment before its screen asks
     const wait = ok ? Math.max(0, 1500 - (Date.now() - handedAt)) : 0;
     if (wait) await new Promise(r => setTimeout(r, wait));
     btn.disabled = false; btn.textContent = was;
+    if (!ok) { said('Could not verify your session with the app. Please try again.'); return; }
     try { LetsNaviNative.postMessage(JSON.stringify({ type: 'open', screen: 'premium' })); } catch (e) {}
   }
   if (inApp()) {
@@ -67,10 +69,14 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  .nvp{padding:16px;display:flex;flex-direction:column;gap:14px}
+  .nvp{padding:16px;display:flex;flex-direction:column;gap:14px;font-family:var(--sans,Inter,system-ui,-apple-system,sans-serif)}
   .nvp h3{margin:0;font:700 22px/1.2 Inter,system-ui,sans-serif}
   .nvp .lead{margin:0;color:var(--muted,#9b9ba1);font-size:14.5px;line-height:1.5}
   .nvp ul{margin:0;padding:0 0 0 18px;font-size:14.5px;line-height:1.6}
+  .nvp label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted,#9b9ba1)}
+  .nvp input{width:100%;box-sizing:border-box;font:500 15px Inter,system-ui,sans-serif;color:var(--text,#fff);background:var(--fill-2,#15161b);border:1px solid var(--line-2,#2a2c33);border-radius:12px;padding:12px 14px;outline:none}
+  .nvp input:focus{border-color:var(--red,#ff1238)}
+  html[data-theme=light] .nvp input{background:#fff;color:#111216;border-color:#d6d7dd}
   .nvp-plans{display:flex;flex-direction:column;gap:10px}
   .nvp-plan{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--line-2,#2a2c33);background:var(--fill-2,#15161b);color:inherit;cursor:pointer;font:inherit}
   .nvs-layer .nvp .nvp-plan{border:1px solid var(--line-2,#2a2c33)!important}
@@ -124,9 +130,16 @@
     const perks = '<ul><li>Ask NAVI as much as you like, with no monthly limit</li><li>Plan full days and tours with NAVI</li><li>Support LETSNAVI as it grows to more cities</li></ul>';
     if (on) { drawOn(L, perks); addOwnReferral(L); return; }
     if (inApp()) {
+      const trial = pl.j && +pl.j.trial_days === 14 ? 14 : 14;
       L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}
-        <p class="lead">14 days free for eligible new subscribers, then $4.99 a month.</p><button type="button" class="nvp-go" data-ln-native="premium">See Apple subscription</button>
-        <p class="fine">Premium in the app is bought, restored and cancelled with your Apple ID.</p></div>`;
+        <div class="nvp-plans" role="radiogroup" aria-label="Choose a plan">
+          <button type="button" class="nvp-plan" role="radio" data-k="monthly" aria-checked="true">
+            <span class="n"><b>Monthly</b><small>${trial} days free for eligible new subscribers</small></span>
+            <span class="p">$4.99 <small style="font-weight:500;color:var(--muted,#9b9ba1)">a month</small></span>
+          </button>
+        </div>
+        <button type="button" class="nvp-go" data-ln-native="premium">Start your ${trial}-day free trial</button>
+        <p class="fine">Free for ${trial} days, then $4.99 a month until you cancel. Cancel any time before the trial ends and you pay nothing. Premium in the app is bought, restored and cancelled with your Apple ID.</p></div>`;
       if (pl.j && pl.j.referral_access_days === 14) { addReferral(L); addOwnReferral(L); }
       return;
     }
