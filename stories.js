@@ -69,7 +69,7 @@
   html[data-theme=light] .ig-handle{background:#d6d7dd}
   .ig-sheet-title{text-align:center;font:700 15px/1.2 var(--mono,Inter,system-ui,sans-serif);padding:2px 0 12px;border-bottom:1px solid #141417}
   html[data-theme=light] .ig-sheet-title{border-bottom-color:#ececf0}
-  .ig-create-row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 14px;border:0;border-radius:14px;background:transparent;color:inherit;font:600 15px/1.2 Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+  .ig-create-row{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:14px 14px;border:0;border-radius:14px;background:transparent;color:inherit;font:600 15px/1.2 Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
   .ig-create-row:hover{background:#121318}
   html[data-theme=light] .ig-create-row:hover{background:#f4f4f7}
   .ig-create-row svg{width:22px;height:22px;flex:none;opacity:.92}
@@ -161,18 +161,32 @@
   const IG_FIT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>';
   function shareMenu(extra = []) {
     if (!signedIn()) { signin(); return; }
-    const items = [
-      { label: 'Post', sub: 'Share an experience', icon: IG_POST, run: () => share('experience') },
-      { label: 'Story', sub: '24-hour photo', icon: IG_STORY, run: () => share('story') },
-      ...extra.map(x => ({ label: x.label, icon: IG_STORY, run: x.run })),
-    ];
     const bg = document.createElement('div');
     bg.className = 'ig-sheet-bg';
-    bg.innerHTML = `<div class="ig-sheet" role="dialog" aria-label="Create"><div class="ig-handle"></div><div class="ig-sheet-title">Create</div>${items.map((x, i) => `<button type="button" class="ig-create-row" data-i="${i}">${x.icon}<span>${esc(x.label)}</span></button>`).join('')}</div>`;
+    const extraHtml = extra.map((x, i) => `<button type="button" class="ig-create-row" data-extra="${i}">${IG_STORY}<span>${esc(x.label)}</span></button>`).join('');
+    bg.innerHTML = `<div class="ig-sheet" role="dialog" aria-label="Create">
+      <div class="ig-handle"></div>
+      <div class="ig-sheet-title">Create</div>
+      <label class="ig-create-row">${IG_POST}<span>Post</span><input type="file" accept="image/*" class="ig-file" data-kind="experience"></label>
+      <label class="ig-create-row">${IG_STORY}<span>Story</span><input type="file" accept="image/*" class="ig-file" data-kind="story"></label>
+      ${extraHtml}
+    </div>`;
+    bg.addEventListener('change', e => {
+      const inp = e.target.closest('input[data-kind]');
+      if (!inp) return;
+      const picked = inp.files && inp.files[0];
+      inp.value = '';
+      if (!picked) return;
+      const kind = inp.dataset.kind;
+      bg.remove();
+      share(kind, picked);
+    });
     bg.addEventListener('click', e => {
       if (e.target === bg) { bg.remove(); return; }
-      const b = e.target.closest('[data-i]'); if (!b) return;
-      bg.remove(); items[+b.dataset.i].run();
+      const b = e.target.closest('[data-extra]');
+      if (!b) return;
+      bg.remove();
+      extra[+b.dataset.extra].run();
     });
     document.body.appendChild(bg);
   }
@@ -214,9 +228,10 @@
     hits.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const p = hits._items[+b.dataset.i]; sh.close(); onPick(p); });
     setTimeout(() => q.focus(), 50);
   }
-  function share(kind) {
+  function share(kind, initialFile) {
     if (!signedIn()) { signin(); return; }
     const story = kind === 'story';
+    const fileId = 'igFile_' + Math.random().toString(36).slice(2, 8);
     const comp = document.createElement('div');
     comp.className = 'ig-comp';
     comp.setAttribute('role', 'dialog');
@@ -229,16 +244,16 @@
       </div>
       <div class="ig-stage-wrap" data-pane="1">
         <div class="ig-stage" data-stage>
-          <input type="file" accept="image/*" class="ig-file">
+          <input id="${fileId}" type="file" accept="image/*" class="ig-file">
           <img alt="" hidden>
-          <div class="ig-stage-empty" data-pick>${CAM}<span>Tap to choose a photo</span></div>
+          <label for="${fileId}" class="ig-stage-empty">${CAM}<span>Tap to choose a photo</span></label>
           <button type="button" class="ig-fit-btn" data-fit hidden aria-label="Toggle fit">${IG_FIT}</button>
         </div>
         <div class="ig-bar">
           <strong>Recents</strong>
           <div class="ig-bar-acts">
             <button type="button" class="ig-pill" data-cam>${CAM} Camera</button>
-            <button type="button" class="ig-pill" data-pick>Library</button>
+            <label for="${fileId}" class="ig-pill">Library</label>
           </div>
         </div>
         <div class="nvs-note" data-note1 hidden style="margin-top:12px"></div>
@@ -275,21 +290,16 @@
       img.src = previewUrl; img.hidden = false; empty.hidden = true; fitBtn.hidden = false;
       thumb.src = previewUrl; nextBtn.disabled = false;
     };
-    const openLibrary = () => {
-      input.removeAttribute('capture');
-      input.click();
-    };
-    comp.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', openLibrary));
     $q('[data-cam]').addEventListener('click', () => {
       if (window.NAVI_CAMERA && NAVI_CAMERA.take) NAVI_CAMERA.take().then(setFile);
       else { input.setAttribute('capture', 'environment'); input.click(); setTimeout(() => input.removeAttribute('capture'), 200); }
     });
-    openLibrary();
     input.addEventListener('change', () => {
       const picked = input.files && input.files[0];
       input.value = '';
       setFile(picked);
     });
+    if (initialFile) setFile(initialFile);
     fitBtn.addEventListener('click', () => stage.classList.toggle('fit'));
     const showChosen = () => {
       chosen.hidden = !place; tagBtn.hidden = !!place;
