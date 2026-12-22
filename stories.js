@@ -60,7 +60,52 @@
   .pfsav.mine{position:relative;cursor:pointer;overflow:visible}
   .pfsav.mine img{border-radius:50%}
   .pfsav .pfscam{position:absolute;right:-3px;bottom:-3px;width:24px;height:24px;border-radius:50%;background:var(--red,#ff1238);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 3px var(--ink,#050506)}
-  html[data-theme=light] .pfsav .pfscam{box-shadow:0 0 0 3px #f6f6f8}`;
+  html[data-theme=light] .pfsav .pfscam{box-shadow:0 0 0 3px #f6f6f8}
+  /* Instagram-style Create sheet & 2-step composer */
+  .ig-sheet-bg{position:fixed;inset:0;z-index:74;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}
+  .ig-sheet{width:min(520px,100%);background:#121317;color:#fff;border-radius:24px 24px 0 0;padding:10px 0 calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.08)}
+  html[data-theme=light] .ig-sheet{background:#fff;color:#111216;border-top-color:#e4e5ea}
+  .ig-handle{width:38px;height:4px;border-radius:999px;background:rgba(255,255,255,.26);margin:2px auto 12px}
+  html[data-theme=light] .ig-handle{background:#d0d1d8}
+  .ig-sheet-title{text-align:center;font:700 16px/1.2 Inter,system-ui,sans-serif;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08)}
+  html[data-theme=light] .ig-sheet-title{border-bottom-color:#ececf0}
+  .ig-create-row{display:flex;align-items:center;gap:14px;width:100%;padding:15px 20px;border:0;border-bottom:1px solid rgba(255,255,255,.07);background:transparent;color:inherit;font:600 15px/1.2 Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+  .ig-create-row:last-child{border-bottom:0}
+  .ig-create-row svg{width:22px;height:22px;flex:none;opacity:.92}
+  html[data-theme=light] .ig-create-row{border-bottom-color:#f0f0f4}
+  .ig-comp{position:fixed;inset:0;z-index:76;background:#000;color:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html[data-theme=light] .ig-comp{background:#fff;color:#111216}
+  .ig-top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+  html[data-theme=light] .ig-top{border-bottom-color:#ececf0}
+  .ig-top-btn{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:inherit;display:grid;place-items:center;cursor:pointer}
+  html[data-theme=light] .ig-top-btn{background:#f0f0f4}
+  .ig-top-title{font:700 16px/1.2 Inter,system-ui,sans-serif}
+  .ig-next{height:36px;padding:0 16px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 14px/1 Inter,system-ui,sans-serif;cursor:pointer}
+  .ig-next:disabled{opacity:.38;cursor:default}
+  .ig-stage{position:relative;width:100%;aspect-ratio:1/1;max-height:52vh;background:#0b0b0e;display:grid;place-items:center;overflow:hidden}
+  html[data-theme=light] .ig-stage{background:#f2f2f6}
+  .ig-stage img{width:100%;height:100%;object-fit:cover;display:block}
+  .ig-stage.fit img{object-fit:contain}
+  .ig-stage-empty{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted,#9b9ba1);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;padding:24px;text-align:center}
+  .ig-fit-btn{position:absolute;left:12px;bottom:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;cursor:pointer}
+  .ig-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+  html[data-theme=light] .ig-bar{border-bottom-color:#ececf0}
+  .ig-bar strong{font:700 15px Inter,system-ui,sans-serif}
+  .ig-bar-acts{display:flex;gap:8px}
+  .ig-pill{height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:inherit;font:600 13px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  html[data-theme=light] .ig-pill{border-color:#d6d7dd;background:#f4f4f7}
+  .ig-step2{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+  .ig-cap-row{display:flex;gap:12px;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.08)}
+  html[data-theme=light] .ig-cap-row{border-bottom-color:#ececf0}
+  .ig-thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:#141417}
+  .ig-cap-row textarea{flex:1;min-height:72px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
+  .ig-opt-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 4px;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:transparent;color:inherit;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
+  html[data-theme=light] .ig-opt-row{border-bottom-color:#ececf0}
+  .ig-opt-row small{color:var(--muted,#9b9ba1);font-weight:500;font-size:13px}
+  .ig-share-foot{padding:12px 16px;border-top:1px solid rgba(255,255,255,.08)}
+  html[data-theme=light] .ig-share-foot{border-top-color:#ececf0}
+  .ig-share-btn{width:100%;height:46px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
+  .ig-share-btn:disabled{opacity:.45;cursor:default}`;
   document.head.appendChild(css);
   const PLUS = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
   const CAM = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -109,9 +154,26 @@
      POST /api/stories) or an experience (a public moment on your profile, POST /api/moments, experience=true). Either can be tagged
      with a place from LETSNAVI's own places, found by typing its name (GET /api/places/search in the map's city); an experience's
      place can be added or changed later from its menu (PATCH /api/moments/{id}). */
+  const IG_POST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>';
+  const IG_STORY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="3.5 3.5"/><path d="M12 8v8M8 12h8"/></svg>';
+  const IG_BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+  const IG_FIT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>';
   function shareMenu(extra = []) {
     if (!signedIn()) { signin(); return; }
-    S().menu('Share', [{ label: 'Share a story', run: () => share('story') }, { label: 'Share an experience', run: () => share('experience') }, ...extra]);
+    const items = [
+      { label: 'Post', sub: 'Share an experience', icon: IG_POST, run: () => share('experience') },
+      { label: 'Story', sub: '24-hour photo', icon: IG_STORY, run: () => share('story') },
+      ...extra.map(x => ({ label: x.label, icon: IG_STORY, run: x.run })),
+    ];
+    const bg = document.createElement('div');
+    bg.className = 'ig-sheet-bg';
+    bg.innerHTML = `<div class="ig-sheet" role="dialog" aria-label="Create"><div class="ig-handle"></div><div class="ig-sheet-title">Create</div>${items.map((x, i) => `<button type="button" class="ig-create-row" data-i="${i}">${x.icon}<span>${esc(x.label)}</span></button>`).join('')}</div>`;
+    bg.addEventListener('click', e => {
+      if (e.target === bg) { bg.remove(); return; }
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      bg.remove(); items[+b.dataset.i].run();
+    });
+    document.body.appendChild(bg);
   }
   function cityNow() {
     try { if (typeof current !== 'undefined' && current && (typeof mode === 'undefined' || mode === 'city')) return current; } catch (e) {}
@@ -153,47 +215,118 @@
   }
   function share(kind) {
     if (!signedIn()) { signin(); return; }
-    const story = kind === 'story', sh = S().sheet(story ? 'Share a story' : 'Share an experience');
-    sh.el.insertAdjacentHTML('beforeend', `<div class="nvs-list" style="padding:14px">
-      <label class="nvs-pick"><input type="file" accept="image/*" hidden><span class="nvs-pickin">Choose a photo</span><img alt="" hidden></label>
-      ${story ? '' : '<textarea maxlength="280" placeholder="How was it?" aria-label="Caption" class="nvs-cap-in"></textarea>'}
-      <div class="nst-place"><button type="button" class="nst-tag">Tag a place</button><div class="nst-chosen" hidden></div></div>
-      <div class="nvs-note" hidden></div></div>
-      <div class="nvs-write"><button type="button" data-share disabled style="flex:1">${story ? 'Share story' : 'Share experience'}</button></div>`);
-    const $q = sel => sh.el.querySelector(sel);
-    const input = $q('input[type=file]'), img = $q('.nvs-pick img'), lab = $q('.nvs-pickin'), cap = $q('textarea'), go = $q('[data-share]'), note = $q('.nvs-note'),
-      tag = $q('.nst-tag'), chosen = $q('.nst-chosen');
-    let file = null, place = null;
-    input.addEventListener('change', async () => { const f = input.files && input.files[0]; if (!f) return; file = S().shrink ? await S().shrink(f) : f;
-      img.src = URL.createObjectURL(file); img.hidden = false; lab.hidden = true; go.disabled = false; });
-    if (window.NAVI_CAMERA) $q('.nvs-pick').addEventListener('click', e => { e.preventDefault();
-      NAVI_CAMERA.choose(story ? 'Your story' : 'Your experience').then(b => { if (!b) return; file = b; img.src = URL.createObjectURL(b); img.hidden = false; lab.hidden = true; go.disabled = false; }); });
+    const story = kind === 'story';
+    const comp = document.createElement('div');
+    comp.className = 'ig-comp';
+    comp.setAttribute('role', 'dialog');
+    comp.setAttribute('aria-label', story ? 'New story' : 'New post');
+    comp.innerHTML = `
+      <div class="ig-top">
+        <button type="button" class="ig-top-btn" data-close aria-label="Close">${X}</button>
+        <span class="ig-top-title">${story ? 'New story' : 'New post'}</span>
+        <button type="button" class="ig-next" data-next disabled>${story ? 'Share' : 'Next'}</button>
+      </div>
+      <div data-pane="1" style="flex:1;display:flex;flex-direction:column;min-height:0">
+        <div class="ig-stage" data-stage>
+          <input type="file" accept="image/*" hidden>
+          <img alt="" hidden>
+          <div class="ig-stage-empty" data-pick>${CAM}<span>Tap to choose a photo</span></div>
+          <button type="button" class="ig-fit-btn" data-fit hidden aria-label="Toggle fit">${IG_FIT}</button>
+        </div>
+        <div class="ig-bar">
+          <strong>Recents</strong>
+          <div class="ig-bar-acts">
+            <button type="button" class="ig-pill" data-cam>${CAM} Camera</button>
+            <button type="button" class="ig-pill" data-pick>Library</button>
+          </div>
+        </div>
+        <div class="nvs-note" data-note1 hidden style="margin:12px 16px"></div>
+      </div>
+      <div class="ig-step2" data-pane="2" hidden>
+        <div class="ig-cap-row">
+          <img class="ig-thumb" alt="">
+          <textarea maxlength="280" placeholder="Write a caption…" aria-label="Caption"></textarea>
+        </div>
+        <div class="nst-place" style="margin-top:0">
+          <button type="button" class="ig-opt-row" data-tag><span>Add location</span><small>Tag a place ›</small></button>
+          <div class="nst-chosen" hidden></div>
+        </div>
+        <div class="ig-opt-row" style="cursor:default"><span>Audience</span><small>Public</small></div>
+        <div class="nvs-note" data-note2 hidden></div>
+      </div>
+      <div class="ig-share-foot" data-foot hidden>
+        <button type="button" class="ig-share-btn" data-share>Share</button>
+      </div>`;
+    document.body.appendChild(comp);
+    const $q = sel => comp.querySelector(sel);
+    const pane1 = $q('[data-pane="1"]'), pane2 = $q('[data-pane="2"]'), foot = $q('[data-foot]');
+    const closeBtn = $q('[data-close]'), nextBtn = $q('[data-next]'), shareBtn = $q('[data-share]');
+    const stage = $q('[data-stage]'), input = $q('input[type=file]'), img = $q('.ig-stage img'), empty = $q('.ig-stage-empty'), fitBtn = $q('[data-fit]');
+    const thumb = $q('.ig-thumb'), cap = $q('textarea'), tagBtn = $q('[data-tag]'), chosen = $q('.nst-chosen');
+    const note1 = $q('[data-note1]'), note2 = $q('[data-note2]');
+    let file = null, place = null, step = 1, previewUrl = '';
+    const cleanup = () => { if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {} comp.remove(); };
+    const setFile = async raw => {
+      if (!raw) return;
+      file = S().shrink ? await S().shrink(raw) : raw;
+      if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {}
+      previewUrl = URL.createObjectURL(file);
+      img.src = previewUrl; img.hidden = false; empty.hidden = true; fitBtn.hidden = false;
+      thumb.src = previewUrl; nextBtn.disabled = false;
+    };
+    comp.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', () => input.click()));
+    $q('[data-cam]').addEventListener('click', () => {
+      if (window.NAVI_CAMERA) NAVI_CAMERA.choose(story ? 'Your story' : 'Your post').then(setFile);
+      else { input.setAttribute('capture', 'environment'); input.click(); setTimeout(() => input.removeAttribute('capture'), 200); }
+    });
+    input.addEventListener('change', () => setFile(input.files && input.files[0]));
+    fitBtn.addEventListener('click', () => stage.classList.toggle('fit'));
     const showChosen = () => {
-      chosen.hidden = !place; tag.hidden = !!place;
+      chosen.hidden = !place; tagBtn.hidden = !!place;
       if (place) {
         chosen.innerHTML = `<span><b>${esc(place.name)}</b><small>${placeLine(place)}</small></span><button type="button" aria-label="Remove the place">${X}</button>`;
         chosen.querySelector('button').onclick = () => { place = null; showChosen(); };
       }
     };
-    tag.addEventListener('click', () => pickPlace(p => { place = p; showChosen(); }));
-    go.addEventListener('click', async () => {
-      if (go.disabled || !file) return; go.disabled = true; const label = go.textContent; go.textContent = 'Sharing…'; note.hidden = true;
+    tagBtn.addEventListener('click', () => pickPlace(p => { place = p; showChosen(); }));
+    const submit = async () => {
+      if (!file) return;
+      nextBtn.disabled = true; shareBtn.disabled = true;
+      const prevShare = shareBtn.textContent;
+      if (story) nextBtn.textContent = 'Sharing…'; else shareBtn.textContent = 'Sharing…';
+      note1.hidden = true; note2.hidden = true;
       const fd = new FormData(); fd.append('photo', file, story ? 'story.jpg' : 'moment.jpg');
       if (place) fd.append('place_id', place.id);
       if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', 'public'); fd.append('experience', 'true'); fd.append('on_profile', 'true'); }
       const r = await req(story ? '/api/stories' : '/api/moments', { method: 'POST', body: fd });
       if (r.status === 201) {
-        sh.close(); said(story ? 'Your story is up for 24 hours.' : place ? `Your experience at ${place.name} is up.` : 'Your experience is up. You can add its place any time from its menu.');
+        cleanup(); said(story ? 'Your story is up for 24 hours.' : place ? `Your post at ${place.name} is up.` : 'Your post is up.');
         if (story) load();
         try { window.NAVI_PROFILE && NAVI_PROFILE.reload && NAVI_PROFILE.reload(); } catch (e) {}
         try { const t = document.querySelector('#pgCommunity:not([hidden]) .cmtabs [aria-selected="true"]'); if (t && !story) t.click(); } catch (e) {}
         return;
       }
-      if (r.status === 409) { sh.close(); said('Choose a username first.'); window.NAVI_SETTINGS && NAVI_SETTINGS.username(); return; }
-      go.textContent = label; go.disabled = false; note.hidden = false;
-      note.textContent = r.status === 413 ? 'That photo is too big.' : r.status === 415 ? 'Choose a JPEG, PNG, WebP or HEIC photo.' : r.status === 429 ? 'You have shared a lot today. Try again later.'
+      if (r.status === 409) { cleanup(); said('Choose a username first.'); window.NAVI_SETTINGS && NAVI_SETTINGS.username(); return; }
+      nextBtn.disabled = false; shareBtn.disabled = false;
+      if (story) nextBtn.textContent = 'Share'; else shareBtn.textContent = prevShare;
+      const errMsg = r.status === 413 ? 'That photo is too big.' : r.status === 415 ? 'Choose a JPEG, PNG, WebP or HEIC photo.' : r.status === 429 ? 'You have shared a lot today. Try again later.'
         : r.status === 422 ? ((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'That place is not on LETSNAVI.') : r.status === 403 ? 'Sharing photos is for accounts 18 and over.' : r.status === 401 ? 'Sign in to share.' : 'It did not go up. Try again.';
+      const targetNote = story ? note1 : note2;
+      targetNote.textContent = errMsg; targetNote.hidden = false;
+    };
+    closeBtn.addEventListener('click', () => {
+      if (step === 2) {
+        step = 1; pane1.hidden = false; pane2.hidden = true; foot.hidden = true;
+        closeBtn.innerHTML = X; nextBtn.hidden = false;
+      } else cleanup();
     });
+    nextBtn.addEventListener('click', () => {
+      if (story) { submit(); return; }
+      step = 2; pane1.hidden = true; pane2.hidden = false; foot.hidden = false;
+      closeBtn.innerHTML = IG_BACK; nextBtn.hidden = true;
+      setTimeout(() => cap.focus(), 50);
+    });
+    shareBtn.addEventListener('click', submit);
   }
   /* An experience's place, added or changed after posting. onDone gets the updated moment. */
   function editPlace(m, onDone) {
