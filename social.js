@@ -23,7 +23,8 @@
     dots: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
   };
   const css = `
-  .nvs-layer{position:fixed;inset:0;bottom:var(--kb,0px);z-index:70;display:flex;flex-direction:column;background:var(--ink,#050506);color:var(--text,#fff);animation:nvs-in .22s ease-out}
+  .nvs-layer{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:var(--kb,0px);z-index:70;display:flex;flex-direction:column;background:var(--ink,#050506);color:var(--text,#fff);animation:nvs-in .22s ease-out}
+  html[data-kbon="1"] .nvs-write{padding-bottom:10px!important}
   @keyframes nvs-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
   .nvs-top{flex:none;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--ln-top,0px)) 14px 10px;border-bottom:1px solid var(--line-2,#2a2c33)}
   .nvs-top h2{margin:0;font:700 17px/1 Inter,system-ui,sans-serif;flex:1}
@@ -379,6 +380,7 @@
     box.innerHTML = msgs.length ? msgs.map(bubble).join('') : '<div class="nvs-empty">Say hello.</div>'; box.scrollTop = box.scrollHeight;
     api(`/api/conversations/${encodeURIComponent(c.id)}/read`, { method: 'POST' });
     input.addEventListener('input', ready);
+    input.addEventListener('focus', () => { setTimeout(() => { box.scrollTop = box.scrollHeight; }, 120); setTimeout(() => { box.scrollTop = box.scrollHeight; }, 350); });
     form.addEventListener('submit', async e => {
       e.preventDefault(); const text = input.value.trim(); if (!text && !photo) return; btn.disabled = true; note.hidden = true;
       let p;
@@ -475,8 +477,12 @@
   /* The keyboard (build 38 shell review): the iPhone shell does not shrink the page for the keyboard, so sheets and full-screen
      pages lift by the keyboard's height and their comment and message boxes stay in sight. */
   (() => { const vv = window.visualViewport; if (!vv) return;
-    const fit = () => { if (vv.scale > 1.05) return; const kb = Math.max(0, Math.round(innerHeight - (vv.height + vv.offsetTop)));
-      document.documentElement.style.setProperty('--kb', (kb > 80 ? kb : 0) + 'px'); };
-    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); })();
+    const fit = () => { if (vv.scale > 1.05) return;
+      const kb = Math.max(0, Math.round(innerHeight - (vv.height + vv.offsetTop)));
+      const on = kb > 80, st = document.documentElement.style;
+      st.setProperty('--kb', (on ? kb : 0) + 'px');
+      st.setProperty('--vvt', (on ? Math.max(0, Math.round(vv.offsetTop)) : 0) + 'px');
+      if (on) document.documentElement.dataset.kbon = '1'; else delete document.documentElement.dataset.kbon; };
+    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); })();
   window.NAVI_SOCIAL = { openFeed, comments, activity, messages, thread, compose, feedInto, report, block, menu, sheet, said, shrink, signedIn, needSignIn, icons: I };
 })();
