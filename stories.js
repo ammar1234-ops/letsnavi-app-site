@@ -36,16 +36,25 @@
   html[data-theme=light] .nst-av{background:#e4e5ea;color:#111216;box-shadow:0 0 0 2px #f6f6f8}
   html[data-theme=light] .nst-plus{box-shadow:0 0 0 2px #f6f6f8}
   .nst-view{position:fixed;inset:0;z-index:80;background:#000;color:#fff;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
-  .nst-bars{display:flex;gap:4px;padding:calc(8px + var(--ln-top,env(safe-area-inset-top,0px))) 10px 0}
-  .nst-bars i{flex:1;height:2.5px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
-  .nst-bars i b{display:block;height:100%;width:0;background:#fff}
-  .nst-hd{display:flex;align-items:center;gap:10px;padding:10px 10px 8px 14px}
+  .nst-view::before{content:"";position:absolute;left:0;right:0;top:0;height:120px;background:linear-gradient(180deg,rgba(0,0,0,.62),transparent);pointer-events:none;z-index:2}
+  .nst-bars{position:relative;z-index:6;flex:none;display:flex;gap:4px;padding:calc(12px + var(--ln-top,env(safe-area-inset-top,0px))) 12px 0}
+  .nst-bars i{flex:1;height:3px;border-radius:999px;background:rgba(255,255,255,.32);overflow:hidden}
+  .nst-bars i b{display:block;height:100%;width:0;background:#fff;border-radius:999px}
+  .nst-hd{position:relative;z-index:6;flex:none;display:flex;align-items:center;gap:10px;padding:10px 10px 8px 14px}
   .nst-hd .nst-av{width:34px;height:34px;font-size:14px;box-shadow:none}
   .nst-hd div{flex:1;min-width:0;font:600 14px/1.2 Inter,sans-serif}.nst-hd small{display:block;color:rgba(255,255,255,.65);font-weight:500;font-size:12px;margin-top:2px}
   .nst-hd button{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
   .nst-ph{flex:1;position:relative;min-height:0;display:grid;place-items:center}
   .nst-ph img{max-width:100%;max-height:100%;object-fit:contain;display:block}
   .nst-ph .l,.nst-ph .r{position:absolute;top:0;bottom:0;width:35%;left:0;border:0;background:transparent;cursor:pointer}.nst-ph .r{left:auto;right:0;width:65%}
+  .nst-foot{position:relative;z-index:6;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+  .nst-like{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(15,15,18,.68);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .14s ease,color .14s ease,border-color .14s ease}
+  .nst-like svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .nst-like[aria-pressed=true]{color:#ff1238;border-color:rgba(255,18,56,.45);transform:scale(1.08)}
+  .nst-like[aria-pressed=true] svg{fill:#ff1238;stroke:#ff1238}
+  .nst-burst{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;color:#ff1238;pointer-events:none;z-index:9;opacity:0;transform:scale(.4);transition:transform .22s ease,opacity .28s ease}
+  .nst-burst.on{opacity:.96;transform:scale(1.12)}
+  .nst-burst svg{width:100%;height:100%;fill:#ff1238;filter:drop-shadow(0 6px 20px rgba(0,0,0,.55))}
   .nst-place{margin-top:12px}.nst-tag{width:100%;height:44px;border-radius:12px;border:1px dashed var(--line-3,#3a3d47);background:transparent;color:var(--text,#fff);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}.nst-tag[hidden]{display:none}.nst-place label{display:flex;flex-direction:column;gap:6px;font:600 13px Inter,system-ui,sans-serif;color:var(--muted,#9b9ba1)}.nst-place label[hidden]{display:none}
   .nst-place input{width:100%;box-sizing:border-box;height:44px;border-radius:12px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:var(--text,#fff);padding:0 14px;font:16px Inter,system-ui,sans-serif;outline:none}
   .nst-place input:focus{border-color:var(--red,#ff1238)}
@@ -497,36 +506,95 @@
 
   const ago = t => { const m = Math.max(1, Math.round((Date.now() - new Date(t)) / 60000)); return m < 60 ? m + 'm' : Math.round(m / 60) + 'h'; };
 
-  /* ---- The viewer: one person's stories in order, then the next person's. Tap right for next, left for back; 5 seconds each. */
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.6-9.1C.8 8 2.6 4.5 6.3 4.5c2 0 3.7 1.1 5.7 3.2 2-2.1 3.7-3.2 5.7-3.2 3.7 0 5.5 3.5 3.9 6.9-2.1 4.4-9.6 9.1-9.6 9.1z"/></svg>';
+  const LIKE_STORE = 'atlas.storyLikes.v1';
+  const readLikes = () => { try { return JSON.parse(localStorage.getItem(LIKE_STORE) || '{}') || {}; } catch (e) { return {}; } };
+  const saveLike = (id, on) => { try { const m = readLikes(); if (on) m[id] = 1; else delete m[id]; localStorage.setItem(LIKE_STORE, JSON.stringify(m)); } catch (e) {} };
+
+  /* ---- The viewer: one person's stories in order, then the next person's.
+     Instagram-style completion bar (5s each), hold to pause, tap right/left to navigate, heart button or double-tap to like. */
   function view(groups, gi, mine) {
     if (!groups || !groups[gi]) return;
     const v = document.createElement('div'); v.className = 'nst-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Story');
     document.body.appendChild(v);
-    let g = gi, s = 0, timer = 0, start = 0, raf = 0;
+    let g = gi, s = 0, timer = 0, raf = 0, paused = false, elapsed = 0, startedAt = 0, lastTap = 0;
     const DUR = 5000;
-    const close = () => { clearTimeout(timer); cancelAnimationFrame(raf); v.remove(); document.removeEventListener('keydown', key); draw(); };
+    const stopClock = () => { clearTimeout(timer); timer = 0; cancelAnimationFrame(raf); raf = 0; };
+    const close = () => { stopClock(); v.remove(); document.removeEventListener('keydown', key); draw(); };
     const key = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); };
     document.addEventListener('keydown', key);
     function next() { const st = groups[g].stories; if (s < st.length - 1) { s++; show(); } else if (g < groups.length - 1 && !mine) { g++; s = 0; show(); } else close(); }
     function prev() { if (s > 0) { s--; show(); } else if (g > 0 && !mine) { g--; s = groups[g].stories.length - 1; show(); } else show(); }
+    function runClock(bar) {
+      stopClock();
+      const rem = Math.max(0, DUR - elapsed);
+      startedAt = Date.now();
+      const tick = () => {
+        if (paused) return;
+        const pct = Math.min(100, ((elapsed + (Date.now() - startedAt)) / DUR) * 100);
+        if (bar) bar.style.width = pct + '%';
+        if (pct < 100) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+      timer = setTimeout(() => { if (!paused) next(); }, rem);
+    }
+    function pause(bar) {
+      if (paused) return;
+      paused = true;
+      elapsed = Math.min(DUR, elapsed + (Date.now() - startedAt));
+      stopClock();
+      if (bar) bar.style.width = Math.min(100, (elapsed / DUR) * 100) + '%';
+    }
+    function resume(bar) {
+      if (!paused) return;
+      paused = false;
+      runClock(bar);
+    }
+    function toggleLike(st, btn, burst, forceOn) {
+      const likes = readLikes();
+      const cur = !!(st.liked_by_me || likes[st.id]);
+      const nxt = forceOn ? true : !cur;
+      st.liked_by_me = nxt;
+      saveLike(st.id, nxt);
+      if (btn) { btn.setAttribute('aria-pressed', nxt ? 'true' : 'false'); btn.setAttribute('aria-label', nxt ? 'Unlike story' : 'Like story'); }
+      if (nxt && burst) { burst.classList.add('on'); setTimeout(() => burst.classList.remove('on'), 520); }
+      // Optimistically sync to backend if supported; never throws or blocks UI if older backend returns 404/405
+      try { req(`/api/stories/${encodeURIComponent(st.id)}/like`, { method: nxt ? 'PUT' : 'DELETE' }); } catch (e) {}
+    }
     function show() {
-      clearTimeout(timer); cancelAnimationFrame(raf);
+      stopClock(); paused = false; elapsed = 0;
       const grp = groups[g], st = grp.stories[s], a = grp.author;
-      v.innerHTML = `<div class="nst-bars">${grp.stories.map((_, i) => `<i><b style="width:${i < s ? 100 : 0}%"></b></i>`).join('')}</div>
+      const liked = !!(st.liked_by_me || readLikes()[st.id]);
+      v.innerHTML = `<div class="nst-bars" aria-label="Story progress">${grp.stories.map((_, i) => `<i><b style="width:${i < s ? 100 : 0}%"></b></i>`).join('')}</div>
         <div class="nst-hd"><span class="nst-av">${face(a)}</span><div>${esc(a.username || a.display_name || '')}<small>${ago(st.created_at)}${st.place && st.place.name ? ' · ' + esc(st.place.name) : ''}</small></div>
         ${mine ? '' : `<button type="button" data-more aria-label="More options for this story">${DOTS}</button>`}<button type="button" data-x aria-label="Close">${X}</button></div>
-        <div class="nst-ph"><img src="${esc(st.photo_url)}" alt=""><button type="button" class="l" aria-label="Previous"></button><button type="button" class="r" aria-label="Next"></button></div>`;
+        <div class="nst-ph"><img src="${esc(st.photo_url)}" alt=""><div class="nst-burst" aria-hidden="true">${HEART}</div><button type="button" class="l" aria-label="Previous"></button><button type="button" class="r" aria-label="Next"></button></div>
+        <div class="nst-foot"><button type="button" class="nst-like" data-like aria-pressed="${liked ? 'true' : 'false'}" aria-label="${liked ? 'Unlike story' : 'Like story'}">${HEART}</button></div>`;
+      const bar = v.querySelectorAll('.nst-bars b')[s];
+      const likeBtn = v.querySelector('[data-like]');
+      const burst = v.querySelector('.nst-burst');
       v.querySelector('[data-x]').onclick = close;
-      v.querySelector('.l').onclick = prev; v.querySelector('.r').onclick = next;
+      v.querySelector('.l').onclick = prev;
+      v.querySelector('.r').onclick = e => {
+        const now = Date.now();
+        if (now - lastTap < 280) { lastTap = 0; toggleLike(st, likeBtn, burst, true); return; }
+        lastTap = now;
+        next();
+      };
+      if (likeBtn) likeBtn.onclick = e => { e.stopPropagation(); toggleLike(st, likeBtn, burst, false); };
+      const ph = v.querySelector('.nst-ph');
+      if (ph) {
+        ph.addEventListener('pointerdown', () => pause(bar));
+        ph.addEventListener('pointerup', () => resume(bar));
+        ph.addEventListener('pointercancel', () => resume(bar));
+        ph.addEventListener('pointerleave', () => resume(bar));
+      }
       const more = v.querySelector('[data-more]');
-      if (more) more.onclick = () => { clearTimeout(timer); cancelAnimationFrame(raf);
+      if (more) more.onclick = () => { pause(bar);
         S().menu('Story', [{ label: 'Report this story', danger: true, run: () => S().report(`/api/stories/${encodeURIComponent(st.id)}/reports`, 'this story') },
           { label: `Block @${a.username || ''}`, danger: true, run: () => S().block(a, () => { close(); load(); }) }]); };
       if (!st.seen_by_me) { st.seen_by_me = true; req(`/api/stories/${encodeURIComponent(st.id)}/seen`, { method: 'PUT' }); }
-      const bar = v.querySelectorAll('.nst-bars b')[s];
-      start = performance.now();
-      const tick = t => { bar.style.width = Math.min(100, (t - start) / DUR * 100) + '%'; if (t - start < DUR) raf = requestAnimationFrame(tick); };
-      raf = requestAnimationFrame(tick); timer = setTimeout(next, DUR);
+      runClock(bar);
     }
     show();
   }
