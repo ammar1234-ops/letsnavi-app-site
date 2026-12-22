@@ -58,7 +58,7 @@
   .nvs-row.unread .t{font-weight:600}.nvs-row .u{flex:none;width:9px;height:9px;border-radius:50%;background:var(--red,#ff1238);margin-top:12px}
   .nvs-empty{padding:34px 18px;text-align:center;color:var(--muted,#9b9ba1);font-size:14px;line-height:1.5}.nvs-empty b{display:block;color:var(--text,#fff);font-size:16px;margin-bottom:6px}
   .nvs-write .nvs-att{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer}
-  .nvs-att-prev{flex:none;position:relative;align-self:flex-start;margin:8px 12px 0;width:84px;height:84px;border-radius:14px;overflow:hidden;border:1px solid var(--line-2,#2a2c33)}
+  .nvs-att-prev{flex:none;position:relative;align-self:flex-start;margin:8px 12px 0;width:84px;height:84px;border-radius:14px;overflow:hidden;border:0}
   .nvs-att-prev[hidden]{display:none}.nvs-att-prev img{width:100%;height:100%;object-fit:cover;display:block}
   .nvs-att-prev button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}.nvs-att-prev svg{width:14px;height:14px}
   .nvs-write{flex:none;display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line-2,#2a2c33)}
@@ -71,7 +71,8 @@
   .nvs-msgs{flex:1;overflow:auto;overscroll-behavior:contain;padding:12px 12px 4px;display:flex;flex-direction:column;gap:6px}
   .nvs-b{max-width:78%;padding:9px 13px;border-radius:18px;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere;background:var(--fill-2,#15161b);align-self:flex-start}
   .nvs-b.me{align-self:flex-end;background:var(--red,#ff1238);color:#fff}
-  .nvs-b img{display:block;max-width:220px;border-radius:12px}
+  .nvs-b.nvs-imgonly,html[data-theme=light] .nvs-b.nvs-imgonly{padding:0!important;background:transparent!important;border:0!important;border-radius:16px;overflow:hidden}
+  .nvs-b img{display:block;max-width:240px;border-radius:16px}
   .cmbar .nvs-hd{margin-left:auto;display:flex;gap:8px}
   .nvs-pick{display:grid;place-items:center;aspect-ratio:4/5;max-height:46vh;width:100%;border-radius:16px;border:1.5px dashed var(--line-3,#3a3d47);cursor:pointer;overflow:hidden;background:var(--fill-2,#15161b)}
   .nvs-pickin{color:var(--muted,#9b9ba1);font-weight:600}
@@ -352,8 +353,9 @@
     top.insertAdjacentHTML('beforeend', `<button type="button" class="nvs-dots" data-tmenu aria-label="More options for this conversation">${I.dots}</button>`);
     top.querySelector('[data-tmenu]').addEventListener('click', () => othersMenu('Conversation', c.person, null, '', () => L.close()));
     const bubble = m => { const mine = me && m.author && String(m.author.id) === String(me);
+      const imgOnly = !!((m.photo_url || m.moment) && !m.text);
       const body = m.photo_url ? `<img src="${esc(m.photo_url)}" alt="">${m.text ? esc(m.text) : ''}` : m.moment ? `<img src="${esc(m.moment.photo_url)}" alt="">${m.text ? esc(m.text) : ''}` : m.place ? `Shared a place: ${esc(m.place.name || 'a place')}` : esc(m.text || '');
-      return `<div class="nvs-b${mine ? ' me' : ''}" data-mid="${esc(m.id)}"${mine ? '' : ' title="Press and hold to report"'}>${body}</div>`; };
+      return `<div class="nvs-b${mine ? ' me' : ''}${imgOnly ? ' nvs-imgonly' : ''}" data-mid="${esc(m.id)}"${mine ? '' : ' title="Press and hold to report"'}>${body}</div>`; };
     // a message someone else sent: press and hold it (or right-click) to report it
     const reportMsg = el => { const m = msgs.find(x => String(x.id) === el.dataset.mid); if (!m || el.classList.contains('me')) return;
       menu('Message', [{ label: 'Report this message', run: () => report(`/api/conversations/${encodeURIComponent(c.id)}/messages/${encodeURIComponent(m.id)}/reports`, 'this message') },
