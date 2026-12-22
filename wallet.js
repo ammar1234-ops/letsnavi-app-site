@@ -108,12 +108,23 @@
   .nvw .plgo{margin-top:16px}
   .nvw .plseg{margin-top:12px}
   .nvw-err{margin:10px 2px 0;color:var(--red,#ff1238);font-size:13.5px;min-height:1em}
-  .nvw-lb{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #222;font-size:14px;color:#ececee}
+  .nvw-lb{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #222;font-size:14px;color:#ececee}
   .nvw-lb:last-child{border-bottom:0}
   .nvw-lb .r{flex:none;width:34px;font-family:var(--pixel);font-size:12px;color:var(--muted,#9b9ba1)}
-  .nvw-lb .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nvw-lb.top1 .r{color:#ff1238;text-shadow:0 0 10px rgba(255,18,56,.45)}
+  .nvw-lb.top2 .r{color:#e5e7eb}
+  .nvw-lb.top3 .r{color:#f59e0b}
+  .nvw-lb .n{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .nvw-lb .n .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
   .nvw-lb .c{flex:none;font-family:var(--pixel);font-size:11.5px;color:var(--muted,#9b9ba1)}
-  .nvw-lb.me .n,.nvw-lb.me .r{color:var(--red,#ff1238);font-weight:700}
+  .nvw-lb.me .nm,.nvw-lb.me .r{color:var(--red,#ff1238);font-weight:700}
+  .nvw-tbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;border:1px solid #141417;background:#09090b}
+  .nvw-tbar button{flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid #2a2c33;background:transparent;color:inherit;font:600 12.5px Inter,sans-serif;cursor:pointer}
+  html[data-theme=light] .nvw-tbar{background:#fff;border-color:#e4e5ea}
+  html[data-theme=light] .nvw-tbar button{border-color:#d6d7dd}
+  .nvw-hero .ring{box-shadow:0 0 20px rgba(255,18,56,.18);animation:nvw-ringglow 3s ease-in-out infinite}
+  @keyframes nvw-ringglow{50%{box-shadow:0 0 28px rgba(255,18,56,.34)}}
+  @media (prefers-reduced-motion:reduce){.nvw-hero .ring{animation:none}}
   .nvw-pro{flex:none;margin-left:6px;padding:2px 6px;border-radius:6px;background:rgba(255,18,56,.14);color:var(--red,#ff1238);font-size:10px;font-weight:700;vertical-align:1px}
   .nvw-ck{padding:16px 18px 20px}
   .nvw-ck h3{margin:0;font:700 18px/1.3 var(--mono,"Roboto Mono",monospace);overflow-wrap:anywhere}
@@ -358,6 +369,7 @@
     L.body.innerHTML = `<div class="nvw-hero"><div class="ring"><b>${num(p.balance)}</b><span>XP</span></div><div>
         <div class="nb">${nb.next ? `Next badge: <b>${esc(nb.next.title)}</b>` : 'All badges earned'}</div><div class="bar"><i style="width:${nb.pct}%"></i></div><span class="faint">${esc(nb.text)}</span></div></div>
       <div class="nvw-stats"><div><b>${num(p.lifetime_earned)}</b><span>XP earned in all</span></div><div><b>${num(p.places_explored)}</b><span>Places explored</span></div><div><b>${me ? '#' + num(me.rank) : '-'}</b><span>${esc(cityName(m))} this month</span></div></div>
+      ${window.NAVI_TITLES ? `<div class="nvw-tbar"><div><span style="display:block;font-size:11px;color:var(--muted,#9b9ba1);margin-bottom:4px">YOUR LIFESTYLE TITLE</span>${NAVI_TITLES.badge({ is_me: true, name: 'you', rank: me ? me.rank : 1, places_explored: p.places_explored })}</div><button type="button" data-picktitle>Choose (100)</button></div>` : ''}
       <h3 class="pfsec">Badges</h3><div class="nvw-badges">${(p.badges || []).map(b => `<div class="nvw-badge${b.earned ? ' on' : ''}"><i>${b.earned ? TICK : esc(b.places_required)}</i><b>${esc(b.title)}</b><small>${b.earned ? 'Earned' : `${num(b.places_required)} ${b.places_required === 1 ? 'place' : 'places'}`}</small></div>`).join('')}</div>
       <h3 class="pfsec">Recent</h3>
       ${(p.recent || []).length ? `<div class="pfblock">${p.recent.map(e => `<div class="pfrow"><span>${esc(REASON[e.reason] || 'XP')}<small>${esc([e.place_name, day(e.created_at)].filter(Boolean).join(' · '))}</small></span><span class="v${e.delta < 0 ? ' dim' : ''}">${e.delta > 0 ? '+' : ''}${num(e.delta)}</span></div>`).join('')}</div>`
@@ -365,13 +377,16 @@
       <div class="pfblock rows" style="margin-top:16px"><button type="button" class="pfgo" data-o="board"><span>City leaderboard</span></button><button type="button" class="pfgo" data-o="quests"><span>Quests</span></button>${REWARDS_ON ? '<button type="button" class="pfgo" data-o="rewards"><span>Spend XP on rewards</span></button>' : ''}</div>
       <p class="pfnote">${REWARDS_ON ? 'XP comes from checking in at places and finishing quests. Your rank counts new places you explore, so spending XP never costs you rank.'
         : 'XP is your explorer score, like points in a game. It comes from checking in at places and finishing quests. The city leaderboard ranks the new places you explore.'}</p>`;
+    const ptBtn = L.body.querySelector('[data-picktitle]');
+    if (ptBtn && window.NAVI_TITLES) ptBtn.addEventListener('click', () => NAVI_TITLES.openPicker(() => openXP()));
     L.body.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => ({ board: openBoard, quests: openQuests, rewards: openRewards })[b.dataset.o]()));
   }
 
   /* ================= Leaderboard ================= */
   let season = 'current';
   const places = n => `${num(n)} ${+n === 1 ? 'place' : 'places'}`;
-  const boardRows = (j, max) => ((j && j.entries) || []).slice(0, max).map(x => `<div class="nvw-lb${x.is_me ? ' me' : ''}"><span class="r">#${num(x.rank)}</span><span class="n">${esc(x.is_me ? `${x.name} (you)` : x.name)}${x.premium ? '<span class="nvw-pro">PRO</span>' : ''}</span><span class="c">${places(x.places_explored)}</span></div>`).join('');
+  const titleTag = x => window.NAVI_TITLES ? NAVI_TITLES.badge(x) : '';
+  const boardRows = (j, max) => ((j && j.entries) || []).slice(0, max).map(x => `<div class="nvw-lb${x.is_me ? ' me' : ''}${x.rank <= 3 ? ' top' + x.rank : ''}"><span class="r">#${num(x.rank)}</span><span class="n"><span class="nm">${esc(x.is_me ? `${x.name} (you)` : x.name)}</span>${x.premium ? '<span class="nvw-pro">PRO</span>' : ''}${titleTag(x)}</span><span class="c">${places(x.places_explored)}</span></div>`).join('');
   async function openBoard() {
     const L = layer('City leaderboard'), m = market();
     const draw = async () => {
@@ -383,12 +398,15 @@
       const myXp = pt && okS(pt.status) && pt.j ? num(pt.j.balance) : '-';
       L.body.innerHTML = `<div class="plseg" role="group" aria-label="Season"><button type="button" data-s="current" aria-pressed="${season === 'current'}">This month</button><button type="button" data-s="all-time" aria-pressed="${season === 'all-time'}">All time</button></div>
         <div class="nvw-stats"><div><b>${me ? '#' + num(me.rank) : '-'}</b><span>Your rank${season === 'current' ? ' this month' : ''}</span></div><div><b>${me ? num(me.places_explored) : '0'}</b><span>New places you explored</span></div><div><b data-lbxp>${myXp}</b><span>Your XP score</span></div></div>
+        ${signedIn() && window.NAVI_TITLES ? `<div class="nvw-tbar"><div><span style="display:block;font-size:11px;color:var(--muted,#9b9ba1);margin-bottom:4px">YOUR TITLE ON THE BOARD</span>${NAVI_TITLES.badge({ is_me: true, name: 'you', rank: me ? me.rank : 1, places_explored: me ? me.places_explored : 0 })}</div><button type="button" data-picktitle>Titles (100)</button></div>` : ''}
         ${hid ? '<p class="pfnote">You are hidden from the leaderboard. Others do not see you; only you see your rank. Change it in Profile, Settings, Leaderboard.</p>' : ''}
         <h3 class="pfsec">Top explorers in ${esc(cityName(m))}</h3>
         ${(j.entries || []).length ? `<div class="pfblock">${boardRows(j, 100)}</div>${me && !inTop && !hid ? `<p class="pfnote">You are #${num(me.rank)}, outside the top ${num(j.entries.length)}.</p>` : ''}`
           : `<div class="nvs-empty"><b>No one yet</b>${season === 'current' ? 'No one has explored a new place here this month. Check in somewhere new to be first.' : 'Check in at a place to be first on the board.'}</div>`}
         ${!signedIn() ? '<p class="pfnote">Sign in to see your own rank.</p>' : ''}
         <p class="pfnote">Ranked by new places explored${j.season && season === 'current' ? `, ${esc(utcDay(j.season.starts_at))} to ${esc(utcDay(new Date(new Date(j.season.ends_at).getTime() - 1)))}` : ''}. Names are handles, never account names.</p>`;
+      const ptBtn = L.body.querySelector('[data-picktitle]');
+      if (ptBtn && window.NAVI_TITLES) ptBtn.addEventListener('click', () => NAVI_TITLES.openPicker(draw));
       L.body.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { if (season === b.dataset.s) return; season = b.dataset.s; draw(); }));
     };
     draw();
@@ -607,7 +625,7 @@
       Q.querySelectorAll('[data-ch]').forEach(b => b.addEventListener('click', openQuests)); }
     // Leaderboard: the top five and where you stand
     if (B && lb && okS(lb.status) && lb.j) { const s = slot(B), e = lb.j.entries || [], me = lb.j.me, hid = ls && okS(ls.status) && ls.j && ls.j.hidden;
-      s.innerHTML = (e.length ? e.slice(0, 5).map(x => `<button type="button" class="wlrow${x.is_me ? ' me' : ''}" data-b><span>#${num(x.rank)} ${esc(x.is_me ? `${x.name} (you)` : x.name)}</span><span class="v dim">${places(x.places_explored)}</span></button>`).join('')
+      s.innerHTML = (e.length ? e.slice(0, 5).map(x => `<button type="button" class="wlrow${x.is_me ? ' me' : ''}" data-b><span>#${num(x.rank)} ${esc(x.is_me ? `${x.name} (you)` : x.name)} ${titleTag(x)}</span><span class="v dim">${places(x.places_explored)}</span></button>`).join('')
         : `<span class="faint">No one has explored a new place in ${esc(cityName(m))} this month yet. Check in somewhere new to be first.</span>`)
         + (me && !e.slice(0, 5).some(x => x.is_me) ? `<button type="button" class="wlrow me" data-b><span>#${num(me.rank)} You</span><span class="v dim">${places(me.places_explored)}</span></button>` : '')
         + (hid ? '<span class="faint">You are hidden from the board. Only you see your rank.</span>' : '')
