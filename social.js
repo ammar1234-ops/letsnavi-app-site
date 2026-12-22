@@ -224,8 +224,9 @@
   /* ---- the feed */
   function card(m) {
     const a = m.author || {}, liked = !!m.liked_by_me;
+    const locLabel = (m.place && m.place.name) || (m.location && m.location.text) || '';
     return `<article class="nvs-post" data-id="${esc(m.id)}">
-      <div class="nvs-ph">${avatar(a)}<div><b>${esc(a.username || '')}</b>${m.place && m.place.name ? `<small>${esc(m.place.name)}</small>` : ''}</div><button type="button" class="nvs-dots" data-menu aria-label="More options for this moment">${I.dots}</button></div>
+      <div class="nvs-ph">${avatar(a)}<div><b>${esc(a.username || '')}</b>${locLabel ? `<small>${esc(locLabel)}</small>` : ''}</div><button type="button" class="nvs-dots" data-menu aria-label="More options for this moment">${I.dots}</button></div>
       <img class="nvs-img" src="${esc(m.photo_url)}" alt="${esc(m.caption || 'Moment')}" loading="lazy" decoding="async">
       <div class="nvs-acts"><button type="button" data-like class="${liked ? 'on' : ''}" aria-label="${liked ? 'Unlike' : 'Like'}" aria-pressed="${liked}">${I.heart}</button>
         <button type="button" data-com aria-label="Comments">${I.comment}</button><button type="button" data-share aria-label="Share">${I.share}</button></div>
@@ -249,10 +250,30 @@
       const post = e.target.closest('.nvs-post'); if (!post) return; const m = byId(post.dataset.id); if (!m) return;
       if (e.target.closest('[data-menu]')) {
         const url = `https://app.letsnavi.com/?moment=${encodeURIComponent(m.id)}`;
+        const isMine = !!((await myId()) && m.author && String(m.author.id) === meId && window.NAVI_SHARE);
+        const authorActs = isMine ? [
+          { label: 'Edit caption', run: () => NAVI_SHARE.editCaption && NAVI_SHARE.editCaption(m, nm => {
+            m.caption = nm.caption != null ? nm.caption : m.caption;
+            let capEl = post.querySelector('.nvs-cap');
+            if (m.caption) {
+              if (!capEl) { capEl = document.createElement('div'); capEl.className = 'nvs-cap'; post.querySelector('.nvs-likes').insertAdjacentElement('afterend', capEl); }
+              capEl.innerHTML = `<b>${esc((m.author && m.author.username) || '')}</b>${linkMentions(m.caption)}`;
+            } else if (capEl) capEl.remove();
+          }) },
+          { label: (m.place && m.place.name) || (m.location && m.location.text) ? 'Edit location' : 'Add location', run: () => NAVI_SHARE.editPlace(m, nm => {
+            m.place = nm.place || null; m.location = nm.location || null;
+            const loc = (m.place && m.place.name) || (m.location && m.location.text) || '';
+            const sm = post.querySelector('.nvs-ph div');
+            if (sm) {
+              let el = sm.querySelector('small');
+              if (loc) { if (!el) { el = document.createElement('small'); sm.appendChild(el); } el.textContent = loc; }
+              else if (el) el.remove();
+            }
+          }) },
+        ] : [];
         othersMenu('Moment', m.author, `/api/moments/${encodeURIComponent(m.id)}/reports`, 'this moment',
           () => { const who = m.author && String(m.author.id); box.querySelectorAll('.nvs-post').forEach(x => { const o = byId(x.dataset.id); if (o && o.author && String(o.author.id) === who) x.remove(); }); },
-          [{ label: 'Copy link', run: async () => { try { await navigator.clipboard.writeText(url); said('Link copied.'); } catch (err) { said(url); } } },
-           ...((await myId()) && m.author && String(m.author.id) === meId && window.NAVI_SHARE ? [{ label: m.place && m.place.name ? 'Change the place' : 'Add a place', run: () => NAVI_SHARE.editPlace(m, nm => { m.place = nm.place || m.place; const sm = post.querySelector('.nvs-ph div'); if (sm && m.place) { let el = sm.querySelector('small'); if (!el) { el = document.createElement('small'); sm.appendChild(el); } el.textContent = m.place.name; } }) }] : [])]);
+          [{ label: 'Copy link', run: async () => { try { await navigator.clipboard.writeText(url); said('Link copied.'); } catch (err) { said(url); } } }, ...authorActs]);
         return;
       }
       if (e.target.closest('[data-like]')) {

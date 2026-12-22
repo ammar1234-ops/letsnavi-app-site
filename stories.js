@@ -107,7 +107,16 @@
   .ig-opt-row small{color:var(--muted,#9b9ba1);font-weight:500;font-size:13px}
   .ig-share-foot{padding:12px 16px}
   .ig-share-btn{width:100%;height:48px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 15px var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
-  .ig-share-btn:disabled{opacity:.45;cursor:default}`;
+  .ig-share-btn:disabled{opacity:.45;cursor:default}
+  .ig-pin-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;margin-top:8px;border-radius:12px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+  .ig-pin-wrap{position:fixed;inset:0;z-index:84;background:var(--ink,#050506);color:#fff;display:flex;flex-direction:column;padding-top:var(--ln-top,env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+  html[data-theme=light] .ig-pin-wrap{background:#f6f6f8;color:#111216}
+  .ig-pin-map{flex:1;position:relative;min-height:0}
+  .ig-pin-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);pointer-events:none;z-index:2;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+  .ig-pin-foot{padding:12px 16px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line-2,#2a2c33);background:var(--ink,#050506)}
+  html[data-theme=light] .ig-pin-foot{background:#fff;border-top-color:#e4e5ea}
+  .ig-pin-foot input{width:100%;box-sizing:border-box;height:44px;border-radius:12px;border:1px solid var(--line-2,#2a2c33);background:var(--fill-2,#15161b);color:var(--text,#fff);padding:0 14px;font:15px Inter,system-ui,sans-serif;outline:none}
+  html[data-theme=light] .ig-pin-foot input{background:#f4f4f7;color:#111216;border-color:#d6d7dd}`;
   document.head.appendChild(css);
   const PLUS = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
   const CAM = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -199,12 +208,52 @@
     return 'houston-tx';
   }
   const placeLine = x => esc([x.primary_navi_category, x.neighborhood || x.address].filter(Boolean).join(' · '));
-  /* A sheet to find a place by name; onPick gets the chosen place (id, name, ...). */
-  function pickPlace(onPick) {
+  function pickMapPin(onPick) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ig-pin-wrap';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-label', 'Pin a location');
+    wrap.innerHTML = `<div class="ig-top"><button type="button" class="ig-top-btn" data-close aria-label="Close">${X}</button><span class="ig-top-title">Drop a pin</span><span style="width:40px"></span></div>
+      <div class="ig-pin-map"><div data-map style="position:absolute;inset:0"></div>
+        <div class="ig-pin-center"><svg viewBox="0 0 24 32" width="32" height="42"><path d="M12 0C5.4 0 0 5.4 0 12c0 8.5 12 20 12 20s12-11.5 12-20C24 5.4 18.6 0 12 0z" fill="#ff1238"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg></div>
+      </div>
+      <div class="ig-pin-foot"><input type="text" maxlength="120" placeholder="Name this spot (optional)" aria-label="Location name">
+        <button type="button" class="ig-share-btn" data-use>Use this pin location</button></div>`;
+    document.body.appendChild(wrap);
+    const c = window.map && typeof map.getCenter === 'function' ? map.getCenter() : { lng: -95.3698, lat: 29.7604 };
+    const z = window.map && typeof map.getZoom === 'function' ? Math.max(12, Math.min(16, map.getZoom())) : 13;
+    let pinMap = null;
+    try {
+      if (window.maplibregl) {
+        pinMap = new maplibregl.Map({
+          container: wrap.querySelector('[data-map]'),
+          style: 'https://tiles.openfreemap.org/styles/' + (document.documentElement.dataset.theme === 'light' ? 'positron' : 'dark'),
+          center: [c.lng, c.lat], zoom: z, attributionControl: false
+        });
+      }
+    } catch (e) {}
+    const close = () => { try { pinMap && pinMap.remove(); } catch (e) {} wrap.remove(); };
+    wrap.querySelector('[data-close]').addEventListener('click', close);
+    wrap.querySelector('[data-use]').addEventListener('click', () => {
+      const pos = pinMap ? pinMap.getCenter() : c;
+      const typed = wrap.querySelector('input').value.trim();
+      const label = typed || `Pinned (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`;
+      close();
+      onPick({ customText: label, name: label, lat: pos.lat, lng: pos.lng });
+    });
+  }
+  /* A sheet to find a place by name, enter a custom location, or drop a pin on the map. */
+  function pickPlace(onPick, opts) {
     const sh = S().sheet('Tag a place');
-    sh.el.insertAdjacentHTML('beforeend', `<div class="nvs-list" style="padding:14px"><div class="nst-place"><input type="search" placeholder="Type a business name" autocomplete="off" aria-label="Place name"></div>
-      <div class="nst-hits" role="listbox" aria-label="Places"><p class="nst-none">Type at least two letters.</p></div></div>`);
+    sh.el.insertAdjacentHTML('beforeend', `<div class="nvs-list" style="padding:14px">
+      <div class="nst-place"><input type="search" placeholder="Search or enter any location" autocomplete="off" aria-label="Place name"></div>
+      <button type="button" class="ig-pin-btn" data-pin>Drop a pin on map</button>
+      ${opts && opts.allowRemove ? '<button type="button" class="ig-pin-btn" data-rem style="color:var(--red,#ff1238)">Remove location</button>' : ''}
+      <div class="nst-hits" role="listbox" aria-label="Places"><p class="nst-none">Type a place name, enter a custom spot, or drop a pin.</p></div></div>`);
     const q = sh.el.querySelector('input'), hits = sh.el.querySelector('.nst-hits');
+    sh.el.querySelector('[data-pin]').addEventListener('click', () => { sh.close(); pickMapPin(onPick); });
+    const rem = sh.el.querySelector('[data-rem]');
+    if (rem) rem.addEventListener('click', () => { sh.close(); onPick(null); });
     let timer = 0, ask = 0;
     q.addEventListener('input', () => {
       clearTimeout(timer); const text = q.value.trim();
@@ -221,12 +270,17 @@
         if (n !== ask) return;
         items = (items || []).filter(x => x && x.id && x.name);
         hits._items = items;
-        hits.innerHTML = items.length
+        const customRow = `<button type="button" role="option" data-custom><span><b>Use “${esc(text)}”</b><small>Custom location (not in database)</small></span></button>`;
+        hits.innerHTML = (items.length
           ? items.map((x, i) => `<button type="button" role="option" data-i="${i}">${x.image_url ? `<img src="${esc(x.image_url)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span><b>${esc(x.name)}</b><small>${placeLine(x)}</small></span></button>`).join('')
-          : '<p class="nst-none">No place by that name here yet.</p>';
+          : '') + customRow;
       }, 250);
     });
-    hits.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const p = hits._items[+b.dataset.i]; sh.close(); onPick(p); });
+    hits.addEventListener('click', e => {
+      if (e.target.closest('[data-custom]')) { const text = q.value.trim(); if (!text) return; sh.close(); onPick({ customText: text, name: text }); return; }
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      const p = hits._items[+b.dataset.i]; sh.close(); onPick(p);
+    });
     setTimeout(() => q.focus(), 50);
   }
   function share(kind, initialFile) {
@@ -319,8 +373,9 @@
       if (story) nextBtn.textContent = 'Sharing…'; else shareBtn.textContent = 'Sharing…';
       note1.hidden = true; note2.hidden = true;
       const fd = new FormData(); fd.append('photo', file, story ? 'story.jpg' : 'moment.jpg');
-      if (place) fd.append('place_id', place.id);
-      if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', 'public'); fd.append('experience', 'true'); fd.append('on_profile', 'true'); if (taggedIds.size) fd.append('tagged', Array.from(taggedIds).join(',')); }
+      if (place && place.id) fd.append('place_id', place.id);
+      else if (place && place.customText) fd.append('location_text', place.customText.slice(0, 400));
+      if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', 'public'); fd.append('experience', place && place.id ? 'true' : 'false'); fd.append('on_profile', 'true'); if (taggedIds.size) fd.append('tagged', Array.from(taggedIds).join(',')); }
       const r = await req(story ? '/api/stories' : '/api/moments', { method: 'POST', body: fd });
       if (r.status === 201) {
         cleanup(); said(story ? 'Your story is up for 24 hours.' : place ? `Your post at ${place.name} is up.` : 'Your post is up.');
@@ -351,15 +406,43 @@
     });
     shareBtn.addEventListener('click', submit);
   }
-  /* An experience's place, added or changed after posting. onDone gets the updated moment. */
+  /* A post's location (place or custom text) or caption, edited after posting. */
   function editPlace(m, onDone) {
+    const hasLoc = !!(m.place || (m.location && m.location.text));
     pickPlace(async p => {
-      const r = await req(`/api/moments/${encodeURIComponent(m.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ place_id: p.id }) });
-      if (r.status === 200) { said(`Tagged at ${p.name}.`); if (onDone) onDone(r.j || { ...m, place: { id: p.id, name: p.name } }); }
-      else said(r.status === 422 ? 'That place is not on LETSNAVI.' : r.status === 404 ? 'You can only change your own posts.' : 'The place was not saved. Try again.');
-    });
+      const body = !p ? { place_id: null, location_text: null }
+        : p.id ? { place_id: p.id, location_text: null }
+        : { place_id: null, location_text: (p.customText || p.name || '').slice(0, 400) };
+      const r = await req(`/api/moments/${encodeURIComponent(m.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.status === 200) {
+        said(!p ? 'Location removed.' : `Tagged at ${p.name}.`);
+        if (onDone) onDone(r.j || { ...m, place: p && p.id ? { id: p.id, name: p.name } : null, location: p && !p.id ? { text: p.customText || p.name } : null });
+      } else said(r.status === 422 ? ((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'That location could not be saved.') : r.status === 404 ? 'You can only change your own posts.' : 'The location was not saved. Try again.');
+    }, { allowRemove: hasLoc });
   }
-  window.NAVI_SHARE = { menu: shareMenu, share, pickPlace, editPlace };
+  function editCaption(m, onDone) {
+    const sh = S().sheet('Edit caption');
+    sh.el.insertAdjacentHTML('beforeend', `<form class="stf" style="padding:16px">
+      <textarea maxlength="280" rows="4" placeholder="Write a caption…" aria-label="Caption">${esc(m.caption || '')}</textarea>
+      <div class="err" role="alert"></div>
+      <button type="submit" class="ig-share-btn">Save caption</button></form>`);
+    const form = sh.el.querySelector('form'), ta = form.querySelector('textarea'), err = form.querySelector('.err'), btn = form.querySelector('button');
+    if (window.NAVI_PEOPLE && NAVI_PEOPLE.attachMentions) NAVI_PEOPLE.attachMentions(ta, { above: false });
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Saving…';
+      const caption = ta.value.trim();
+      const r = await req(`/api/moments/${encodeURIComponent(m.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ caption }) });
+      if (r.status === 200) {
+        sh.close(); said('Caption updated.');
+        if (onDone) onDone(r.j || { ...m, caption });
+      } else {
+        btn.disabled = false; btn.textContent = 'Save caption';
+        err.textContent = r.status === 404 ? 'You can only edit your own posts.' : ((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'Could not save caption.');
+      }
+    });
+    setTimeout(() => { ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }, 50);
+  }
+  window.NAVI_SHARE = { menu: shareMenu, share, pickPlace, editPlace, editCaption };
 
   const ago = t => { const m = Math.max(1, Math.round((Date.now() - new Date(t)) / 60000)); return m < 60 ? m + 'm' : Math.round(m / 60) + 'h'; };
 
