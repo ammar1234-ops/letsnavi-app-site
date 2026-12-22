@@ -451,7 +451,7 @@
       const m = (stops[0] && nearestMarket(+stops[0].latitude, +stops[0].longitude)) || 'houston-tx';
       const payload = { v: 1, k: 'navi', m, t: p.title || 'A plan on LETSNAVI', s: stops.slice(0, 12).map(s => ({ n: String(s.title || '').slice(0, 120), c: '', tm: clock(s.start_local), x: isFinite(+s.longitude) ? Math.round(+s.longitude * 1e5) / 1e5 : null, y: isFinite(+s.latitude) ? Math.round(+s.latitude * 1e5) / 1e5 : null, k: s.kind === 'event' ? 'event' : 'place', i: null, u: s.place_id && UUID.test(s.place_id) ? s.place_id : null })) };
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      return `${location.origin}${location.pathname}#plan=${b64}`;
+      return `${location.origin}/plan.html#plan=${b64}`;
     };
     const makeIcs = () => {
       const fmt = d => { const p2 = n => String(n).padStart(2, '0'); return `${d.getUTCFullYear()}${p2(d.getUTCMonth()+1)}${p2(d.getUTCDate())}T${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}00Z`; };

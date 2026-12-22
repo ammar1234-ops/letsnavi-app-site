@@ -393,7 +393,7 @@
   const clk = min => { try { return clock(((min % 1440) + 1440) % 1440); } catch (e) { const h = Math.floor(min / 60) % 24, m = min % 60; return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; } };
   const dayLabel = date => { const d = new Date(date + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
   async function shareLink(payload, what) {
-    const url = `${SITE}#plan=${b64(JSON.stringify(payload))}`;
+    const url = `${SITE.replace(/\/$/, '')}/plan.html#plan=${b64(JSON.stringify(payload))}`;
     try { if (navigator.share) { await navigator.share({ url, title: what }); said('Share sheet opened.'); return url; } } catch (e) { if (e && e.name === 'AbortError') return url; }
     try { await navigator.clipboard.writeText(url); said('Link copied.'); } catch (e) { try { window.prompt('Copy your read-only plan link:', url); } catch (er) {} said('Link ready to copy.'); }
     return url;
