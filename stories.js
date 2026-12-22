@@ -114,7 +114,8 @@
     S().menu('Share', [{ label: 'Share a story', run: () => share('story') }, { label: 'Share an experience', run: () => share('experience') }, ...extra]);
   }
   function cityNow() {
-    try { if (typeof current !== 'undefined' && current) return current; } catch (e) {}
+    try { if (typeof current !== 'undefined' && current && (typeof mode === 'undefined' || mode === 'city')) return current; } catch (e) {}
+    try { const h = localStorage.getItem('atlas.home'); if (h) return h; } catch (e) {}
     try { const c = window.map && map.getCenter(), M = typeof MARKETS !== 'undefined' ? MARKETS : null;
       if (c && M) return M.slice().sort((a, b) => Math.hypot(a[2] - c.lat, a[3] - c.lng) - Math.hypot(b[2] - c.lat, b[3] - c.lng))[0][0]; } catch (e) {}
     return 'houston-tx';
@@ -131,9 +132,16 @@
       clearTimeout(timer); const text = q.value.trim();
       if (text.length < 2) { hits.innerHTML = '<p class="nst-none">Type at least two letters.</p>'; return; }
       timer = setTimeout(async () => {
-        const n = ++ask, r = await req(`/api/places/search?market_slug=${encodeURIComponent(cityNow())}&query=${encodeURIComponent(text.slice(0, 100))}&limit=8`);
+        const n = ++ask;
+        let items = [];
+        if (typeof window.NAVI_PLACE_SEARCH === 'function') {
+          try { items = await window.NAVI_PLACE_SEARCH(text.slice(0, 100)); } catch (e) { items = []; }
+        } else {
+          const r = await req(`/api/places/search?market_slug=${encodeURIComponent(cityNow())}&query=${encodeURIComponent(text.slice(0, 100))}&limit=12`);
+          items = r.status === 200 && r.j && Array.isArray(r.j.items) ? r.j.items : [];
+        }
         if (n !== ask) return;
-        const items = r.status === 200 && r.j && Array.isArray(r.j.items) ? r.j.items.filter(x => x && x.id && x.name) : [];
+        items = (items || []).filter(x => x && x.id && x.name);
         hits._items = items;
         hits.innerHTML = items.length
           ? items.map((x, i) => `<button type="button" role="option" data-i="${i}">${x.image_url ? `<img src="${esc(x.image_url)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span><b>${esc(x.name)}</b><small>${placeLine(x)}</small></span></button>`).join('')
@@ -184,7 +192,7 @@
       if (r.status === 409) { sh.close(); said('Choose a username first.'); window.NAVI_SETTINGS && NAVI_SETTINGS.username(); return; }
       go.textContent = label; go.disabled = false; note.hidden = false;
       note.textContent = r.status === 413 ? 'That photo is too big.' : r.status === 415 ? 'Choose a JPEG, PNG, WebP or HEIC photo.' : r.status === 429 ? 'You have shared a lot today. Try again later.'
-        : r.status === 422 ? 'That place is not on LETSNAVI.' : r.status === 403 ? 'Sharing photos is for accounts 18 and over.' : r.status === 401 ? 'Sign in to share.' : 'It did not go up. Try again.';
+        : r.status === 422 ? ((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'That place is not on LETSNAVI.') : r.status === 403 ? 'Sharing photos is for accounts 18 and over.' : r.status === 401 ? 'Sign in to share.' : 'It did not go up. Try again.';
     });
   }
   /* An experience's place, added or changed after posting. onDone gets the updated moment. */

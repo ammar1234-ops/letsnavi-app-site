@@ -2693,6 +2693,12 @@ async function remoteSearch(m,Q,signal){
   }
   SEARCHED.set(key,out);return out;
 }
+window.NAVI_PLACE_SEARCH=async function(raw,signal){
+  const Q=queryOf(raw);if(!Q.q)return [];
+  const m=(mode==='city'&&current)?current:(localStorage.getItem(HOME_KEY)||'houston-tx');
+  const rows=await remoteSearch(m,Q,signal);
+  return rows.map(o=>o.x).filter(x=>x&&x.id&&x.name);
+};
 /* Item search (Ammar, 24 Nov: "You need to be able to just search pistachio or frappacino or coffee or boba or places with boba or
    where can I get iced coffee"). item_words.js reads the item a query asks for (any spelling; the asking words around it are dropped).
    Its places were read once, offline, out of the stored reviews, menus and Google's recommended dishes into details/items/<city>.json
@@ -4578,7 +4584,7 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="camera.js?v=0a7a0853"></script>
 <script src="profile_social.js?v=0a7a0853"></script>
 <script src="settings.js?v=0a7a0853"></script>
-<script src="stories.js?v=0a7a0853-offers1"></script>
+<script src="stories.js?v=0a7a0853-offers2"></script>
 <script src="follows.js?v=0a7a0853"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
