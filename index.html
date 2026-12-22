@@ -568,13 +568,14 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
 
   /* Community, the live build's compact layout */
   .cmin{max-width:640px;margin:0 auto;padding:20px 20px 32px}
-  .cmbar{min-height:44px;display:flex;align-items:center;justify-content:space-between}
-  .cmeye{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:2.86px;color:#fff}
+  .cmbar{min-height:44px;display:flex;align-items:center;gap:10px}
+  .cmeye{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:2.86px;color:#fff;flex:none}
   .cmbtns{display:flex;gap:10px}
   .cmround{width:40px;height:40px;border-radius:50%;background:#0d0d10;border:1px solid #1a1a1e;color:#fff;display:grid;place-items:center;cursor:pointer}
   .cmround svg,.cmcity svg,.cmout svg,.badges svg,.person svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-  .cmcity{margin-top:12px;height:44px;padding:0 12px;border-radius:999px;background:#0d0d10;border:1px solid #1a1a1e;color:#fff;display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:14px;font-weight:600;cursor:pointer}
-  .cmcity svg{width:18px;height:18px} .cmcity .pin{color:var(--accent)}
+  .cmcity{margin-top:0;height:36px;padding:0 10px;border-radius:999px;background:#0d0d10;border:1px solid #1a1a1e;color:#fff;display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:13px;font-weight:600;cursor:pointer;min-width:0;max-width:44%}
+  .cmcity span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cmcity svg{width:16px;height:16px;flex:none} .cmcity .pin{color:var(--accent)}
   .cmxp{margin-top:12px;border-radius:22px;background:#0d0d10;border:1px solid #1a1a1e;padding:16px 16px 8px}
   .cmxp .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .cmxp .xp{font-family:var(--mono);font-size:26px;font-weight:700;letter-spacing:-.5px;color:#fff;display:flex;align-items:center;gap:8px}
@@ -1729,8 +1730,7 @@ html body #toast{z-index:95}
 
 <section class="page" id="pgCommunity" aria-label="Community" hidden>
   <div class="cmin" hidden inert>
-    <div class="cmbar"><span class="cmeye">COMMUNITY</span></div>
-    <button class="cmcity" id="cmCity"><svg class="pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span id="cmCityName">Houston</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="cmbar"><span class="cmeye">COMMUNITY</span><button class="cmcity" id="cmCity"><svg class="pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span id="cmCityName">Houston</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
     <div class="cmxp">
       <div class="row"><div><div class="xp"><span class="sp">✦</span><b>0</b> XP</div><div class="rk" id="cmRank">Not ranked this month yet</div></div>
         </div>
