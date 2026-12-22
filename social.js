@@ -522,7 +522,7 @@
      the same posts as a feed, with the same buttons. Returns how many it drew, so the page keeps its empty state when there are none. */
   async function feedInto(box, kind, market, center) {
     let r;
-    if (kind === 'friends') { if (!signedIn()) return 0; r = await api('/api/community/following?limit=20'); }
+    if (kind === 'following' || kind === 'friends') { if (!signedIn()) return 0; r = await api('/api/community/following?limit=20'); }
     else if (kind === 'nearby') { if (!center || !signedIn()) return 0; r = await api('/api/community/nearby', { method: 'POST', body: JSON.stringify({ longitude: center[0], latitude: center[1], limit: 20 }) }); }
     else r = await api(signedIn() ? `/api/community/for-you?limit=20&market_slug=${encodeURIComponent(market)}` : `/api/community/preview?market_slug=${encodeURIComponent(market)}`);
     const moments = r && r.status === 200 && r.j && Array.isArray(r.j.moments) ? r.j.moments.filter(m => m && m.photo_url) : [];

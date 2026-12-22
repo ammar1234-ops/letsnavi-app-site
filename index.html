@@ -592,8 +592,8 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .person .avc{width:48px;height:48px;border-radius:50%;background:#222;color:var(--accent);font-family:var(--mono);font-weight:800;font-size:19px;display:grid;place-items:center}
   .person .plus{position:absolute;right:0;top:36px;width:22px;height:22px;border-radius:50%;background:var(--accent);border:2px solid #050506;color:#fff;font-size:15px;line-height:17px;font-weight:700}
   .person .nm{width:62px;font-size:12px;font-weight:500;color:#ececee;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cmtabs{display:flex;gap:24px;margin-top:10px;border-bottom:1px solid #141417}
-  .cmtabs button{min-height:48px;min-width:48px;padding:0;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:#9b9ba1;font-family:var(--mono);font-size:14px;font-weight:600;cursor:pointer}
+  .cmtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:10px;border-bottom:1px solid #141417}
+  .cmtabs button{width:100%;min-height:48px;min-width:48px;padding:0;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:#9b9ba1;font-family:var(--mono);font-size:14px;font-weight:600;cursor:pointer;text-align:center}
   .cmtabs button[aria-selected=true]{color:var(--accent);font-weight:700;border-bottom-color:var(--accent)}
   .cmsec{margin:16px 0 12px} .cmsec .e{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:2.86px;color:#fff}
   .cmsec .c{margin-top:4px;font-size:12px;font-weight:500;color:#9b9ba1}
@@ -1737,7 +1737,7 @@ html body #toast{z-index:95}
       <div class="div"></div>
       <button class="badges" data-go="wallet"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 12v4M9 20h6M10 16h4v4h-4z"/></svg><span>Badges</span><svg class="ch" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
-    <div class="cmtabs" role="tablist"><button data-cm="trending" aria-selected="true">Trending</button><button data-cm="foryou" aria-selected="false">For you</button><button data-cm="nearby" aria-selected="false">Nearby</button></div>
+    <div class="cmtabs" role="tablist"><button data-cm="foryou" aria-selected="true">For you</button><button data-cm="nearby" aria-selected="false">Nearby</button><button data-cm="following" aria-selected="false">Following</button></div>
     <div id="cmBody"></div>
   </div>
 </section>
@@ -4504,17 +4504,17 @@ async function openSaved(x){
 
 /* ------------------------------------------------------------ Pages */
 const PAGES={};window.PAGES=PAGES;
-let cmTab='trending',cmCenter=null;
+let cmTab='foryou',cmCenter=null;
 document.querySelector('#pgCommunity .cmtabs').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b)return;cmTab=b.dataset.cm;
   document.querySelectorAll('#pgCommunity .cmtabs button').forEach(x=>x.setAttribute('aria-selected',x===b));PAGES.community();});
 $('cmCity').addEventListener('click',()=>{openTab('explore');setTimeout(()=>$('cityBtn').click(),0);}); // AT-16 (P55)
 const PEOPLE_ADD='<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.4"/><path d="M3.5 19c.7-3.2 3.3-5 6.5-5s5.8 1.8 6.5 5M18 8v6M15 11h6"/></svg>';
 PAGES.community=()=>{
   const m=cityOf(),C=esc(title(nice(m))),body=$('cmBody');$('cmCityName').textContent=title(nice(m));
-  if(cmTab==='trending'){body.innerHTML=`<div class="cmsec"><div class="e">JUST POSTED</div><div class="c">Public moments on LETSNAVI in ${C}.</div></div>
-    <div class="cmempty"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3 3-4.6 6-4.6s5.4 1.6 6 4.6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.4.2 4.3 1.6 5 4.4"/></svg></div><h4>No public posts yet</h4><p>Moments people share around ${C} will show up here.</p></div>`;cmFeed(body,'trending',m);return;}
-  if(cmTab==='foryou'){body.innerHTML=`<div class="cmsec"><div class="e">FRIENDS</div><div class="c">Moments from people you follow</div></div>
-    <div class="cmcard"><h4>No moments yet</h4><p>Moments from people you follow show up here.</p></div>`;cmFeed(body,'friends',m);return;}
+  if(cmTab==='foryou'){body.innerHTML=`<div class="cmsec"><div class="e">FOR YOU</div><div class="c">Public moments on LETSNAVI in ${C}.</div></div>
+    <div class="cmempty"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3 3-4.6 6-4.6s5.4 1.6 6 4.6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.4.2 4.3 1.6 5 4.4"/></svg></div><h4>No posts for you yet</h4><p>Moments people share around ${C} will show up here.</p></div>`;cmFeed(body,'foryou',m);return;}
+  if(cmTab==='following'){body.innerHTML=`<div class="cmsec"><div class="e">FOLLOWING</div><div class="c">Moments from people you follow</div></div>
+    <div class="cmcard"><h4>No moments yet</h4><p>Moments from people you follow show up here.</p></div>`;cmFeed(body,'following',m);return;}
   body.innerHTML=cmCenter?`<div class="cmempty" style="margin-top:16px"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></div><h4>Nothing nearby yet</h4><p>Public posts within five miles of your center will show up here.</p></div>`
     :`<div style="padding:24px 0"><h4 style="margin:0;font-family:var(--mono);font-size:17px;font-weight:600;color:#fff">Choose a center</h4><p style="margin:6px 0 14px;font-size:14px;color:#9b9ba1;line-height:1.45">Nearby is five miles from a point you pick. It is not the city centre unless you choose that.</p><button class="cmgo" id="cmUseMap">Use this map</button></div>`;
   if($('cmUseMap'))$('cmUseMap').onclick=()=>{const c=map.getCenter();cmCenter=[c.lng,c.lat];PAGES.community();toast('Center set to where the map is pointing.');};
@@ -4608,7 +4608,7 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="navi_brain.js?v=0a7a0853"></script>
 <script src="account_core.js?v=0a7a0853"></script>
 <script src="navi_api.js?v=0a7a0853"></script>
-<script src="social.js?v=0a7a0853-soc4"></script>
+<script src="social.js?v=0a7a0853-soc5"></script>
 <script src="camera.js?v=0a7a0853"></script>
 <script src="profile_social.js?v=0a7a0853-av2"></script>
 <script src="settings.js?v=0a7a0853-set1"></script>
