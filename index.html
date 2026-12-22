@@ -3032,7 +3032,9 @@ function askFromPanel(q,opts={}){
   askHist=[q,...askHist.filter(x=>x!==q)].slice(0,12);try{if(localStorage.getItem('atlas.keephist')!=='0')localStorage.setItem('atlas.asks',JSON.stringify(askHist))}catch(e){}
   $('apHello').hidden=true;$('apCards').hidden=true;$('apHist').hidden=true;
   $('apLog').insertAdjacentHTML('beforeend',`<div class="me">${esc(q)}</div><div class="navi thinking"><div class="who"><i class="spk">✦</i> NAVI<span class="meta">${esc(current?title(nice(current)).toUpperCase():'')}</span></div><div class="think"><i></i><span>Thinking</span></div><div class="txt"></div><ol></ol><div class="acts"><button data-act="up" aria-label="Helpful" title="Helpful"><svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 3 2l-1 4h5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg></button><button data-act="down" aria-label="Not helpful" title="Not helpful"><svg viewBox="0 0 24 24"><path d="M17 13V4h3v9zM17 13l-4 7a2 2 0 0 1-3-2l1-4H6a2 2 0 0 1-2-2.3l1.2-6A2 2 0 0 1 7.2 4H17"/></svg></button><button data-act="share" aria-label="Share" title="Share" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg></button><button data-act="map" aria-label="Show on the map" title="Show on the map"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg></button><button data-act="plus" aria-label="Add to a plan" title="Add to a plan" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div><div class="fine">NAVI can make mistakes, so double-check responses.</div></div>`);
-  const box=$('apLog').lastElementChild;q=withPlace(q);box.dataset.q=q;$('apBody').scrollTop=$('apBody').scrollHeight;
+  const box=$('apLog').lastElementChild;q=withPlace(q);
+  if(window._naviChipStore){try{window._naviChipStore.applyMessage(q);q=window._naviChipStore.formatQueryPrefix(q);}catch(e){}}
+  box.dataset.q=q;$('apBody').scrollTop=$('apBody').scrollHeight;
   $('apInput').value='';$('apForm').classList.remove('ready');
   if(window.NAVI_API){NAVI_API.ask(q,box,opts);return;}
   askLocal(q,box);
@@ -4689,6 +4691,8 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="concierge.js?v=0a7a0853"></script>
 <script src="concierge_controls_core.js?v=0a7a0853"></script>
 <script src="concierge_controls.js?v=0a7a0853"></script>
+<script src="constraint_chips.js?v=0a7a0853-ln2"></script>
+<script>try{if(window.NAVI_CHIPS)window._naviChipStore=window.NAVI_CHIPS.mountUI(document.getElementById('apForm'));}catch(e){}</script>
 <script src="bookings_ui.js?v=0a7a0853"></script>
 <script>new ResizeObserver(()=>document.documentElement.style.setProperty('--wxw',document.getElementById('wxChip').offsetWidth+'px')).observe(document.getElementById('wxChip'));
 new ResizeObserver(()=>document.documentElement.style.setProperty('--fbw',document.getElementById('filterBtn').offsetWidth+'px')).observe(document.getElementById('filterBtn'));</script>
