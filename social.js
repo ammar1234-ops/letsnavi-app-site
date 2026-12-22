@@ -62,6 +62,7 @@
   .nvs-att-prev[hidden]{display:none}.nvs-att-prev img{width:100%;height:100%;object-fit:cover;display:block}
   .nvs-att-prev button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}.nvs-att-prev svg{width:14px;height:14px}
   .nvs-write{flex:none;display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line-2,#2a2c33)}
+  .nvs-write [hidden]{display:none!important}
   .nvs-write input{flex:1;min-width:0;height:44px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;padding:0 16px;font:15px Inter,system-ui,sans-serif;outline:none}
   .nvs-write input:focus{border-color:var(--red,#ff1238)}
   .nvs-write button{flex:none;height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 14px Inter,sans-serif;cursor:pointer}
@@ -347,12 +348,12 @@
     L.el.querySelector('.nvs-scroll').remove();
     L.el.insertAdjacentHTML('beforeend', `<div class="nvs-msgs"><div class="nvs-empty">Loading…</div></div><div class="nvs-note" hidden></div>
       <div class="nvs-att-prev" hidden><img alt="Photo to send"><button type="button" aria-label="Remove the photo">${I.close}</button></div>
-      <form class="nvs-write" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo">${I.camera}</button><button type="button" class="nvs-mic" aria-label="Record voice note"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message"><button type="submit" disabled>Send</button></form>`);
-    const box = L.el.querySelector('.nvs-msgs'), form = L.el.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('[type=submit]'), note = L.el.querySelector('.nvs-note');
+      <form class="nvs-write" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo">${I.camera}</button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message"><button type="button" class="nvs-mic" aria-label="Record voice note"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><button type="submit" hidden>Send</button></form>`);
+    const box = L.el.querySelector('.nvs-msgs'), form = L.el.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('[type=submit]'), micBtn = form.querySelector('.nvs-mic'), note = L.el.querySelector('.nvs-note');
     /* a photo in the conversation (Ammar, 29 Nov 2026: "You're not able to send photos in conversations. Enable this"): taken with
        LETSNAVI's own camera or picked from the library, shown above the box, sent with any words (POST .../photos) */
     const prev = L.el.querySelector('.nvs-att-prev'); let photo = null;
-    const ready = () => { btn.disabled = !photo && !input.value.trim(); };
+    const ready = () => { const has = !!(photo || input.value.trim()); btn.disabled = !has; btn.hidden = !has; micBtn.hidden = has; };
     const setPhoto = b => { if (prev.querySelector('img').src) URL.revokeObjectURL(prev.querySelector('img').src); photo = b;
       prev.hidden = !b; if (b) prev.querySelector('img').src = URL.createObjectURL(b); else prev.querySelector('img').removeAttribute('src'); ready(); };
     form.querySelector('.nvs-att').addEventListener('click', async () => { const b = window.NAVI_CAMERA ? await NAVI_CAMERA.choose('Send a photo') : null; if (b) setPhoto(b); });
@@ -388,13 +389,42 @@
       aud.onerror = () => { pb.innerHTML = PLAY; wrap.classList.remove('playing'); said('Voice note could not play.'); };
       aud.play().catch(() => { pb.innerHTML = PLAY; wrap.classList.remove('playing'); });
     });
-    const micBtn = form.querySelector('.nvs-mic');
+    const uploadVoice = async (blob, dur, filename) => {
+      if (!blob || blob.size < 200) return;
+      const fd = new FormData();
+      fd.append('audio', blob, filename || 'voice.webm');
+      fd.append('duration', String(Math.max(1, Math.round(dur || 1))));
+      note.hidden = true;
+      try {
+        const r2 = await fetch(`/api/conversations/${encodeURIComponent(c.id)}/voice`, { method: 'POST', body: fd, credentials: 'same-origin' });
+        const j2 = await r2.json().catch(() => null);
+        if (r2.status === 201 && j2) { if (!msgs.length) box.innerHTML = ''; msgs.push(j2); box.insertAdjacentHTML('beforeend', bubble(j2)); box.scrollTop = box.scrollHeight; }
+        else { note.hidden = false; note.textContent = (j2 && j2.detail) || 'Voice note did not send.'; }
+      } catch (err) { note.hidden = false; note.textContent = 'Voice note did not send.'; }
+    };
+    const pickAudioFile = () => {
+      const a = document.createElement('input'); a.type = 'file'; a.accept = 'audio/*';
+      a.style.cssText = 'position:fixed;left:-9999px;width:1px;height:1px;opacity:0';
+      a.addEventListener('change', () => {
+        const f = a.files && a.files[0]; a.remove();
+        if (!f) return;
+        const probe = document.createElement('audio');
+        const u = URL.createObjectURL(f);
+        probe.src = u;
+        probe.onloadedmetadata = () => { const d = Number.isFinite(probe.duration) ? Math.round(probe.duration) : 1; URL.revokeObjectURL(u); uploadVoice(f, d, f.name || 'voice.m4a'); };
+        probe.onerror = () => { URL.revokeObjectURL(u); uploadVoice(f, 1, f.name || 'voice.m4a'); };
+      });
+      document.body.appendChild(a); a.click();
+    };
+    const canNativeMic = !window.LetsNaviApp || (Array.isArray(window.LetsNaviApp.can) && window.LetsNaviApp.can.indexOf('mic') >= 0);
     let rec = null, recStream = null, recChunks = [], recStart = 0, recTimer = 0;
     const stopRec = () => { clearInterval(recTimer); micBtn.classList.remove('rec'); input.placeholder = 'Message…';
       if (recStream) { recStream.getTracks().forEach(t => t.stop()); recStream = null; } rec = null; };
     micBtn.addEventListener('click', async () => {
       if (rec && rec.state === 'recording') { rec.stop(); return; }
-      if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) { said('Voice notes are not supported here.'); return; }
+      // Never call getUserMedia({audio:true}) inside the iOS WKWebView shell unless it explicitly declares mic support,
+      // because iOS aborts the app process if NSMicrophoneUsageDescription is absent from Info.plist.
+      if (!canNativeMic || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) { pickAudioFile(); return; }
       try {
         recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
@@ -405,24 +435,14 @@
           const type = rec.mimeType || mime || 'audio/webm';
           const blob = new Blob(recChunks, { type });
           stopRec();
-          if (blob.size < 200) return;
-          const fd = new FormData();
-          fd.append('audio', blob, type.includes('mp4') ? 'voice.m4a' : 'voice.webm');
-          fd.append('duration', String(dur));
-          note.hidden = true;
-          try {
-            const r2 = await fetch(`/api/conversations/${encodeURIComponent(c.id)}/voice`, { method: 'POST', body: fd, credentials: 'same-origin' });
-            const j2 = await r2.json().catch(() => null);
-            if (r2.status === 201 && j2) { if (!msgs.length) box.innerHTML = ''; msgs.push(j2); box.insertAdjacentHTML('beforeend', bubble(j2)); box.scrollTop = box.scrollHeight; }
-            else { note.hidden = false; note.textContent = (j2 && j2.detail) || 'Voice note did not send.'; }
-          } catch (err) { note.hidden = false; note.textContent = 'Voice note did not send.'; }
+          await uploadVoice(blob, dur, type.includes('mp4') ? 'voice.m4a' : 'voice.webm');
         };
         recStart = Date.now();
         micBtn.classList.add('rec');
         input.placeholder = 'Recording 0:00 — tap mic to send';
         recTimer = setInterval(() => { input.placeholder = `Recording ${fmtSec((Date.now() - recStart) / 1000)} — tap mic to send`; }, 500);
         rec.start();
-      } catch (err) { stopRec(); said('Allow microphone access to send a voice note.'); }
+      } catch (err) { stopRec(); pickAudioFile(); }
     });
     // a message someone else sent: press and hold it (or right-click) to report it
     const reportMsg = el => { const m = msgs.find(x => String(x.id) === el.dataset.mid); if (!m || el.classList.contains('me')) return;
