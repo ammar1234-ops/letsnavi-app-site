@@ -75,6 +75,7 @@
   .ig-create-row svg{width:22px;height:22px;flex:none;opacity:.92}
   .ig-comp{position:fixed;inset:0;z-index:76;background:var(--ink,#050506);color:#fff;display:flex;flex-direction:column;padding-top:var(--ln-top,env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
   .ig-comp [hidden]{display:none!important}
+  .ig-file{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
   html[data-theme=light] .ig-comp{background:#f6f6f8;color:#111216}
   .ig-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
   .ig-top-btn{width:40px;height:40px;border-radius:999px;border:1px solid #1a1a1e;background:#09090b;color:inherit;display:grid;place-items:center;cursor:pointer}
@@ -228,7 +229,7 @@
       </div>
       <div class="ig-stage-wrap" data-pane="1">
         <div class="ig-stage" data-stage>
-          <input type="file" accept="image/*" hidden>
+          <input type="file" accept="image/*" class="ig-file">
           <img alt="" hidden>
           <div class="ig-stage-empty" data-pick>${CAM}<span>Tap to choose a photo</span></div>
           <button type="button" class="ig-fit-btn" data-fit hidden aria-label="Toggle fit">${IG_FIT}</button>
@@ -275,16 +276,20 @@
       thumb.src = previewUrl; nextBtn.disabled = false;
     };
     const openLibrary = () => {
-      if (window.NAVI_CAMERA) NAVI_CAMERA.choose(story ? 'Your story' : 'Your post').then(setFile);
-      else input.click();
+      input.removeAttribute('capture');
+      input.click();
     };
     comp.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', openLibrary));
     $q('[data-cam]').addEventListener('click', () => {
-      if (window.NAVI_CAMERA) NAVI_CAMERA.choose(story ? 'Your story' : 'Your post').then(setFile);
+      if (window.NAVI_CAMERA && NAVI_CAMERA.take) NAVI_CAMERA.take().then(setFile);
       else { input.setAttribute('capture', 'environment'); input.click(); setTimeout(() => input.removeAttribute('capture'), 200); }
     });
     openLibrary();
-    input.addEventListener('change', () => setFile(input.files && input.files[0]));
+    input.addEventListener('change', () => {
+      const picked = input.files && input.files[0];
+      input.value = '';
+      setFile(picked);
+    });
     fitBtn.addEventListener('click', () => stage.classList.toggle('fit'));
     const showChosen = () => {
       chosen.hidden = !place; tagBtn.hidden = !!place;
