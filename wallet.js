@@ -120,6 +120,11 @@
   .nvw-lb.me .nm,.nvw-lb.me .r{color:var(--red,#ff1238);font-weight:700}
   .nvw-tbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;border:1px solid #141417;background:#09090b}
   .nvw-tbar button{flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid #2a2c33;background:transparent;color:inherit;font:600 12.5px Inter,sans-serif;cursor:pointer}
+  .nvw-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+  .nvw-key>div{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;border:1px solid #141417;background:#09090b;min-width:0}
+  .nvw-key small{display:block;color:var(--muted,#9b9ba1);font-size:11px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nvw-alltitles{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  html[data-theme=light] .nvw-key>div{background:#fff;border-color:#e4e5ea}
   html[data-theme=light] .nvw-tbar{background:#fff;border-color:#e4e5ea}
   html[data-theme=light] .nvw-tbar button{border-color:#d6d7dd}
   .nvw-hero .ring{box-shadow:0 0 20px rgba(255,18,56,.18);animation:nvw-ringglow 3s ease-in-out infinite}
@@ -371,6 +376,10 @@
       <div class="nvw-stats"><div><b>${num(p.lifetime_earned)}</b><span>XP earned in all</span></div><div><b>${num(p.places_explored)}</b><span>Places explored</span></div><div><b>${me ? '#' + num(me.rank) : '-'}</b><span>${esc(cityName(m))} this month</span></div></div>
       ${window.NAVI_TITLES ? `<div class="nvw-tbar"><div><span style="display:block;font-size:11px;color:var(--muted,#9b9ba1);margin-bottom:4px">YOUR LIFESTYLE TITLE</span>${NAVI_TITLES.badge({ is_me: true, name: 'you', rank: me ? me.rank : 1, places_explored: p.places_explored })}</div><button type="button" data-picktitle>Choose (100)</button></div>` : ''}
       <h3 class="pfsec">Badges</h3><div class="nvw-badges">${(p.badges || []).map(b => `<div class="nvw-badge${b.earned ? ' on' : ''}"><i>${b.earned ? TICK : esc(b.places_required)}</i><b>${esc(b.title)}</b><small>${b.earned ? 'Earned' : `${num(b.places_required)} ${b.places_required === 1 ? 'place' : 'places'}`}</small></div>`).join('')}</div>
+      ${window.NAVI_TITLES ? `<h3 class="pfsec">Animated Badge &amp; Title Key (10 Categories)</h3>
+      <div class="nvw-key">${NAVI_TITLES.categories.map(c => `<div><span class="nvt-pill nvt-a-${c.anim}" style="--nvt-c:${c.accent};padding:4px 6px"><i class="nvt-ic">${c.svg}</i></span><div style="min-width:0"><b style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name.split(',')[0])}</b><small>${esc(c.anim)} motion</small></div></div>`).join('')}</div>
+      <h3 class="pfsec">All 100 Earnable Lifestyle Titles</h3>
+      <div class="nvw-alltitles">${NAVI_TITLES.all.map(t => NAVI_TITLES.badge(t)).join('')}</div>` : ''}
       <h3 class="pfsec">Recent</h3>
       ${(p.recent || []).length ? `<div class="pfblock">${p.recent.map(e => `<div class="pfrow"><span>${esc(REASON[e.reason] || 'XP')}<small>${esc([e.place_name, day(e.created_at)].filter(Boolean).join(' · '))}</small></span><span class="v${e.delta < 0 ? ' dim' : ''}">${e.delta > 0 ? '+' : ''}${num(e.delta)}</span></div>`).join('')}</div>`
         : '<div class="nvs-empty"><b>No XP yet</b>Open a place on the map and tap Check in. A first visit earns 50 XP.</div>'}
@@ -428,6 +437,10 @@
           return `<div class="pfrow" style="display:block"><div style="display:flex;justify-content:space-between;gap:12px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(c.title)}<small>${esc(c.description || `Finish all ${n} quests for a bonus.`)}</small></span><span class="v${c.completed ? ' dim' : ''}">${c.completed ? 'Done' : `${c.completed_quests} of ${n}`}</span></div><div class="bar" style="margin:10px 0 2px"><i style="width:${pct}%"></i></div>${c.bonus_points ? `<small>Bonus: +${num(c.bonus_points)} XP</small>` : ''}</div>`; }).join('')}</div>` : ''}
         ${(r.j.quests || []).length ? `<h3 class="pfsec">Quests</h3><div class="pfblock rows">${r.j.quests.map(row).join('')}</div>` : ''}
         ${(r.j.sponsored || []).length ? `<h3 class="pfsec">From places</h3><div class="pfblock rows">${r.j.sponsored.map(row).join('')}</div>` : ''}
+        ${window.NAVI_TITLES ? `<h3 class="pfsec">Badge &amp; Title Key (10 Categories)</h3>
+        <div class="nvw-key">${NAVI_TITLES.categories.map(c => `<div><span class="nvt-pill nvt-a-${c.anim}" style="--nvt-c:${c.accent};padding:4px 6px"><i class="nvt-ic">${c.svg}</i></span><div style="min-width:0"><b style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name.split(',')[0])}</b><small>${esc(c.anim)} motion</small></div></div>`).join('')}</div>
+        <h3 class="pfsec">All 100 Lifestyle Titles</h3>
+        <div class="nvw-alltitles">${NAVI_TITLES.all.map(t => NAVI_TITLES.badge(t)).join('')}</div>` : ''}
         <p class="pfnote">Finish a quest by checking in at its place.</p>`;
     L.body.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => openQuest(qs.find(q => String(q.id) === b.dataset.q), r.j)));
   }
