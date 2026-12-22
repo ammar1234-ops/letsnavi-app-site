@@ -117,7 +117,8 @@
     } catch (e) { return { status: 0, j: null }; }
   }
   const avatar = p => { const n = (p && (p.display_name || p.username)) || '?';
-    return `<span class="nvs-av">${p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : esc(n.charAt(0).toUpperCase())}</span>`; };
+    const ch = esc(n.charAt(0).toUpperCase());
+    return `<span class="nvs-av">${p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" data-fb="${ch}" onerror="this.parentNode.textContent=this.dataset.fb||'?'">` : ch}</span>`; };
   const signedIn = () => { try { return localStorage.getItem('atlas.signedin') === '1'; } catch (e) { return false; } };
   const needSignIn = () => { try { window.NAVI_API && NAVI_API.signin && NAVI_API.signin(); } catch (e) {} };
 
@@ -311,7 +312,8 @@
 
   /* ---- Activity (notifications) */
   const WHAT = { like: 'liked your moment', comment: 'commented on your moment', friend_request: 'wants to be friends', friend_accept: 'accepted your friend request',
-    follow_request: 'asked to follow you', follow_accept: 'accepted your follow request', follow: 'started following you', tag: 'tagged you in a moment', mention: 'mentioned you' };
+    follow_request: 'asked to follow you', follow_accept: 'accepted your follow request', follow: 'started following you', tag: 'tagged you in a moment', mention: 'mentioned you',
+    message: 'sent you a message', dm: 'sent you a message', message_request: 'sent you a message request', badge: 'earned a new badge' };
   async function activity() {
     const L = layer('Activity', paintCounts);
     if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty"><b>Your activity lives here</b>Likes, comments, follows and the XP you earn. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
@@ -321,8 +323,10 @@
     if (!all.length) { L.body.innerHTML = '<div class="nvs-empty"><b>Nothing yet</b>When people like, comment or follow, it shows here.</div>'; return; }
     L.body.innerHTML = all.map(n => {
       const who = n.actor ? `<b>${esc(n.actor.username)}</b> ` : '';
-      const what = n.points ? `You earned ${n.points} XP${n.title ? ` at ${esc(n.title)}` : ''}` : n.title && !n.actor ? esc(n.title) : (WHAT[n.kind] || 'sent you something');
-      return `<div class="nvs-row${n.read ? '' : ' unread'}">${n.actor ? avatar(n.actor) : '<span class="nvs-av">✦</span>'}<div class="t">${who}${what}<small>${ago(n.created_at)}</small></div>${n.read ? '' : '<span class="u"></span>'}</div>`;
+      const rawPrev = n.text || n.preview || n.body || n.comment_text || n.snippet || (n.actor && n.title ? n.title : '');
+      const prev = rawPrev && /^\[\[voice:/.test(rawPrev) ? 'Voice note' : rawPrev;
+      const what = n.points ? `You earned ${n.points} XP${n.title ? ` at ${esc(n.title)}` : ''}` : n.title && !n.actor ? esc(n.title) : (WHAT[n.kind] || 'sent you an update');
+      return `<div class="nvs-row${n.read ? '' : ' unread'}">${n.actor ? avatar(n.actor) : '<span class="nvs-av">✦</span>'}<div class="t">${who}${what}${prev ? `<span style="display:block;color:var(--muted,#9b9ba1);font-size:13px;margin-top:2px">“${esc(String(prev).slice(0, 120))}”</span>` : ''}<small>${ago(n.created_at)}</small></div>${n.read ? '' : '<span class="u"></span>'}</div>`;
     }).join('');
     api('/api/notifications/read', { method: 'POST', body: JSON.stringify({ up_to: all[0].id }) });
   }
@@ -339,8 +343,12 @@
     /* Message requests (28 Nov 2026): someone who is not a friend wrote first. Requests come first, marked; answering one makes it
        an ordinary thread. */
     all.sort((x, y) => (y.request ? 1 : 0) - (x.request ? 1 : 0));
-    L.body.innerHTML = all.map(c => `<button type="button" class="nvs-row${c.unread ? ' unread' : ''}" data-c="${esc(c.id)}">${avatar(c.person)}<div class="t"><b>${esc(c.person.display_name || c.person.username)}</b>${c.request ? '<span class="nvs-req">Request</span>' : ''}
-      <small>${esc(c.last_text && /^\[\[voice:/.test(c.last_text) ? 'Voice note' : (c.last_text || kinds[c.last_kind] || ''))} · ${ago(c.updated_at)}</small></div>${c.unread ? '<span class="u"></span>' : ''}</button>`).join('');
+    L.body.innerHTML = all.map(c => {
+      const rawTxt = c.last_text || (c.last_message && c.last_message.text) || c.preview || '';
+      const msgPrev = rawTxt && /^\[\[voice:/.test(rawTxt) ? 'Voice note' : (rawTxt || kinds[c.last_kind] || 'Tap to view messages');
+      return `<button type="button" class="nvs-row${c.unread ? ' unread' : ''}" data-c="${esc(c.id)}">${avatar(c.person)}<div class="t"><b>${esc(c.person.display_name || c.person.username)}</b>${c.request ? '<span class="nvs-req">Request</span>' : ''}
+      <small style="color:var(--text,#fff);opacity:.78">${esc(msgPrev)} · ${ago(c.updated_at)}</small></div>${c.unread ? '<span class="u"></span>' : ''}</button>`;
+    }).join('');
     L.body.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = all.find(x => String(x.id) === b.dataset.c); if (c) { b.classList.remove('unread'); b.querySelector('.u')?.remove(); thread(c); } });
   }
   async function thread(c) {

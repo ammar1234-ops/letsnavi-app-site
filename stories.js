@@ -20,7 +20,7 @@
     document.body.appendChild(i); i.click();
   }
   const initial = p => esc(((p && (p.display_name || p.username)) || '?').charAt(0).toUpperCase());
-  const face = p => p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : initial(p);
+  const face = p => { const ch = initial(p); return p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" data-fb="${ch}" onerror="this.parentNode.textContent=this.dataset.fb||'?'">` : ch; };
 
   const css = document.createElement('style');
   css.textContent = `

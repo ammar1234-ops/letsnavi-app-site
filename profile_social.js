@@ -120,7 +120,7 @@
     me = r.j;
     const name = me.display_name || me.username || 'You';
     const av = $('pfsAv');
-    if (me.avatar_url) av.innerHTML = `<img src="${esc(me.avatar_url)}" alt="">`; else av.textContent = name.charAt(0).toUpperCase();
+    if (me.avatar_url) av.innerHTML = `<img src="${esc(me.avatar_url)}" alt="" data-fb="${esc(name.charAt(0).toUpperCase())}" onerror="this.parentNode.textContent=this.dataset.fb||'N'">`; else av.textContent = name.charAt(0).toUpperCase();
     $('pfsName').textContent = name;
     $('pfsUser').textContent = me.username ? '@' + me.username : '';
     if (!me.username) { const u = document.createElement('button'); u.type = 'button'; u.className = 'pfsetu'; u.textContent = 'Choose your username'; u.style.cssText = 'margin-top:6px;padding:0;border:0;background:none;color:var(--red,#ff1238);font:600 14px Inter,system-ui,sans-serif;cursor:pointer'; u.addEventListener('click', () => window.NAVI_SETTINGS && NAVI_SETTINGS.username()); $('pfsUser').appendChild(u); }

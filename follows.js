@@ -26,7 +26,8 @@
   const SEARCH = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>';
   const PLUS = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   const avatar = (p, cls = 'nvs-av') => { const n = (p && (p.display_name || p.username)) || '?';
-    return `<span class="${cls}">${p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : esc(n.charAt(0).toUpperCase())}</span>`; };
+    const ch = esc(n.charAt(0).toUpperCase());
+    return `<span class="${cls}">${p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" data-fb="${ch}" onerror="this.parentNode.textContent=this.dataset.fb||'?'">` : ch}</span>`; };
 
   const css = document.createElement('style');
   css.textContent = `
