@@ -31,10 +31,14 @@ test('post composer includes video-style edge and center guidance markers', () =
   assert.match(src, /snap-y/);
 });
 
-test('post composer includes Preview step with caption before posting', () => {
+test('post composer includes Preview step with caption and Save Drafts support', () => {
   assert.match(src, /data-preview/);
   assert.match(src, /data-pane="3"/);
   assert.match(src, /openPreview/);
   assert.match(src, /ig-preview-card/);
   assert.match(src, /ig-preview-cap/);
+  assert.match(src, /atlas\.postDrafts\.v1/);
+  assert.match(src, /data-save-draft/);
+  assert.match(src, /openDraftsSheet/);
+  assert.match(src, /Save draft\?/);
 });

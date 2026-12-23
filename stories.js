@@ -163,6 +163,15 @@
   .ig-preview-cap{padding:12px 14px 14px;font:14.5px/1.45 Inter,system-ui,sans-serif;word-break:break-word}
   .ig-preview-cap b{margin-right:6px;font-weight:700}
   .ig-preview-cap .muted{color:var(--muted,#9b9ba1);font-style:italic}
+  .ig-draft-list{display:flex;flex-direction:column;gap:8px;padding:12px 14px;max-height:60vh;overflow-y:auto}
+  .ig-draft-row{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;border:1px solid #141417;background:#0d0d10;cursor:pointer;text-align:left;color:inherit;width:100%;box-sizing:border-box}
+  html[data-theme=light] .ig-draft-row{border-color:#e4e5ea;background:#f7f7fa}
+  .ig-draft-row img{width:54px;height:54px;border-radius:10px;object-fit:cover;flex:none;background:#141417}
+  .ig-draft-meta{flex:1;min-width:0}
+  .ig-draft-meta b{display:block;font:600 14px/1.25 Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ig-draft-meta small{display:block;color:var(--muted,#9b9ba1);font:500 12px/1.3 Inter,system-ui,sans-serif;margin-top:2px}
+  .ig-draft-del{width:34px;height:34px;border-radius:999px;border:0;background:transparent;color:var(--muted,#9b9ba1);display:grid;place-items:center;cursor:pointer;flex:none}
+  .ig-draft-del:hover{color:var(--red,#ff1238)}
   .ig-pin-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;margin-top:8px;border-radius:12px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
   .ig-pin-wrap{position:fixed;inset:0;z-index:84;background:var(--ink,#050506);color:#fff;display:flex;flex-direction:column;padding-top:var(--ln-top,env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
   html[data-theme=light] .ig-pin-wrap{background:#f6f6f8;color:#111216}
@@ -224,20 +233,91 @@
   const IG_STORY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="3.5 3.5"/><path d="M12 8v8M8 12h8"/></svg>';
   const IG_BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
   const IG_FIT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>';
+  const DRAFT_STORE = 'atlas.postDrafts.v1';
+  const readDrafts = () => { try { const x = JSON.parse(localStorage.getItem(DRAFT_STORE) || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } };
+  const writeDrafts = list => {
+    try { localStorage.setItem(DRAFT_STORE, JSON.stringify(list.slice(0, 10))); return true; }
+    catch (e) {
+      try { localStorage.setItem(DRAFT_STORE, JSON.stringify(list.slice(0, 3))); return true; }
+      catch (e2) { return false; }
+    }
+  };
+  const deleteDraft = id => { if (!id) return; writeDrafts(readDrafts().filter(d => d.id !== id)); };
+  const dataUrlToBlob = async url => {
+    try { const r = await fetch(url); return await r.blob(); } catch (e) { return null; }
+  };
+  const blobToDraftDataUrl = blob => new Promise(resolve => {
+    const u = URL.createObjectURL(blob);
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const max = 1080, sc = Math.min(1, max / Math.max(im.naturalWidth || 1, im.naturalHeight || 1));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round((im.naturalWidth || 1) * sc));
+        cv.height = Math.max(1, Math.round((im.naturalHeight || 1) * sc));
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+        resolve(cv.toDataURL('image/jpeg', 0.82));
+      } catch (e) { resolve(''); } finally { URL.revokeObjectURL(u); }
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); resolve(''); };
+    im.src = u;
+  });
+  function openDraftsSheet() {
+    if (!signedIn()) { signin(); return; }
+    const bg = document.createElement('div');
+    bg.className = 'ig-sheet-bg';
+    const render = () => {
+      const list = readDrafts();
+      bg.innerHTML = `<div class="ig-sheet" role="dialog" aria-label="Drafts">
+        <div class="ig-handle"></div>
+        <div class="ig-sheet-title">Drafts (${list.length})</div>
+        <div class="ig-draft-list">${list.length
+          ? list.map((d, i) => `<div class="ig-draft-row" data-di="${i}" role="button" tabindex="0">
+              <img src="${esc(d.dataUrl)}" alt="">
+              <div class="ig-draft-meta">
+                <b>${esc(d.caption || (d.kind === 'story' ? 'Story draft' : 'Untitled post draft'))}</b>
+                <small>${d.kind === 'story' ? 'Story' : 'Post'}${d.place && d.place.name ? ' · ' + esc(d.place.name) : ''}</small>
+              </div>
+              <button type="button" class="ig-draft-del" data-del="${esc(d.id)}" aria-label="Delete draft">${X}</button>
+            </div>`).join('')
+          : '<p class="nst-none" style="text-align:center;padding:18px 8px">No saved drafts yet.</p>'}</div>
+      </div>`;
+    };
+    render();
+    bg.addEventListener('click', async e => {
+      if (e.target === bg) { bg.remove(); return; }
+      const del = e.target.closest('[data-del]');
+      if (del) { e.stopPropagation(); deleteDraft(del.dataset.del); render(); return; }
+      const row = e.target.closest('[data-di]');
+      if (!row) return;
+      const list = readDrafts();
+      const d = list[+row.dataset.di];
+      if (!d) return;
+      bg.remove();
+      const blob = await dataUrlToBlob(d.dataUrl);
+      if (!blob) { said('Could not load draft image.'); return; }
+      share(d.kind || 'experience', blob, d);
+    });
+    document.body.appendChild(bg);
+  }
   function shareMenu(extra = []) {
     if (!signedIn()) { signin(); return; }
     const bg = document.createElement('div');
     bg.className = 'ig-sheet-bg';
+    const drafts = readDrafts();
+    const draftRow = drafts.length ? `<button type="button" class="ig-create-row" data-drafts>${IG_POST}<span>Drafts (${drafts.length})</span></button>` : '';
     const extraHtml = extra.map((x, i) => `<button type="button" class="ig-create-row" data-extra="${i}">${IG_STORY}<span>${esc(x.label)}</span></button>`).join('');
     bg.innerHTML = `<div class="ig-sheet" role="dialog" aria-label="Create">
       <div class="ig-handle"></div>
       <div class="ig-sheet-title">Create</div>
       <button type="button" class="ig-create-row" data-kind="experience">${IG_POST}<span>Post</span></button>
       <button type="button" class="ig-create-row" data-kind="story">${IG_STORY}<span>Story</span></button>
+      ${draftRow}
       ${extraHtml}
     </div>`;
     bg.addEventListener('click', e => {
       if (e.target === bg) { bg.remove(); return; }
+      if (e.target.closest('[data-drafts]')) { bg.remove(); openDraftsSheet(); return; }
       const k = e.target.closest('[data-kind]');
       if (k) { const kind = k.dataset.kind; bg.remove(); share(kind); return; }
       const b = e.target.closest('[data-extra]');
@@ -330,7 +410,7 @@
     });
     setTimeout(() => q.focus(), 50);
   }
-  function share(kind, initialFile) {
+  function share(kind, initialFile, draft) {
     if (!signedIn()) { signin(); return; }
     const story = kind === 'story';
     const fileId = 'igFile_' + Math.random().toString(36).slice(2, 8);
@@ -367,6 +447,7 @@
         <div class="ig-bar">
           <label for="${fileId}" class="ig-recents-btn">Recents ▾</label>
           <div class="ig-bar-acts">
+            ${readDrafts().length ? `<button type="button" class="ig-pill" data-open-drafts>Drafts (${readDrafts().length})</button>` : ''}
             <button type="button" class="ig-pill" data-cam>${CAM} Camera</button>
             <label for="${fileId}" class="ig-pill">Library</label>
           </div>
@@ -390,19 +471,26 @@
         <div class="nvs-note" data-note3 hidden></div>
       </div>
       <div class="ig-share-foot" data-foot hidden>
+        <button type="button" class="ig-prev-btn" data-save-draft>Save draft</button>
         <button type="button" class="ig-prev-btn" data-preview>Preview</button>
         <button type="button" class="ig-share-btn" data-share>Share</button>
       </div>`;
     document.body.appendChild(comp);
     const $q = sel => comp.querySelector(sel);
     const pane1 = $q('[data-pane="1"]'), pane2 = $q('[data-pane="2"]'), pane3 = $q('[data-pane="3"]'), foot = $q('[data-foot]');
-    const titleEl = $q('.ig-top-title'), previewCard = $q('[data-preview-card]'), previewBtn = $q('[data-preview]');
+    const titleEl = $q('.ig-top-title'), previewCard = $q('[data-preview-card]'), previewBtn = $q('[data-preview]'), saveDraftBtn = $q('[data-save-draft]');
     const closeBtn = $q('[data-close]'), nextBtn = $q('[data-next]'), shareBtn = $q('[data-share]');
     const stage = $q('[data-stage]'), input = $q('input[type=file]'), img = $q('.ig-stage img'), empty = $q('.ig-stage-empty'), fitBtn = $q('[data-fit]');
     const thumb = $q('.ig-thumb'), cap = $q('textarea'), tagBtn = $q('[data-tag]'), chosen = $q('.nst-chosen');
     const note1 = $q('[data-note1]'), note2 = $q('[data-note2]'), note3 = $q('[data-note3]');
     const cropBar = $q('[data-cropbar]');
-    let file = null, place = null, step = 1, previewUrl = '', previewBlobUrl = '', ratio = '3/4';
+    let file = null, place = (draft && draft.place) || null, step = 1, previewUrl = '', previewBlobUrl = '', ratio = (draft && draft.ratio) || '3/4', draftId = (draft && draft.id) || '';
+    if (draft && draft.caption) cap.value = draft.caption;
+    if (ratio !== '3/4') {
+      stage.style.aspectRatio = ratio;
+      comp.querySelectorAll('[data-ratio]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ratio === ratio ? 'true' : 'false'));
+    }
+    if (draft && draft.fit) { stage.classList.add('fit'); fitBtn.setAttribute('aria-pressed', 'true'); }
     let panX = 0, panY = 0, zoom = 1, drag = null, pinch = null;
     const pointers = new Map();
     const SNAP_PX = 8;
@@ -547,6 +635,8 @@
       input.value = '';
       setFile(picked);
     });
+    const draftsBarBtn = $q('[data-open-drafts]');
+    if (draftsBarBtn) draftsBarBtn.addEventListener('click', () => { cleanup(); openDraftsSheet(); });
     if (initialFile) setFile(initialFile);
     const showChosen = () => {
       chosen.hidden = !place; tagBtn.hidden = !!place;
@@ -555,7 +645,32 @@
         chosen.querySelector('button').onclick = () => { place = null; showChosen(); };
       }
     };
+    if (place) showChosen();
     tagBtn.addEventListener('click', () => pickPlace(p => { place = p; showChosen(); }));
+    const saveDraft = async () => {
+      if (!file) return;
+      saveDraftBtn.disabled = true;
+      const cropped = await exportCropped();
+      const dataUrl = await blobToDraftDataUrl(cropped || file);
+      saveDraftBtn.disabled = false;
+      if (!dataUrl) { said('Could not save draft.'); return; }
+      const entry = {
+        id: draftId || ('dr_' + Date.now()),
+        kind: story ? 'story' : 'experience',
+        dataUrl,
+        caption: cap.value.trim(),
+        place: place ? { ...place } : null,
+        ratio,
+        fit: stage.classList.contains('fit'),
+        updatedAt: new Date().toISOString(),
+      };
+      const list = readDrafts().filter(d => d.id !== entry.id);
+      list.unshift(entry);
+      if (!writeDrafts(list)) { said('Storage full — delete an old draft first.'); return; }
+      cleanup();
+      said('Draft saved.');
+    };
+    saveDraftBtn.addEventListener('click', saveDraft);
     const submit = async () => {
       if (!file) return;
       nextBtn.disabled = true; shareBtn.disabled = true;
@@ -569,6 +684,7 @@
       if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', 'public'); fd.append('experience', place && place.id ? 'true' : 'false'); fd.append('on_profile', 'true'); if (taggedIds.size) fd.append('tagged', Array.from(taggedIds).join(',')); }
       const r = await req(story ? '/api/stories' : '/api/moments', { method: 'POST', body: fd });
       if (r.status === 201) {
+        if (draftId) deleteDraft(draftId);
         cleanup(); said(story ? 'Your story is up for 24 hours.' : place ? `Your post at ${place.name} is up.` : 'Your post is up.');
         if (story) load();
         try { window.NAVI_PROFILE && NAVI_PROFILE.reload && NAVI_PROFILE.reload(); } catch (e) {}
@@ -613,6 +729,11 @@
       } else if (step === 2) {
         step = 1; pane1.hidden = false; pane2.hidden = true; foot.hidden = true;
         closeBtn.innerHTML = X; nextBtn.hidden = false;
+      } else if (file) {
+        S().menu('Save draft?', [
+          { label: 'Save draft', run: saveDraft },
+          { label: 'Discard', danger: true, run: cleanup },
+        ]);
       } else cleanup();
     });
     nextBtn.addEventListener('click', () => {
