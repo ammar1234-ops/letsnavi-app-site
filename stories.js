@@ -74,8 +74,11 @@
   .nst-hd .nst-av{width:34px;height:34px;font-size:14px;box-shadow:none}
   .nst-hd div{flex:1;min-width:0;font:600 14px/1.2 Inter,sans-serif}.nst-hd small{display:block;color:rgba(255,255,255,.65);font-weight:500;font-size:12px;margin-top:2px}
   .nst-hd button{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
-  .nst-ph{flex:1;position:relative;min-height:0;display:grid;place-items:center}
+  .nst-ph{flex:1;position:relative;min-height:0;overflow:hidden;display:grid;place-items:center}
   .nst-ph img,.nst-ph video{max-width:100%;max-height:100%;object-fit:contain;display:block}
+  .nst-spin{position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border:2.5px solid rgba(255,255,255,.22);border-top-color:#fff;border-radius:50%;animation:nst-spin .75s linear infinite;z-index:4;pointer-events:none}
+  .nst-err{position:relative;z-index:4;padding:16px 24px;text-align:center;color:rgba(255,255,255,.78);font:500 14px/1.4 Inter,system-ui,sans-serif}
+  @keyframes nst-spin{to{transform:rotate(360deg)}}
   .nst-vid-mute{position:absolute;right:14px;bottom:14px;z-index:7;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .nst-ph .l,.nst-ph .r{position:absolute;top:0;bottom:0;width:35%;left:0;border:0;background:transparent;cursor:pointer}.nst-ph .r{left:auto;right:0;width:65%}
   .nst-foot{position:relative;z-index:6;flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px calc(16px + env(safe-area-inset-bottom,0px))}
@@ -164,6 +167,8 @@
   html[data-theme=light] .ig-crop-bar{background:#fff;border-color:#e4e5ea}
   .ig-stage.fit img{object-fit:contain}
   .ig-stage-empty{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted,#9b9ba1);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;padding:24px;text-align:center}
+  .ig-stage-busy{position:absolute;inset:0;z-index:8;background:rgba(5,5,6,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font:600 13.5px Inter,system-ui,sans-serif}
+  .ig-stage-busy .nst-spin{position:static;margin:0}
   .ig-fit-btn{position:absolute;left:12px;bottom:12px;z-index:6;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(9,9,11,.82);backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;transition:border-color .15s ease,background .15s ease}
   .ig-fit-btn[aria-pressed=true]{border-color:var(--red,#ff1238);background:rgba(255,18,56,.88)}
   .ig-bar{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:10px 14px;border-radius:16px;border:1px solid #141417;background:#09090b}
@@ -253,13 +258,65 @@
     el._others = others; el._mine = mine;
   }
   let revision = 0;
+  let pendingDeepStoryId = (() => { try { return new URLSearchParams(location.search).get('story') || ''; } catch (e) { return ''; } })();
+  function mergeStory(st) {
+    if (!st || !st.id || !st.author || !st.author.id) return;
+    const aid = String(st.author.id);
+    let grp = people.find(g => g && g.author && String(g.author.id) === aid);
+    if (!grp) {
+      grp = { author: st.author, stories: [st] };
+      people.unshift(grp);
+    } else if (!grp.stories.some(x => String(x.id) === String(st.id))) {
+      grp.stories.push(st);
+    }
+    draw();
+  }
+  async function openStoryById(storyId) {
+    if (!storyId) return false;
+    if (!signedIn()) { said('Sign in to view this story.'); signin(); return false; }
+    const sid = String(storyId);
+    const findLoc = () => {
+      for (let gi = 0; gi < people.length; gi++) {
+        const g = people[gi];
+        const si = (g && g.stories) ? g.stories.findIndex(x => String(x.id) === sid) : -1;
+        if (si >= 0) return { gi, si };
+      }
+      return null;
+    };
+    let loc = findLoc();
+    if (!loc) {
+      const f = await req('/api/stories/feed');
+      if (f.status === 200 && f.j && Array.isArray(f.j.people)) {
+        people = f.j.people.filter(g => g && g.author && Array.isArray(g.stories) && g.stories.length);
+        draw();
+        loc = findLoc();
+      }
+    }
+    if (!loc) { said('This story is no longer available.'); return false; }
+    const grp = people[loc.gi];
+    const isMine = !!(me && String(grp.author.id) === String(me.id));
+    view([grp], 0, isMine, loc.si);
+    return true;
+  }
   async function load() {
     const request = ++revision;
-    if (!signedIn()) { me = null; people = []; draw(); return; }
+    if (!signedIn()) {
+      me = null; people = []; draw();
+      if (pendingDeepStoryId) { const sid = pendingDeepStoryId; pendingDeepStoryId = ''; said('Sign in to view this story.'); }
+      return;
+    }
     const [m, f] = await Promise.all([whoAmI(), req('/api/stories/feed')]);
     if (revision !== request) return;
     me = m; people = f.status === 200 && f.j && Array.isArray(f.j.people) ? f.j.people.filter(g => g && g.author && Array.isArray(g.stories) && g.stories.length) : [];
     draw();
+    if (pendingDeepStoryId) {
+      const sid = pendingDeepStoryId; pendingDeepStoryId = '';
+      try {
+        const u = new URL(location.href); u.searchParams.delete('story');
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+      } catch (e) {}
+      openStoryById(sid);
+    }
   }
   function tap(e) {
     const el = e.currentTarget, b = e.target.closest('.nst-b'); if (!b) return;
@@ -484,6 +541,7 @@
             <span class="ig-tick-l"></span><span class="ig-tick-r"></span>
           </div>
           <label for="${fileId}" class="ig-stage-empty">${CAM}<span>Tap to choose a photo or video</span></label>
+          <div class="ig-stage-busy" data-stage-busy hidden><span class="nst-spin"></span><span data-busy-txt>Loading…</span></div>
           <button type="button" class="ig-fit-btn" data-fit hidden aria-pressed="false" aria-label="Toggle fit or full screen">${IG_FIT}</button>
         </div>
         <div class="ig-crop-bar" data-cropbar hidden>
@@ -545,10 +603,18 @@
     const saveDraft1Btn = $q('[data-save-draft1]'), post1Btn = $q('[data-post1]'), visNote = $q('[data-vis-note]'), visStep2 = $q('[data-vis-step2]');
     const note1 = $q('[data-note1]'), note2 = $q('[data-note2]'), note3 = $q('[data-note3]');
     const cropBar = $q('[data-cropbar]');
+    const stageBusy = $q('[data-stage-busy]'), busyTxt = $q('[data-busy-txt]');
+    const setBusy = (on, txt) => { if (!stageBusy) return; if (txt && busyTxt) busyTxt.textContent = txt; stageBusy.hidden = !on; };
     const ratio = '3/4';
     const RATIO_NUM = 0.75;
-    stage.style.aspectRatio = ratio;
-    stage.style.width = `min(100%, calc(54vh * ${RATIO_NUM}))`;
+    const STAGE_RATIO_NUM = story ? (9 / 16) : RATIO_NUM;
+    if (story) {
+      stage.style.aspectRatio = '9/16';
+      stage.style.width = `min(100%, calc(54vh * ${STAGE_RATIO_NUM}))`;
+    } else {
+      stage.style.aspectRatio = ratio;
+      stage.style.width = `min(100%, calc(54vh * ${RATIO_NUM}))`;
+    }
     const MUTE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>';
     const SOUND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>';
     let file = null, isVid = false, cachedStageW = 0, cachedStageH = 0, place = (draft && draft.place) || null, step = 1, previewUrl = '', previewBlobUrl = '', draftId = (draft && draft.id) || '', visibility = (draft && draft.visibility) || 'public';
@@ -684,8 +750,8 @@
       if (!file || isVid) { resolve(file); return; }
       if (zoom === 1 && panX === 0 && panY === 0 && !stage.classList.contains('fit')) { resolve(file); return; }
       const sw = stage.clientWidth || cachedStageW || 360;
-      const sh = stage.clientHeight || cachedStageH || Math.round(sw / RATIO_NUM);
-      const outW = 1080, outH = Math.round(outW / RATIO_NUM);
+      const sh = stage.clientHeight || cachedStageH || Math.round(sw / STAGE_RATIO_NUM);
+      const outW = 1080, outH = Math.round(outW / STAGE_RATIO_NUM);
       const cv = document.createElement('canvas'); cv.width = outW; cv.height = outH;
       const ctx = cv.getContext('2d');
       ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, outW, outH);
@@ -789,6 +855,7 @@
         if (raw.size > MAX_VIDEO_BYTES) {
           note1.textContent = 'Videos must be 50 MB or smaller.'; note1.hidden = false; return;
         }
+        setBusy(true, 'Loading video…');
         const probeUrl = URL.createObjectURL(raw);
         const meta = await new Promise(res => {
           const v = document.createElement('video');
@@ -797,6 +864,7 @@
           v.onerror = () => res({ ok: false, dur: 0, w: 0, h: 0 });
           v.src = probeUrl;
         });
+        setBusy(false);
         if (!meta.ok) {
           URL.revokeObjectURL(probeUrl);
           note1.textContent = 'Could not read that video. Try an MP4, MOV, or WebM clip.'; note1.hidden = false; return;
@@ -839,11 +907,20 @@
       if (vid) { try { vid.pause(); } catch (e) {} vid.hidden = true; vid.removeAttribute('src'); }
       if (vidDur) vidDur.hidden = true;
       if (vidMute) vidMute.hidden = true;
+      setBusy(true, 'Preparing photo…');
       file = S().shrink ? await S().shrink(raw) : raw;
       if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {}
       previewUrl = URL.createObjectURL(file);
       resetCrop();
+      img.onload = () => { setBusy(false); };
+      img.onerror = () => {
+        setBusy(false);
+        img.hidden = true;
+        empty.innerHTML = `${CAM}<span>Photo selected (${esc(raw.name || 'image')})<br><small style="font-weight:500;opacity:.75">Preview unavailable — tap ${story ? 'Share' : 'Next'} to upload</small></span>`;
+        empty.hidden = false;
+      };
       img.src = previewUrl; img.hidden = false; empty.hidden = true; fitBtn.hidden = false; if (cropBar) cropBar.hidden = false;
+      if (img.complete && img.naturalWidth > 0) setBusy(false);
       thumb.src = previewUrl; nextBtn.disabled = false;
       if (saveDraft1Btn) saveDraft1Btn.disabled = false;
       if (post1Btn) post1Btn.disabled = false;
@@ -903,6 +980,7 @@
       const prevShare = shareBtn.textContent;
       if (story) nextBtn.textContent = 'Sharing…';
       else { shareBtn.textContent = 'Sharing…'; if (post1Btn) post1Btn.textContent = 'Posting…'; }
+      setBusy(true, story ? 'Sharing story…' : 'Posting…');
       note1.hidden = true; note2.hidden = true;
       const uploadFile = isVid ? file : await exportCropped();
       const fd = new FormData();
@@ -928,9 +1006,11 @@
         if (taggedPeople.size) fd.append('tagged', Array.from(taggedPeople.keys()).join(','));
       }
       const r = await req(story ? '/api/stories' : '/api/moments', { method: 'POST', body: fd });
+      setBusy(false);
       if (r.status === 201) {
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (e) {}
         if (draftId) deleteDraft(draftId);
+        if (story && r.j) mergeStory(r.j);
         cleanup(); said(story ? 'Your story is up for 24 hours.' : place ? `Your post at ${place.name} is up.` : 'Your post is up.');
         if (story) load();
         try { window.NAVI_PROFILE && NAVI_PROFILE.reload && NAVI_PROFILE.reload(); } catch (e) {}
@@ -947,9 +1027,11 @@
         : r.status === 415 ? (isVid ? 'Choose an MP4, MOV, or WebM video.' : 'Choose a JPEG, PNG, WebP or HEIC photo.')
         : r.status === 429 ? 'You have shared a lot today. Try again later.'
         : r.status === 422 ? errDetail(r.j, isVid ? 'Video is too long or could not be processed.' : 'That place is not on LETSNAVI.')
+        : r.status === 503 ? errDetail(r.j, 'Upload service is temporarily unavailable. Try again.')
         : r.status === 403 ? 'Sharing posts is for accounts 18 and over.' : r.status === 401 ? 'Sign in to share.' : 'It did not go up. Try again.';
       const targetNote = (story || step === 1) ? note1 : (step === 3 ? note3 : note2);
       targetNote.textContent = errMsg; targetNote.hidden = false;
+      said(errMsg);
     };
     if (post1Btn) post1Btn.addEventListener('click', submit);
     const openPreview = async () => {
@@ -1054,11 +1136,11 @@
 
   /* ---- The viewer: Instagram-exact bar (Send message..., Heart, Comment, Share, + Highlight on mine),
      completion timer (5s each), hold to pause, tap right/left, double-tap heart burst. */
-  function view(groups, gi, mine) {
-    if (!groups || !groups[gi]) return;
+  function view(groups, gi, mine, si) {
+    if (!groups || !groups[gi] || !groups[gi].stories || !groups[gi].stories.length) return;
     const v = document.createElement('div'); v.className = 'nst-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Story');
     document.body.appendChild(v);
-    let g = gi, s = 0, timer = 0, raf = 0, tapTimer = 0, paused = false, elapsed = 0, startedAt = 0, lastTap = 0, downAt = 0, suppressTap = false, activeVid = null;
+    let g = gi, s = Math.max(0, Math.min(si || 0, groups[gi].stories.length - 1)), timer = 0, raf = 0, tapTimer = 0, paused = false, elapsed = 0, startedAt = 0, lastTap = 0, downAt = 0, suppressTap = false, activeVid = null;
     const DUR = 5000;
     const MUTE_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>';
     const SOUND_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>';
@@ -1138,7 +1220,7 @@
       v.innerHTML = `<div class="nst-bars" aria-label="Story progress">${grp.stories.map((_, i) => `<i><b style="width:${i < s ? 100 : 0}%"></b></i>`).join('')}</div>
         <div class="nst-hd"><span class="nst-av">${face(a)}</span><div>${esc(a.username || a.display_name || '')}<small>${ago(st.created_at)}${st.place && st.place.name ? ' · ' + esc(st.place.name) : ''}</small></div>
         <button type="button" data-more aria-label="More options for this story">${DOTS}</button><button type="button" data-x aria-label="Close">${X}</button></div>
-        <div class="nst-ph">${stVid
+        <div class="nst-ph"><span class="nst-spin" data-st-spin></span>${stVid
           ? `<video src="${esc(st.photo_url)}" playsinline webkit-playsinline autoplay muted preload="auto"></video><button type="button" class="nst-vid-mute" data-st-mute aria-label="Unmute story video">${MUTE_IC}</button>`
           : `<img src="${esc(st.photo_url)}" alt="">`}<div class="nst-burst" aria-hidden="true">${HEART}</div><button type="button" class="l" aria-label="Previous"></button><button type="button" class="r" aria-label="Next"></button></div>
         <div class="nst-foot">
@@ -1247,7 +1329,31 @@
         ], { onClose: () => resume(bar) });
       };
       if (!st.seen_by_me) { st.seen_by_me = true; req(`/api/stories/${encodeURIComponent(st.id)}/seen`, { method: 'PUT' }); }
-      runClock(bar);
+      const spin = v.querySelector('[data-st-spin]');
+      const phImg = v.querySelector('.nst-ph img');
+      const showLoadErr = () => {
+        if (spin) spin.remove();
+        if (phImg) phImg.style.display = 'none';
+        if (activeVid) activeVid.style.display = 'none';
+        if (ph && !ph.querySelector('.nst-err')) ph.insertAdjacentHTML('beforeend', '<div class="nst-err">Could not load this story. Tap to continue.</div>');
+        runClock(bar);
+      };
+      if (activeVid) {
+        if (activeVid.readyState >= 2) { if (spin) spin.remove(); runClock(bar); }
+        else {
+          activeVid.addEventListener('canplay', () => { if (spin) spin.remove(); runClock(bar); }, { once: true });
+          activeVid.addEventListener('error', showLoadErr, { once: true });
+        }
+      } else if (phImg) {
+        if (phImg.complete && phImg.naturalWidth > 0) { if (spin) spin.remove(); runClock(bar); }
+        else {
+          phImg.addEventListener('load', () => { if (spin) spin.remove(); runClock(bar); }, { once: true });
+          phImg.addEventListener('error', showLoadErr, { once: true });
+        }
+      } else {
+        if (spin) spin.remove();
+        runClock(bar);
+      }
     }
     show();
   }
@@ -1275,6 +1381,7 @@
   };
   window.NAVI_STORIES = {
     load,
+    openById: openStoryById,
     forUserSync: userId => {
       if (!userId) return null;
       const grp = people.find(g => g && g.author && String(g.author.id) === String(userId) && g.stories && g.stories.length);
