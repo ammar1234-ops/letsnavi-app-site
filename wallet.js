@@ -692,5 +692,6 @@
   /* and in this tab (AT-01, AT-09): a sign in, a sign-out or an expired session redraws Wallet as the account or as a guest */
   window.addEventListener('navi:auth', () => { kept.clear(); refresh(); });
 
-  window.NAVI_WALLET = { rewardsOn: REWARDS_ON, tickets: openTickets, ticket: openTicket, rewards: openRewards, xp: openXP, leaderboard: openBoard, quests: openQuests, checkIn, refresh: () => { kept.clear(); refresh(); } };
+  window.NAVI_WALLET = { rewardsOn: REWARDS_ON, tickets: openTickets, ticket: openTicket, rewards: openRewards, xp: openXP, leaderboard: openBoard, quests: openQuests, checkIn, preload: () => Promise.all([drawWallet(), drawCommunity(), drawProfile()]), refresh: () => { kept.clear(); refresh(); } };
+  if (signedIn()) setTimeout(() => { drawWallet(); drawCommunity(); drawProfile(); }, 0);
 })();

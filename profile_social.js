@@ -91,8 +91,41 @@
     try { const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) return { status: r.status }; return { status: 200, j: await r.json() }; }
     catch (e) { return { status: 0 }; }
   }
+  const PROF_CACHE = 'atlas.profCache.v1';
+  const readProfCache = () => {
+    try {
+      if (localStorage.getItem('atlas.signedin') !== '1') return null;
+      return JSON.parse(localStorage.getItem(PROF_CACHE) || 'null');
+    } catch (e) { return null; }
+  };
+  const writeProfCache = patch => {
+    try {
+      if (!patch) { localStorage.removeItem(PROF_CACHE); return; }
+      const cur = readProfCache() || {};
+      localStorage.setItem(PROF_CACHE, JSON.stringify({ ...cur, ...patch, ts: Date.now() }));
+    } catch (e) {}
+  };
+  function paintMe(m) {
+    me = m;
+    const name = me.display_name || me.username || 'You';
+    const av = $('pfsAv');
+    if (me.avatar_url) av.innerHTML = `<img src="${esc(me.avatar_url)}" alt="" data-fb="${esc(name.charAt(0).toUpperCase())}" onerror="this.parentNode.textContent=this.dataset.fb||'N'">`; else av.textContent = name.charAt(0).toUpperCase();
+    $('pfsName').textContent = name;
+    $('pfsUser').textContent = me.username ? '@' + me.username : '';
+    if (!me.username) { const u = document.createElement('button'); u.type = 'button'; u.className = 'pfsetu'; u.textContent = 'Choose your username'; u.style.cssText = 'margin-top:6px;padding:0;border:0;background:none;color:var(--red,#ff1238);font:600 14px Inter,system-ui,sans-serif;cursor:pointer'; u.addEventListener('click', () => window.NAVI_SETTINGS && NAVI_SETTINGS.username()); $('pfsUser').appendChild(u); }
+    $('pfsBio').hidden = !me.bio; $('pfsBio').textContent = me.bio || '';
+    $('pfsAct').innerHTML = '';
+    social.querySelector('[data-topedit]').hidden = false;
+    av.classList.add('mine'); av.setAttribute('role', 'button'); av.setAttribute('tabindex', '0'); av.setAttribute('aria-label', 'Share a story or an experience');
+    av.dataset.has = me.avatar_url ? '1' : '';
+  }
+  function paintPage(p) {
+    $('pfsPosts').textContent = num(p.moment_count); $('pfsFollowers').textContent = num(p.follower_count); $('pfsFollowing').textContent = num(p.following_count);
+    if (p.show_xp && p.xp != null) { $('pfsXp').hidden = false; $('pfsXp').querySelector('b').textContent = num(p.xp); }
+    else { $('pfsXp').hidden = true; }
+  }
   function signedOut() {
-    me = null;
+    me = null; lastLoadAt = 0; writeProfCache(null);
     $('pfsAv').classList.remove('mine'); $('pfsAv').removeAttribute('role'); $('pfsAv').removeAttribute('tabindex'); $('pfsAv').textContent = 'N'; $('pfsAv').dataset.has = ''; $('pfsName').textContent = 'Your profile';
     $('pfsUser').textContent = 'Sign in to post moments, follow people and earn XP.';
     $('pfsBio').hidden = true; $('pfsXp').hidden = true;
@@ -128,34 +161,28 @@
     const r = await get(`/api/people/${encodeURIComponent(me.id)}/${tab}?limit=30`);
     if (seq !== gridSeq) return;
     items = r.status === 200 && r.j && Array.isArray(r.j.moments) ? r.j.moments : [];
+    if (tab === 'moments') writeProfCache({ moments: items });
     grid();
   }
-  async function load() {
-    if (window.NAVI_AUTH && !NAVI_AUTH.signedIn() && !(await NAVI_AUTH.check())) { signedOut(); return; } // AT-18
-    const r = await get('/api/people/me');
-    if (r.status !== 200 || !r.j || !r.j.id) { signedOut(); return; }
-    me = r.j;
-    const name = me.display_name || me.username || 'You';
-    const av = $('pfsAv');
-    if (me.avatar_url) av.innerHTML = `<img src="${esc(me.avatar_url)}" alt="" data-fb="${esc(name.charAt(0).toUpperCase())}" onerror="this.parentNode.textContent=this.dataset.fb||'N'">`; else av.textContent = name.charAt(0).toUpperCase();
-    $('pfsName').textContent = name;
-    $('pfsUser').textContent = me.username ? '@' + me.username : '';
-    if (!me.username) { const u = document.createElement('button'); u.type = 'button'; u.className = 'pfsetu'; u.textContent = 'Choose your username'; u.style.cssText = 'margin-top:6px;padding:0;border:0;background:none;color:var(--red,#ff1238);font:600 14px Inter,system-ui,sans-serif;cursor:pointer'; u.addEventListener('click', () => window.NAVI_SETTINGS && NAVI_SETTINGS.username()); $('pfsUser').appendChild(u); }
-    $('pfsBio').hidden = !me.bio; $('pfsBio').textContent = me.bio || '';
-    /* Posting is only from the plus on your photo (Ammar, 28 Nov 2026: "Remove both the edit profile and new post buttons"); the photo
-       opens Share a story, Share an experience and the profile photo (stories.js). */
-    $('pfsAct').innerHTML = '';
-    social.querySelector('[data-topedit]').hidden = false;
-    av.classList.add('mine'); av.setAttribute('role', 'button'); av.setAttribute('tabindex', '0'); av.setAttribute('aria-label', 'Share a story or an experience');
-    av.dataset.has = me.avatar_url ? '1' : '';
-    const page = await get(`/api/people/${encodeURIComponent(me.id)}`);
-    if (page.status === 200 && page.j) {
-      const p = page.j;
-      $('pfsPosts').textContent = num(p.moment_count); $('pfsFollowers').textContent = num(p.follower_count); $('pfsFollowing').textContent = num(p.following_count);
-      if (p.show_xp && p.xp != null) { $('pfsXp').hidden = false; $('pfsXp').querySelector('b').textContent = num(p.xp); }
-      else { $('pfsXp').hidden = true; }
-    }
-    loadGrid();
+  let lastLoadAt = 0, loadInFlight = null;
+  async function load(force) {
+    if (!force && loadInFlight) return loadInFlight;
+    if (!force && me && lastLoadAt && Date.now() - lastLoadAt < 30000) return;
+    loadInFlight = (async () => {
+      try {
+        if (window.NAVI_AUTH && !NAVI_AUTH.signedIn() && !(await NAVI_AUTH.check())) { signedOut(); return; } // AT-18
+        const r = await get('/api/people/me');
+        if (r.status === 401) { signedOut(); return; }
+        if (r.status !== 200 || !r.j || !r.j.id) return;
+        paintMe(r.j);
+        writeProfCache({ me: r.j });
+        const page = await get(`/api/people/${encodeURIComponent(r.j.id)}`);
+        if (page.status === 200 && page.j) { paintPage(page.j); writeProfCache({ page: page.j }); }
+        lastLoadAt = Date.now();
+        await loadGrid();
+      } finally { loadInFlight = null; }
+    })();
+    return loadInFlight;
   }
   social.querySelector('.pfstabs').addEventListener('click', e => {
     const b = e.target.closest('[data-t]'); if (!b || b.dataset.t === tab) return;
@@ -173,12 +200,30 @@
     v.addEventListener('click', ev => { if (ev.target === v || ev.target.closest('.x')) close(); });
     document.addEventListener('keydown', key); document.body.appendChild(v);
   });
-  // Load when Profile opens, and again after a sign in or out.
-  let seen = false;
-  new MutationObserver(() => { if (!pg.hidden && !seen) { seen = true; load(); } if (pg.hidden) { seen = false; show('profile'); } }).observe(pg, { attributes: true, attributeFilter: ['hidden'] });
-  window.addEventListener('storage', ev => { if (ev.key === 'atlas.signedin' && !pg.hidden) load(); });
+  // Refresh silently when Profile opens if stale; never wipe already-loaded profile on tab close.
+  new MutationObserver(() => {
+    if (!pg.hidden) load(false);
+    else show('profile');
+  }).observe(pg, { attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('storage', ev => { if (ev.key === 'atlas.signedin') { lastLoadAt = 0; load(true); } });
   // AT-01: signing in from Profile (the NAVI page opens over it) shows the account at once, not the guest view
-  window.addEventListener('navi:auth', () => { load(); });
-  window.NAVI_PROFILE = { reload: load, settings: () => show('settings') };
-  signedOut();
+  window.addEventListener('navi:auth', () => { lastLoadAt = 0; load(true); });
+  window.NAVI_PROFILE = { reload: () => load(true), preload: () => load(false), settings: () => show('settings') };
+  // Never flash the signed-out view for a signed-in user: hydrate cached profile immediately and preload in background.
+  const isSignedIn = (() => { try { return localStorage.getItem('atlas.signedin') === '1'; } catch (e) { return false; } })();
+  if (isSignedIn) {
+    const cached = readProfCache();
+    if (cached && cached.me) {
+      paintMe(cached.me);
+      if (cached.page) paintPage(cached.page);
+      if (Array.isArray(cached.moments)) { items = cached.moments; grid(); }
+    } else {
+      $('pfsAct').innerHTML = '';
+      $('pfsUser').textContent = '';
+      $('pfsName').textContent = '';
+    }
+    setTimeout(() => load(true), 0);
+  } else {
+    signedOut();
+  }
 })();

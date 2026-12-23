@@ -107,8 +107,15 @@
     return `<div class="pfrow"><span>Keep my NAVI history</span>${seg('stHist', keepHist())}</div>
       <button type="button" class="pfgo" data-act="clearhist"><span>Clear my NAVI history</span></button>`;
   }
+  const isSignedInFlag = () => { try { return localStorage.getItem('atlas.signedin') === '1'; } catch (e) { return false; } };
   function draw() {
     if (!acct) {
+      if (isSignedInFlag()) {
+        top.innerHTML = '';
+        foot.innerHTML = '';
+        compactStaticSections();
+        return;
+      }
       top.innerHTML = `<div class="pfblock"><div class="signin" style="margin:0"><div><b>Sign in for your full account.</b><span>Username, saved plans, interests and NAVI memory.</span></div><button class="plgo sm" data-signin>Sign in</button></div></div>
         <h3 class="pfsec">NAVI</h3><div class="pfblock rows">${histRows()}</div>`;
       foot.innerHTML = '';
@@ -385,6 +392,7 @@
   window.addEventListener('storage', ev => { if (ev.key === 'atlas.signedin' && !box.hidden) load(); });
   // and in this same tab (AT-01): signing in from the Settings card shows the account without a reload
   window.addEventListener('navi:auth', () => { load(); });
-  window.NAVI_SETTINGS = { reload: load, profile: () => window.NAVI_SETTINGS.username(), username: () => { const go = () => (acct ? PAGESET.profile() : (window.NAVI_API && NAVI_API.signin && NAVI_API.signin())); if (acct) go(); else load().then(go); } };
+  window.NAVI_SETTINGS = { reload: load, preload: () => (isSignedInFlag() ? load() : Promise.resolve()), profile: () => window.NAVI_SETTINGS.username(), username: () => { const go = () => (acct ? PAGESET.profile() : (window.NAVI_API && NAVI_API.signin && NAVI_API.signin())); if (acct) go(); else load().then(go); } };
   draw();
+  if (isSignedInFlag()) setTimeout(load, 0);
 })();

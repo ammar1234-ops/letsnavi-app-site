@@ -112,3 +112,25 @@ test('9. Messages show user PFP with story ring, tap PFP to view story or profil
   assert.match(social, /NAVI_STORIES\.openForUser/);
   assert.match(social, /NAVI_PEOPLE\.open/);
 });
+
+test('10. Signed-in users never see signed-out/unloaded flash; tabs preload and preserve state', () => {
+  const html = read('index.html');
+  assert.match(html, /<div class="signin" hidden><div><b>Sign in to see your tickets and XP/);
+  assert.match(html, /const _warmAll=/);
+  assert.match(html, /NAVI_PREM_CHECK/);
+
+  const premium = read('premium.js');
+  assert.match(premium, /atlas\.premCache\.v1/);
+  assert.doesNotMatch(premium, /if \(community\.hidden\) \{ if \(document\.querySelector\("#pgWallet"\)\.hidden\) \{ \+\+ticket; pending=false; paint\(null\); \}/);
+
+  const profile = read('profile_social.js');
+  assert.match(profile, /atlas\.profCache\.v1/);
+  assert.match(profile, /preload:\s*\(\)\s*=>\s*load\(false\)/);
+  assert.match(profile, /if \(isSignedIn\) \{/);
+
+  const settings = read('settings.js');
+  assert.match(settings, /if \(isSignedInFlag\(\)\)/);
+
+  const stories = read('stories.js');
+  assert.doesNotMatch(stories, /if \(!signedIn\(\) \|\| !pg \|\| pg\.hidden/);
+});

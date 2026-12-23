@@ -373,7 +373,21 @@
   const action = lock.querySelector('[data-upgrade]');
   const billing = () => window.NAVI_AUTH?.signedIn() && window.NAVI_PREMIUM &&
     (!(window.LetsNaviApp || /LetsNaviApp\//.test(navigator.userAgent)) || window.LetsNaviApp?.can?.includes('premium'));
-  let ticket = 0, member = null, shown = false, pending = false;
+  const PREM_CACHE = 'atlas.premCache.v1';
+  const readPremCache = () => {
+    try {
+      if (localStorage.getItem('atlas.signedin') !== '1') return null;
+      const x = JSON.parse(localStorage.getItem(PREM_CACHE) || 'null');
+      return x && typeof x.state === 'boolean' ? x.state : null;
+    } catch (_) { return null; }
+  };
+  const writePremCache = state => {
+    try {
+      if (typeof state === 'boolean') localStorage.setItem(PREM_CACHE, JSON.stringify({ state, ts: Date.now() }));
+      else localStorage.removeItem(PREM_CACHE);
+    } catch (_) {}
+  };
+  let ticket = 0, member = readPremCache(), shown = false, pending = false;
   const paint = state => {
     member = state;
     feed.hidden = state !== true;
@@ -385,6 +399,8 @@
       state === null ? 'Checking membership…' : 'Membership unavailable. Sign in or try again.';
     wallet.querySelector('[data-upgrade]').textContent = state === true ? 'Manage membership' : state === false ? 'Explore Premium' : 'Membership options';
   };
+  // Paint cached membership immediately so signed-in Premium users never see a lock/loading flash.
+  if (member !== null) paint(member);
   const original = window.PAGES.community;
   window.PAGES.community = () => {
     if (member === true) return original();
@@ -393,14 +409,17 @@
   async function verify(offer = false) {
     const id = ++ticket;
     pending = true;
-    paint(null);
+    // Never flash "Checking membership…" if we already know the user's state.
+    if (member === null) paint(null);
     try {
       const res = await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(9000)});
       const me = res.ok && await res.json();
       if (ticket !== id) return;
-      if (!me?.id || typeof me.premium !== 'boolean') { paint('unknown'); return; }
-      paint(me.premium);
-      if (me.premium && !community.hidden) original();
+      if (!me?.id || typeof me.premium !== 'boolean') { writePremCache(null); paint('unknown'); return; }
+      writePremCache(me.premium);
+      const changed = member !== me.premium;
+      if (changed) paint(me.premium);
+      if (me.premium && !community.hidden && (changed || !document.querySelector('#cmBody .nvs-feed'))) original();
       if (!offer || me.premium || shown || !billing() || !community.hidden || document.hidden ||
           document.querySelector('dialog[open],.nvdemo,.nvs-layer,body.touring,body.askopen,body.pageopen,input:focus,textarea:focus,[aria-modal=true]:not([hidden])')) return;
       const key = 'atlas.offer.v1.' + me.id;
@@ -421,12 +440,15 @@
     else window.NAVI_SOCIAL?.said('Membership options are unavailable in this version.');
   });
   lock.querySelector('[data-refresh]').onclick=()=>verify();
-  function reset(){
+  function reset(authChanged){
     ++ticket; pending = false; shown = false;
     if (promo.open) promo.close();
-    paint(null);
-    document.querySelector('#cmBody').replaceChildren();
-    if (!community.hidden || !document.querySelector('#pgWallet').hidden) verify();
+    if (authChanged) {
+      writePremCache(null);
+      paint(null);
+      document.querySelector('#cmBody').replaceChildren();
+    }
+    if (authChanged || !community.hidden || !document.querySelector('#pgWallet').hidden || readPremCache() !== null) verify();
     schedule();
   }
   let timer;
@@ -434,13 +456,18 @@
     clearTimeout(timer);
     timer=setTimeout(()=>{if(!shown && !document.hidden && billing() && community.hidden)verify(true);},15000);
   }
-  window.addEventListener('navi:auth',reset);
-  window.addEventListener('storage',e=>{if(e.key==='atlas.signedin')reset();});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reset();});
+  window.addEventListener('navi:auth',()=>reset(true));
+  window.addEventListener('storage',e=>{if(e.key==='atlas.signedin')reset(true);});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reset(false);});
+  window.NAVI_PREM_CHECK = () => verify(false);
+  // Pre-verify silently right away when signed in.
+  if (window.NAVI_AUTH?.signedIn?.() || localStorage.getItem('atlas.signedin') === '1') {
+    setTimeout(() => verify(false), 0);
+  }
   new MutationObserver(()=>{
-    if (community.hidden) { if (document.querySelector("#pgWallet").hidden) { ++ticket; pending=false; paint(null); } document.querySelector('#cmBody').replaceChildren(); schedule(); }
+    if (community.hidden) { schedule(); }
   }).observe(community,{attributes:true,attributeFilter:['hidden']});
-  new MutationObserver(()=>{if(!document.querySelector('#pgWallet').hidden)verify();}).observe(document.querySelector('#pgWallet'),{attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(()=>{if(!document.querySelector('#pgWallet').hidden && member === null)verify();}).observe(document.querySelector('#pgWallet'),{attributes:true,attributeFilter:['hidden']});
   document.addEventListener('click',e=>{if(e.target.closest('[data-tab="explore"]')&&!shown)schedule();});
-  reset();
+  reset(false);
 })();

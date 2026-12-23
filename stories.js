@@ -249,7 +249,7 @@
   let revision = 0;
   async function load() {
     const request = ++revision;
-    if (!signedIn() || !pg || pg.hidden || !pg.querySelector('.cmin:not([hidden])')) { me = null; people = []; draw(); return; }
+    if (!signedIn()) { me = null; people = []; draw(); return; }
     const [m, f] = await Promise.all([whoAmI(), req('/api/stories/feed')]);
     if (revision !== request) return;
     me = m; people = f.status === 200 && f.j && Array.isArray(f.j.people) ? f.j.people.filter(g => g && g.author && Array.isArray(g.stories) && g.stories.length) : [];
