@@ -1178,6 +1178,41 @@
     new MutationObserver(() => { if (!pg.hidden) load(); }).observe(pg, { attributes: true, attributeFilter: ['hidden'] });
     if (!pg.hidden) load();
   }
+  const storiesFor = async userId => {
+    if (!userId || !signedIn()) return null;
+    const uid = String(userId);
+    let grp = people.find(g => g && g.author && String(g.author.id) === uid && g.stories && g.stories.length);
+    if (!grp) {
+      const f = await req('/api/stories/feed');
+      if (f.status === 200 && f.j && Array.isArray(f.j.people)) {
+        people = f.j.people.filter(g => g && g.author && Array.isArray(g.stories) && g.stories.length);
+        draw();
+        grp = people.find(g => String(g.author.id) === uid);
+      }
+    }
+    return grp || null;
+  };
+  window.NAVI_STORIES = {
+    load,
+    forUserSync: userId => {
+      if (!userId) return null;
+      const grp = people.find(g => g && g.author && String(g.author.id) === String(userId) && g.stories && g.stories.length);
+      if (!grp) return null;
+      return { has: true, unseen: grp.stories.some(s => !s.seen_by_me), group: grp };
+    },
+    forUser: async userId => {
+      const grp = await storiesFor(userId);
+      if (!grp) return { has: false, unseen: false, group: null };
+      return { has: true, unseen: grp.stories.some(s => !s.seen_by_me), group: grp };
+    },
+    openForUser: async userId => {
+      const grp = await storiesFor(userId);
+      if (!grp) return false;
+      const isMine = !!(me && String(grp.author.id) === String(me.id));
+      view([grp], 0, isMine);
+      return true;
+    },
+  };
 
 
   /* ---- Profile photo: tap the photo on your profile */

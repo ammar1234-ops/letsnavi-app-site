@@ -98,3 +98,17 @@ test('8. Critical REVIEW fixes applied across index.html, profile_social.js, hea
   const heat = read('heat_core.js');
   assert.match(heat, /p\.ra != null \? p\.ra : p\.s/);
 });
+
+test('9. Messages show user PFP with story ring, tap PFP to view story or profile, tap name for profile', () => {
+  const stories = read('stories.js');
+  assert.match(stories, /window\.NAVI_STORIES\s*=/);
+  assert.match(stories, /openForUser:/);
+  assert.match(stories, /forUser:/);
+
+  const social = read('social.js');
+  assert.match(social, /nvs-dm-avbtn/);
+  assert.match(social, /nvs-dm-meta/);
+  assert.match(social, /nvs-m-av/);
+  assert.match(social, /NAVI_STORIES\.openForUser/);
+  assert.match(social, /NAVI_PEOPLE\.open/);
+});

@@ -43,6 +43,25 @@
   @keyframes nvs-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
   .nvs-top{flex:none;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--ln-top,0px)) 14px 10px;border-bottom:1px solid var(--line-2,#2a2c33)}
   .nvs-top h2{margin:0;font:700 17px/1 Inter,system-ui,sans-serif;flex:1}
+  .nvs-dm-peer{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left}
+  .nvs-dm-avbtn{flex:none;position:relative;padding:2px;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center}
+  .nvs-dm-avbtn.has-story{background:var(--line-2,#3a3d47)}
+  .nvs-dm-avbtn.has-story.unseen{background:var(--red,#ff1238)}
+  .nvs-dm-avbtn .nvs-av{width:36px;height:36px;font-size:14px;box-shadow:0 0 0 2px var(--ink,#050506)}
+  html[data-theme=light] .nvs-dm-avbtn .nvs-av{box-shadow:0 0 0 2px #f6f6f8}
+  .nvs-dm-meta{flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+  .nvs-dm-meta b{font:700 15.5px/1.15 Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nvs-dm-meta small{font:500 12px/1.15 Inter,system-ui,sans-serif;color:var(--muted,#9b9ba1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nvs-mrow{display:flex;align-items:flex-end;gap:8px;align-self:flex-start;max-width:86%;flex:none}
+  .nvs-mrow.me{align-self:flex-end;justify-content:flex-end}
+  .nvs-mrow .nvs-b{max-width:100%}
+  .nvs-m-av{flex:none;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;overflow:hidden;display:grid;place-items:center;margin-bottom:2px}
+  .nvs-m-av .nvs-av{width:26px;height:26px;font-size:11px}
+  .nvs-row .nvs-ib-av{flex:none;padding:2px;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center}
+  .nvs-row .nvs-ib-av.has-story{background:var(--line-2,#3a3d47)}
+  .nvs-row .nvs-ib-av.has-story.unseen{background:var(--red,#ff1238)}
+  .nvs-row .nvs-ib-av .nvs-av{width:40px;height:40px;font-size:15px;box-shadow:0 0 0 2px var(--ink,#050506)}
+  html[data-theme=light] .nvs-row .nvs-ib-av .nvs-av{box-shadow:0 0 0 2px #f6f6f8}
   .nvs-ib{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;cursor:pointer;position:relative;padding:0}
   .nvs-ib .nvs-dot{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--red,#ff1238);color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center}
   .nvs-ib .nvs-dot[hidden]{display:none}
@@ -522,13 +541,41 @@
     /* Message requests (28 Nov 2026): someone who is not a friend wrote first. Requests come first, marked; answering one makes it
        an ordinary thread. */
     all.sort((x, y) => (y.request ? 1 : 0) - (x.request ? 1 : 0));
-    L.body.innerHTML = all.map(c => {
-      const rawTxt = c.last_text || (c.last_message && c.last_message.text) || c.preview || '';
-      const msgPrev = rawTxt && /^\[\[voice:/.test(rawTxt) ? 'Voice note' : (rawTxt || kinds[c.last_kind] || 'Tap to view messages');
-      return `<button type="button" class="nvs-row${c.unread ? ' unread' : ''}" data-c="${esc(c.id)}">${avatar(c.person)}<div class="t"><b>${esc(c.person.display_name || c.person.username)}</b>${c.request ? '<span class="nvs-req">Request</span>' : ''}
-      <small style="color:var(--text,#fff);opacity:.78">${esc(msgPrev)} · ${ago(c.updated_at)}</small></div>${c.unread ? '<span class="u"></span>' : ''}</button>`;
-    }).join('');
-    L.body.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = all.find(x => String(x.id) === b.dataset.c); if (c) { b.classList.remove('unread'); b.querySelector('.u')?.remove(); thread(c); } });
+    const paintInbox = () => {
+      L.body.innerHTML = all.map(c => {
+        const rawTxt = c.last_text || (c.last_message && c.last_message.text) || c.preview || '';
+        const msgPrev = rawTxt && /^\[\[voice:/.test(rawTxt) ? 'Voice note' : (rawTxt || kinds[c.last_kind] || 'Tap to view messages');
+        const stInfo = window.NAVI_STORIES && NAVI_STORIES.forUserSync ? NAVI_STORIES.forUserSync(c.person.id) : null;
+        const stCls = stInfo && stInfo.has ? (stInfo.unseen ? ' has-story unseen' : ' has-story') : '';
+        return `<div class="nvs-row${c.unread ? ' unread' : ''}" data-c="${esc(c.id)}" role="button" tabindex="0"><button type="button" class="nvs-ib-av${stCls}" data-pav="${esc(c.person.id)}" aria-label="${stInfo && stInfo.has ? 'View story' : 'View profile'}">${avatar(c.person)}</button><div class="t"><b>${esc(c.person.display_name || c.person.username)}</b>${c.request ? '<span class="nvs-req">Request</span>' : ''}
+        <small style="color:var(--text,#fff);opacity:.78">${esc(msgPrev)} · ${ago(c.updated_at)}</small></div>${c.unread ? '<span class="u"></span>' : ''}</div>`;
+      }).join('');
+    };
+    paintInbox();
+    if (window.NAVI_STORIES && NAVI_STORIES.load) NAVI_STORIES.load().then(() => { if (L.body.isConnected) paintInbox(); }).catch(() => {});
+    const openPeerProfile = person => {
+      if (!person) return;
+      const target = person.username || person.id;
+      if (window.NAVI_PEOPLE && NAVI_PEOPLE.open) NAVI_PEOPLE.open(target);
+    };
+    L.body.addEventListener('click', async e => {
+      const avBtn = e.target.closest('[data-pav]');
+      if (avBtn) {
+        e.stopPropagation();
+        const uid = avBtn.dataset.pav;
+        const rowEl = avBtn.closest('[data-c]');
+        const c = rowEl && all.find(x => String(x.id) === rowEl.dataset.c);
+        if (window.NAVI_STORIES && NAVI_STORIES.openForUser && (await NAVI_STORIES.openForUser(uid))) {
+          setTimeout(() => { if (L.body.isConnected) paintInbox(); }, 250);
+          return;
+        }
+        if (c) openPeerProfile(c.person);
+        return;
+      }
+      const b = e.target.closest('[data-c]'); if (!b) return;
+      const c = all.find(x => String(x.id) === b.dataset.c);
+      if (c) { b.classList.remove('unread'); b.querySelector('.u')?.remove(); thread(c); }
+    });
   }
   async function thread(c) {
     const L = layer(c.person.display_name || c.person.username, paintCounts);
@@ -604,6 +651,41 @@
     prev.querySelector('button').addEventListener('click', () => setMedia(null, false, 0));
     const me = await myId();
     const top = L.el.querySelector('.nvs-top');
+    const titleEl = top.querySelector('h2');
+    const openPeerProfile = () => {
+      const target = (c.person && (c.person.username || c.person.id)) || '';
+      if (target && window.NAVI_PEOPLE && NAVI_PEOPLE.open) NAVI_PEOPLE.open(target);
+    };
+    const peerWrap = document.createElement('div');
+    peerWrap.className = 'nvs-dm-peer';
+    peerWrap.innerHTML = `<button type="button" class="nvs-dm-avbtn" data-peer-av aria-label="View profile or story">${avatar(c.person)}</button>
+      <button type="button" class="nvs-dm-meta" data-peer-prof aria-label="Open profile"><b>${esc(c.person.display_name || c.person.username)}</b>${c.person.username ? `<small>@${esc(c.person.username)}</small>` : ''}</button>`;
+    if (titleEl) titleEl.replaceWith(peerWrap);
+    else top.appendChild(peerWrap);
+    const peerAvBtn = peerWrap.querySelector('[data-peer-av]');
+    const peerProfBtn = peerWrap.querySelector('[data-peer-prof]');
+    let peerHasStory = false;
+    const paintPeerRing = info => {
+      peerHasStory = !!(info && info.has);
+      peerAvBtn.classList.toggle('has-story', peerHasStory);
+      peerAvBtn.classList.toggle('unseen', !!(info && info.unseen));
+      peerAvBtn.setAttribute('aria-label', peerHasStory ? 'View story' : 'View profile');
+    };
+    if (window.NAVI_STORIES) {
+      if (NAVI_STORIES.forUserSync) paintPeerRing(NAVI_STORIES.forUserSync(c.person.id));
+      if (NAVI_STORIES.forUser) NAVI_STORIES.forUser(c.person.id).then(paintPeerRing).catch(() => {});
+    }
+    peerAvBtn.addEventListener('click', async () => {
+      if (peerHasStory && window.NAVI_STORIES && NAVI_STORIES.openForUser) {
+        const opened = await NAVI_STORIES.openForUser(c.person.id);
+        if (opened) {
+          setTimeout(() => { if (window.NAVI_STORIES && NAVI_STORIES.forUser) NAVI_STORIES.forUser(c.person.id).then(paintPeerRing).catch(() => {}); }, 250);
+          return;
+        }
+      }
+      openPeerProfile();
+    });
+    peerProfBtn.addEventListener('click', openPeerProfile);
     top.insertAdjacentHTML('beforeend', `<button type="button" class="nvs-dots" data-tmenu aria-label="More options for this conversation">${I.dots}</button>`);
     top.querySelector('[data-tmenu]').addEventListener('click', () => othersMenu('Conversation', c.person, null, '', () => L.close()));
     const scrollEnd = () => { requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); };
@@ -639,7 +721,9 @@
       } else {
         inner = esc(m.text || '');
       }
-      return `<div class="nvs-b${mine ? ' me' : ''}${imgOnly ? ' nvs-imgonly' : ''}${hasRx ? ' has-rx' : ''}" data-mid="${esc(m.id)}">${inner}<span class="nvs-rx-burst" aria-hidden="true">❤️</span>${rxHtml(m)}</div>`;
+      const bHtml = `<div class="nvs-b${mine ? ' me' : ''}${imgOnly ? ' nvs-imgonly' : ''}${hasRx ? ' has-rx' : ''}" data-mid="${esc(m.id)}">${inner}<span class="nvs-rx-burst" aria-hidden="true">❤️</span>${rxHtml(m)}</div>`;
+      if (mine) return `<div class="nvs-mrow me">${bHtml}</div>`;
+      return `<div class="nvs-mrow"><button type="button" class="nvs-m-av" data-msg-prof aria-label="View @${esc(c.person.username || c.person.display_name)}'s profile">${avatar(c.person)}</button>${bHtml}</div>`;
     };
     const updateBubbleRx = (m, reactions) => {
       m.reactions = Array.isArray(reactions) ? reactions : [];
@@ -695,7 +779,9 @@
           if (d.status === 204 || d.status === 200) {
             const idx = msgs.findIndex(x => String(x.id) === String(m.id));
             if (idx >= 0) msgs.splice(idx, 1);
-            el.remove(); said('Message unsent.');
+            const row = el.closest('.nvs-mrow');
+            if (row) row.remove(); else el.remove();
+            said('Message unsent.');
           } else said(errDetail(d.j, 'Could not unsend message.'));
         } else if (kind === 'report') {
           report(`/api/conversations/${encodeURIComponent(c.id)}/messages/${encodeURIComponent(m.id)}/reports`, 'this message');
@@ -715,6 +801,7 @@
     ['pointerup', 'pointerleave', 'pointercancel', 'scroll'].forEach(t => box.addEventListener(t, () => clearTimeout(hold), { passive: true }));
     box.addEventListener('contextmenu', e => { const el = e.target.closest('[data-mid]'); if (!el) return; e.preventDefault(); clearTimeout(hold); openMsgActions(el); });
     box.addEventListener('click', e => {
+      if (e.target.closest('[data-msg-prof]')) { openPeerProfile(); return; }
       const chip = e.target.closest('[data-rx]');
       if (chip) {
         const el = chip.closest('[data-mid]');
