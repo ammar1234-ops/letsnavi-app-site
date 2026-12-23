@@ -291,8 +291,10 @@
         text = text.slice(0, 500);
       }
       btn.disabled = true; note.hidden = true;
+      try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('light'); } catch (err) {}
       const p = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`, { method: 'POST', body: JSON.stringify({ text }) });
       if (p.status === 201 && p.j) {
+        try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {}
         all.push(p.j);
         renderList(all);
         const inserted = list.querySelector(`[data-cid="${CSS && CSS.escape ? CSS.escape(String(p.j.id)) : p.j.id}"]`);
@@ -300,6 +302,7 @@
         else list.scrollTop = list.scrollHeight;
         input.value = ''; clearReply(false); m.comment_count = (m.comment_count || 0) + 1; onCount && onCount(m.comment_count);
       } else {
+        try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {}
         note.hidden = false;
         note.textContent = p.status === 401 ? 'Sign in to comment.' : p.status === 422 ? ((p.j && p.j.detail && (p.j.detail.message || p.j.detail)) || 'That comment cannot be posted.') : p.status === 429 ? 'You have written a lot of comments today. Try again tomorrow.' : 'Your comment did not send. Try again.';
         btn.disabled = false;
@@ -465,15 +468,16 @@
     input.addEventListener('focus', () => { setTimeout(() => { box.scrollTop = box.scrollHeight; }, 120); setTimeout(() => { box.scrollTop = box.scrollHeight; }, 350); });
     form.addEventListener('submit', async e => {
       e.preventDefault(); const text = input.value.trim(); if (!text && !photo) return; btn.disabled = true; note.hidden = true;
+      try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('light'); } catch (err) {}
       let p;
       if (photo) {
         const fd = new FormData(); fd.append('photo', photo, 'photo.jpg'); if (text) fd.append('text', text);
         try { const r2 = await fetch(`/api/conversations/${encodeURIComponent(c.id)}/photos`, { method: 'POST', body: fd, credentials: 'same-origin' }); p = { status: r2.status, j: await r2.json().catch(() => null) }; }
         catch (x) { p = { status: 0, j: null }; }
-        if (p.status === 413 || p.status === 415) { note.hidden = false; note.textContent = p.status === 413 ? 'That photo is too big.' : 'That file is not a photo.'; ready(); return; }
+        if (p.status === 413 || p.status === 415) { try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {} note.hidden = false; note.textContent = p.status === 413 ? 'That photo is too big.' : 'That file is not a photo.'; ready(); return; }
       } else p = await api(`/api/conversations/${encodeURIComponent(c.id)}/messages`, { method: 'POST', body: JSON.stringify({ text }) });
-      if (p.status === 201 && p.j) { if (!msgs.length) box.innerHTML = ''; msgs.push(p.j); box.insertAdjacentHTML('beforeend', bubble(p.j)); box.scrollTop = box.scrollHeight; input.value = ''; setPhoto(null); }
-      else { note.hidden = false; note.textContent = p.status === 422 ? ((p.j && p.j.detail && (p.j.detail.message || p.j.detail)) || 'That message cannot be sent.') : p.status === 429 ? 'Too many messages this hour. Wait and try again.' : 'Your message did not send. Try again.'; btn.disabled = false; }
+      if (p.status === 201 && p.j) { try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {} if (!msgs.length) box.innerHTML = ''; msgs.push(p.j); box.insertAdjacentHTML('beforeend', bubble(p.j)); box.scrollTop = box.scrollHeight; input.value = ''; setPhoto(null); }
+      else { try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {} note.hidden = false; note.textContent = p.status === 422 ? ((p.j && p.j.detail && (p.j.detail.message || p.j.detail)) || 'That message cannot be sent.') : p.status === 429 ? 'Too many messages this hour. Wait and try again.' : 'Your message did not send. Try again.'; btn.disabled = false; }
     });
   }
 

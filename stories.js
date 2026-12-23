@@ -159,9 +159,10 @@
   .ig-opt-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:2px 0;border:0;background:transparent;color:inherit;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
   .ig-opt-row small{color:var(--muted,#9b9ba1);font-weight:500;font-size:13px}
   .ig-share-foot{padding:12px 16px;display:flex;gap:10px}
-  .ig-share-btn{flex:1;height:48px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 15px var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
+  .ig-share-btn{flex:1;height:48px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 15px var(--mono,Inter,system-ui,sans-serif);cursor:pointer;transition:transform .12s cubic-bezier(.22,1,.36,1)}
+  .ig-share-btn:active,.ig-prev-btn:active{transform:scale(.97)}
   .ig-share-btn:disabled{opacity:.45;cursor:default}
-  .ig-prev-btn{height:48px;padding:0 20px;border-radius:999px;border:1px solid #2a2c33;background:#09090b;color:#fff;font:700 14px var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
+  .ig-prev-btn{height:48px;padding:0 20px;border-radius:999px;border:1px solid #2a2c33;background:#09090b;color:#fff;font:700 14px var(--mono,Inter,system-ui,sans-serif);cursor:pointer;transition:transform .12s cubic-bezier(.22,1,.36,1)}
   html[data-theme=light] .ig-prev-btn{border-color:#d6d7dd;background:#fff;color:#111216}
   .ig-preview-card{border:1px solid #141417;background:#09090b;border-radius:18px;overflow:hidden}
   html[data-theme=light] .ig-preview-card{border-color:#e4e5ea;background:#fff}
@@ -708,6 +709,7 @@
     if (saveDraft1Btn) saveDraft1Btn.addEventListener('click', saveDraft);
     const submit = async () => {
       if (!file) return;
+      try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('medium'); } catch (e) {}
       nextBtn.disabled = true; shareBtn.disabled = true;
       if (post1Btn) post1Btn.disabled = true;
       if (saveDraft1Btn) saveDraft1Btn.disabled = true;
@@ -722,6 +724,7 @@
       if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', visibility); fd.append('experience', (visibility === 'public' && place && place.id) ? 'true' : 'false'); fd.append('on_profile', 'true'); if (taggedIds.size) fd.append('tagged', Array.from(taggedIds).join(',')); }
       const r = await req(story ? '/api/stories' : '/api/moments', { method: 'POST', body: fd });
       if (r.status === 201) {
+        try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (e) {}
         if (draftId) deleteDraft(draftId);
         cleanup(); said(story ? 'Your story is up for 24 hours.' : place ? `Your post at ${place.name} is up.` : 'Your post is up.');
         if (story) load();
@@ -730,6 +733,7 @@
         return;
       }
       if (r.status === 409) { cleanup(); said('Choose a username first.'); window.NAVI_SETTINGS && NAVI_SETTINGS.username(); return; }
+      try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (e) {}
       nextBtn.disabled = false; shareBtn.disabled = false;
       if (post1Btn) { post1Btn.disabled = false; post1Btn.textContent = 'Post'; }
       if (saveDraft1Btn) saveDraft1Btn.disabled = false;
@@ -966,6 +970,7 @@
         msgIn.addEventListener('keydown', async e => {
           if (e.key !== 'Enter') return;
           const text = msgIn.value.trim(); if (!text) return;
+          try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('light'); } catch (err) {}
           msgIn.value = ''; msgIn.blur();
           try {
             const r = await req(`/api/stories/${encodeURIComponent(st.id)}/reply`, {
@@ -973,8 +978,13 @@
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ body: text })
             });
-            if (r.status === 200 || r.status === 201) said('Message sent.');
-            else said((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'Could not send message.');
+            if (r.status === 200 || r.status === 201) {
+              try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {}
+              said('Message sent.');
+            } else {
+              try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {}
+              said((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'Could not send message.');
+            }
           } catch (err) {
             said('Could not send message.');
           }
