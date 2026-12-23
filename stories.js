@@ -145,7 +145,17 @@
   .ig-thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:#141417}
   .ig-cap-row textarea{flex:1;min-height:76px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
   .ig-cap-inline{margin-top:12px}
-  .ig-cap-inline textarea{width:100%;box-sizing:border-box;min-height:92px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
+  .ig-cap-inline textarea{width:100%;box-sizing:border-box;min-height:84px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
+  .ig-aud-card{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .ig-aud-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 14.5px Inter,system-ui,sans-serif}
+  .ig-aud-pills{display:flex;gap:6px}
+  .ig-aud-pills button{height:30px;padding:0 14px;border-radius:999px;border:1px solid #2a2c33;background:transparent;color:var(--muted,#9b9ba1);font:600 12.5px var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
+  .ig-aud-pills button[aria-pressed=true]{border-color:var(--red,#ff1238);color:#fff;background:rgba(255,18,56,.14)}
+  html[data-theme=light] .ig-aud-pills button{border-color:#d6d7dd;color:#5a5d66}
+  html[data-theme=light] .ig-aud-pills button[aria-pressed=true]{color:#111216}
+  .ig-aud-note{font:500 12px/1.35 Inter,system-ui,sans-serif;color:var(--muted,#9b9ba1)}
+  .ig-step1-acts{display:flex;gap:10px;margin-top:12px}
+  .ig-prev-btn:disabled{opacity:.4;cursor:default}
   .ig-opt-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:2px 0;border:0;background:transparent;color:inherit;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
   .ig-opt-row small{color:var(--muted,#9b9ba1);font-weight:500;font-size:13px}
   .ig-share-foot{padding:12px 16px;display:flex;gap:10px}
@@ -446,7 +456,21 @@
           </div>
           <span class="ig-pinch-hint">Pinch to zoom · Drag to align</span>
         </div>
-        ${story ? '' : `<div class="ig-card ig-cap-inline"><textarea data-cap-inline maxlength="280" placeholder="Write a caption…" aria-label="Caption"></textarea></div>`}
+        ${story ? '' : `<div class="ig-card ig-cap-inline"><textarea data-cap-inline maxlength="280" placeholder="Write a caption…" aria-label="Caption"></textarea></div>
+        <div class="ig-card ig-aud-card">
+          <div class="ig-aud-row">
+            <span>Audience</span>
+            <div class="ig-aud-pills" role="group" aria-label="Audience">
+              <button type="button" data-vis="public" aria-pressed="true">Public</button>
+              <button type="button" data-vis="friends" aria-pressed="false">Friends</button>
+            </div>
+          </div>
+          <small class="ig-aud-note" data-vis-note>Posting to Public may put this post on For You / Nearby.</small>
+        </div>
+        <div class="ig-step1-acts">
+          <button type="button" class="ig-prev-btn" data-save-draft1 disabled>Save draft</button>
+          <button type="button" class="ig-share-btn" data-post1 disabled>Post</button>
+        </div>`}
         <div class="nvs-note" data-note1 hidden style="margin-top:12px"></div>
       </div>
       <div class="ig-step2" data-pane="2" hidden>
@@ -458,7 +482,7 @@
           <button type="button" class="ig-opt-row" data-tag><span>Add location</span><small>Tag a place ›</small></button>
           <div class="nst-chosen" hidden></div>
         </div>
-        <div class="ig-card"><div class="ig-opt-row" style="cursor:default"><span>Audience</span><small>Public</small></div></div>
+        <div class="ig-card"><div class="ig-opt-row" style="cursor:default"><span>Audience</span><small data-vis-step2>Public</small></div></div>
         <div class="nvs-note" data-note2 hidden></div>
       </div>
       <div class="ig-step2" data-pane="3" hidden>
@@ -477,9 +501,18 @@
     const closeBtn = $q('[data-close]'), nextBtn = $q('[data-next]'), shareBtn = $q('[data-share]');
     const stage = $q('[data-stage]'), input = $q('input[type=file]'), img = $q('.ig-stage img'), empty = $q('.ig-stage-empty'), fitBtn = $q('[data-fit]');
     const thumb = $q('.ig-thumb'), cap = $q('.ig-step2 textarea'), capInline = $q('[data-cap-inline]'), tagBtn = $q('[data-tag]'), chosen = $q('.nst-chosen');
+    const saveDraft1Btn = $q('[data-save-draft1]'), post1Btn = $q('[data-post1]'), visNote = $q('[data-vis-note]'), visStep2 = $q('[data-vis-step2]');
     const note1 = $q('[data-note1]'), note2 = $q('[data-note2]'), note3 = $q('[data-note3]');
     const cropBar = $q('[data-cropbar]');
-    let file = null, place = (draft && draft.place) || null, step = 1, previewUrl = '', previewBlobUrl = '', ratio = (draft && draft.ratio) || '3/4', draftId = (draft && draft.id) || '';
+    let file = null, place = (draft && draft.place) || null, step = 1, previewUrl = '', previewBlobUrl = '', ratio = (draft && draft.ratio) || '3/4', draftId = (draft && draft.id) || '', visibility = (draft && draft.visibility) || 'public';
+    const setVisibility = v => {
+      visibility = v === 'friends' ? 'friends' : 'public';
+      comp.querySelectorAll('[data-vis]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vis === visibility ? 'true' : 'false'));
+      if (visNote) visNote.textContent = visibility === 'public' ? 'Posting to Public may put this post on For You / Nearby.' : 'Only your friends can see this post.';
+      if (visStep2) visStep2.textContent = visibility === 'public' ? 'Public' : 'Friends';
+    };
+    comp.querySelectorAll('[data-vis]').forEach(b => b.addEventListener('click', () => setVisibility(b.dataset.vis)));
+    setVisibility(visibility);
     if (draft && draft.caption) { cap.value = draft.caption; if (capInline) capInline.value = draft.caption; }
     if (capInline) {
       capInline.addEventListener('input', () => { cap.value = capInline.value; });
@@ -627,6 +660,8 @@
       resetCrop();
       img.src = previewUrl; img.hidden = false; empty.hidden = true; fitBtn.hidden = false; if (cropBar) cropBar.hidden = false;
       thumb.src = previewUrl; nextBtn.disabled = false;
+      if (saveDraft1Btn) saveDraft1Btn.disabled = false;
+      if (post1Btn) post1Btn.disabled = false;
     };
     input.addEventListener('change', () => {
       const picked = input.files && input.files[0];
@@ -659,6 +694,7 @@
         caption: cap.value.trim(),
         place: place ? { ...place } : null,
         ratio,
+        visibility,
         fit: stage.classList.contains('fit'),
         updatedAt: new Date().toISOString(),
       };
@@ -669,17 +705,21 @@
       said('Draft saved.');
     };
     saveDraftBtn.addEventListener('click', saveDraft);
+    if (saveDraft1Btn) saveDraft1Btn.addEventListener('click', saveDraft);
     const submit = async () => {
       if (!file) return;
       nextBtn.disabled = true; shareBtn.disabled = true;
+      if (post1Btn) post1Btn.disabled = true;
+      if (saveDraft1Btn) saveDraft1Btn.disabled = true;
       const prevShare = shareBtn.textContent;
-      if (story) nextBtn.textContent = 'Sharing…'; else shareBtn.textContent = 'Sharing…';
+      if (story) nextBtn.textContent = 'Sharing…';
+      else { shareBtn.textContent = 'Sharing…'; if (post1Btn) post1Btn.textContent = 'Posting…'; }
       note1.hidden = true; note2.hidden = true;
       const uploadFile = await exportCropped();
       const fd = new FormData(); fd.append('photo', uploadFile, story ? 'story.jpg' : 'moment.jpg');
       if (place && place.id) fd.append('place_id', place.id);
       else if (place && place.customText) fd.append('location_text', place.customText.slice(0, 400));
-      if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', 'public'); fd.append('experience', place && place.id ? 'true' : 'false'); fd.append('on_profile', 'true'); if (taggedIds.size) fd.append('tagged', Array.from(taggedIds).join(',')); }
+      if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', visibility); fd.append('experience', (visibility === 'public' && place && place.id) ? 'true' : 'false'); fd.append('on_profile', 'true'); if (taggedIds.size) fd.append('tagged', Array.from(taggedIds).join(',')); }
       const r = await req(story ? '/api/stories' : '/api/moments', { method: 'POST', body: fd });
       if (r.status === 201) {
         if (draftId) deleteDraft(draftId);
@@ -691,12 +731,15 @@
       }
       if (r.status === 409) { cleanup(); said('Choose a username first.'); window.NAVI_SETTINGS && NAVI_SETTINGS.username(); return; }
       nextBtn.disabled = false; shareBtn.disabled = false;
+      if (post1Btn) { post1Btn.disabled = false; post1Btn.textContent = 'Post'; }
+      if (saveDraft1Btn) saveDraft1Btn.disabled = false;
       if (story) nextBtn.textContent = 'Share'; else shareBtn.textContent = prevShare;
       const errMsg = r.status === 413 ? 'That photo is too big.' : r.status === 415 ? 'Choose a JPEG, PNG, WebP or HEIC photo.' : r.status === 429 ? 'You have shared a lot today. Try again later.'
         : r.status === 422 ? ((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'That place is not on LETSNAVI.') : r.status === 403 ? 'Sharing photos is for accounts 18 and over.' : r.status === 401 ? 'Sign in to share.' : 'It did not go up. Try again.';
-      const targetNote = story ? note1 : (step === 3 ? note3 : note2);
+      const targetNote = (story || step === 1) ? note1 : (step === 3 ? note3 : note2);
       targetNote.textContent = errMsg; targetNote.hidden = false;
     };
+    if (post1Btn) post1Btn.addEventListener('click', submit);
     const openPreview = async () => {
       if (!file) return;
       const cropped = await exportCropped();
