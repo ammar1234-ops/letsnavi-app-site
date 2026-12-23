@@ -73,8 +73,8 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 #askPanel .ccbk small{font-size:13px;color:var(--cc-mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #askPanel #apCards{display:flex !important;flex-wrap:wrap;gap:8px}
 #askPanel #apCards[hidden]{display:none !important}
-#askPanel #apCards button,#askPanel .ccquick button,#askPanel .navi .plq button{position:relative;height:32px;min-height:32px !important;padding:0 12px !important;border:1px solid var(--cc-ln) !important;border-radius:999px !important;background:transparent !important;color:var(--cc-tx) !important;font-family:var(--mono) !important;font-size:13px !important;font-weight:600 !important;line-height:1 !important;white-space:nowrap;box-shadow:none !important;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box}
-#askPanel .ccquick .ccq-x{position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;opacity:.78;padding:4px 3px;margin:-4px -3px;cursor:pointer}
+#askPanel #apCards button,#askPanel .ccquick button,#askPanel .ccquick .ccq-pill,#askPanel .navi .plq button{position:relative;height:32px;min-height:32px !important;padding:0 12px !important;border:1px solid var(--cc-ln) !important;border-radius:999px !important;background:transparent !important;color:var(--cc-tx) !important;font-family:var(--mono) !important;font-size:13px !important;font-weight:600 !important;line-height:1 !important;white-space:nowrap;box-shadow:none !important;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box}
+#askPanel .ccquick .ccq-x{position:relative;z-index:2;width:auto !important;height:24px !important;min-height:24px !important;padding:0 4px !important;margin:0 -4px 0 0 !important;border:0 !important;border-radius:999px !important;background:transparent !important;color:var(--cc-tx) !important;font-size:15px !important;font-weight:600 !important;line-height:1 !important;opacity:.82;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 #askPanel .ccquick .ccq-x:hover{opacity:1}
 #askPanel #apCards button::after,#askPanel .ccquick button::after,#askPanel .navi .plq button::after{content:"";position:absolute;inset:-6px 0;pointer-events:none}
 #askPanel #apCards button::before{display:none}
@@ -321,7 +321,7 @@ function renderQuickModes(){
   if(activeMode){
     const it=INTENTS.find(x=>x[0]===activeMode);
     if(it){
-      ccq.innerHTML=`<button type="button" class="ccq-active" data-intent="${it[0]}"><span>${E(it[1])}</span><span class="ccq-x" role="button" tabindex="0" data-clear-mode="${it[0]}" aria-label="Remove ${E(it[1])} filter">×</span></button>`;
+      ccq.innerHTML=`<span class="ccq-pill ccq-active" data-active-mode="${it[0]}"><span>${E(it[1])}</span><button type="button" class="ccq-x" data-clear-mode="${it[0]}" aria-label="Remove ${E(it[1])} filter">×</button></span>`;
       return;
     }
     activeMode=null;
