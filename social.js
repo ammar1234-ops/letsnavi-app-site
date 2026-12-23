@@ -642,11 +642,16 @@
       fi.click();
     };
     form.querySelector('.nvs-att').addEventListener('click', () => {
-      menu('Photo or video', [
+      const inIosApp = !!(window.LetsNaviApp || /LetsNaviApp\//.test(navigator.userAgent || ''));
+      const opts = [
         { label: 'Take photo', run: () => pickDmMedia('image/*', 'environment') },
-        { label: 'Record video', run: () => pickDmMedia('video/mp4,video/quicktime,video/webm', 'environment') },
-        { label: 'Choose photo or video', run: () => pickDmMedia('image/*,video/mp4,video/quicktime,video/webm', '') },
-      ]);
+      ];
+      // Current iOS build lacks NSMicrophoneUsageDescription, so capture="environment" on video crashes WKWebView.
+      if (!inIosApp) {
+        opts.push({ label: 'Record video', run: () => pickDmMedia('video/mp4,video/quicktime,video/webm', 'environment') });
+      }
+      opts.push({ label: 'Choose photo or video', run: () => pickDmMedia('image/*,video/mp4,video/quicktime,video/webm', '') });
+      menu('Photo or video', opts);
     });
     prev.querySelector('button').addEventListener('click', () => setMedia(null, false, 0));
     const me = await myId();
