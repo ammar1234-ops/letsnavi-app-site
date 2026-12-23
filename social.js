@@ -80,7 +80,7 @@
   .nvs-note{padding:8px 14px;color:var(--red,#ff1238);font-size:13px}
   .nvs-req{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--red,#ff1238);color:#fff;font:700 11px/1.4 Inter,sans-serif;vertical-align:1px}
   .nvs-msgs{flex:1;overflow:auto;overscroll-behavior:contain;padding:12px 12px 4px;display:flex;flex-direction:column;gap:6px}
-  .nvs-b{max-width:78%;padding:9px 13px;border-radius:18px;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere;background:var(--fill-2,#15161b);align-self:flex-start}
+  .nvs-b{flex:none;max-width:78%;padding:9px 13px;border-radius:18px;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere;background:var(--fill-2,#15161b);align-self:flex-start}
   .nvs-b.me{align-self:flex-end;background:var(--red,#ff1238);color:#fff}
   .nvs-b.nvs-imgonly,html[data-theme=light] .nvs-b.nvs-imgonly{padding:0!important;background:transparent!important;border:0!important;border-radius:16px;overflow:hidden}
   .nvs-b img{display:block;max-width:240px;border-radius:16px}

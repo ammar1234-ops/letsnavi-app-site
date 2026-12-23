@@ -21,6 +21,7 @@ test('index.html exposes NAVI_HAPTIC, prewarmTab, and pull-to-refresh haptics wi
 test('social.js sheet z-index sits above ig-comp and DM photo uses native file picker', () => {
   assert.match(socialJs, /\.nvs-sheet\{[^}]*z-index:91/);
   assert.match(socialJs, /\.nvs-scrim\{[^}]*z-index:90/);
+  assert.match(socialJs, /\.nvs-b\{[^}]*flex:none/);
   assert.match(socialJs, /fi\.accept = 'image\/\*'/);
   assert.match(storiesJs, /NAVI_HAPTIC\.impact\('medium'\)/);
   assert.match(storiesJs, /NAVI_HAPTIC\.impact\('light'\)/);
