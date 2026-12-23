@@ -51,11 +51,11 @@ test('5. Profile grid enforces uniform 3:4 aspect-ratio with absolute object-fit
   assert.match(follows, /\.pfsgrid button img\{[^}]*position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important/);
 });
 
-test('6. Video posting & composer aspect-ratio stage sizing actively reshapes frame', () => {
+test('6. Video posting & composer 3:4 locked stage sizing', () => {
   const stories = read('stories.js');
   assert.match(stories, /accept="image\/\*,video\/mp4,video\/quicktime,video\/webm"/);
   assert.match(stories, /class="ig-stage-vid"/);
-  assert.match(stories, /width\s*=\s*`min\(100%, calc\(54vh \* \$\{num\}\)\)`/);
+  assert.match(stories, /width\s*=\s*`min\(100%, calc\(54vh \* \$\{RATIO_NUM\}\)\)`/);
   assert.match(stories, /MAX_VIDEO_BYTES = 50 \* 1024 \* 1024/);
   assert.match(stories, /previewBlobUrl && previewBlobUrl !== previewUrl/);
   assert.match(stories, /body:\s*JSON\.stringify\(\{\s*text\s*\}\)/, 'Story reply must send {text}');

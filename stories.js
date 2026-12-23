@@ -146,12 +146,18 @@
   .ig-tick-l{left:6px}.ig-tick-r{right:6px}
   .ig-stage.snap-x .ig-tick-t,.ig-stage.snap-x .ig-tick-b{opacity:1}
   .ig-stage.snap-y .ig-tick-l,.ig-stage.snap-y .ig-tick-r{opacity:1}
-  .ig-crop-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid #141417;background:#09090b}
-  .ig-ratios{display:flex;gap:6px;width:100%}
-  .ig-ratios button{flex:1;height:28px;border-radius:999px;border:1px solid #2a2c33;background:transparent;color:var(--muted,#9b9ba1);font:600 12px var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
-  .ig-ratios button[aria-pressed=true]{border-color:var(--red,#ff1238);color:#fff;background:rgba(255,18,56,.14)}
-  html[data-theme=light] .ig-ratios button{border-color:#d6d7dd;color:#5a5d66}
-  html[data-theme=light] .ig-ratios button[aria-pressed=true]{color:#111216}
+  .ig-crop-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid #141417;background:#09090b}
+  .ig-tagged-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .ig-tagged-pills[hidden]{display:none!important}
+  .ig-tag-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,18,56,.45);background:rgba(255,18,56,.12);color:#fff;font:600 12.5px Inter,system-ui,sans-serif}
+  .ig-tag-pill button{border:0;background:none;color:inherit;font:700 14px/1 Inter,system-ui,sans-serif;padding:0 2px;cursor:pointer}
+  html[data-theme=light] .ig-tag-pill{color:#111216;background:rgba(255,18,56,.10)}
+  .ig-friend-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 6px;border:0;border-bottom:1px solid var(--line-2,#2a2c33);background:none;color:inherit;text-align:left;cursor:pointer;font:14px Inter,system-ui,sans-serif}
+  .ig-friend-row span{flex:1;min-width:0}
+  .ig-friend-row b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ig-friend-row small{display:block;color:var(--muted,#9b9ba1);font-size:12px}
+  .ig-friend-chk{width:22px;height:22px;border-radius:50%;border:1.5px solid #444752;display:grid;place-items:center;flex:none;font:700 12px/1 Inter,system-ui,sans-serif}
+  .ig-friend-row[aria-pressed=true] .ig-friend-chk{background:var(--red,#ff1238);border-color:var(--red,#ff1238);color:#fff}
   .ig-crop-bar[hidden]{display:none!important}
   .ig-pinch-hint{font:600 11.5px Inter,system-ui,sans-serif;color:var(--muted,#9b9ba1);white-space:nowrap}
   .ig-crop-bar button{border:0;background:transparent;color:inherit;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;padding:4px 8px}
@@ -481,14 +487,13 @@
           <button type="button" class="ig-fit-btn" data-fit hidden aria-pressed="false" aria-label="Toggle fit or full screen">${IG_FIT}</button>
         </div>
         <div class="ig-crop-bar" data-cropbar hidden>
-          <div class="ig-ratios" role="group" aria-label="Aspect ratio">
-            <button type="button" data-ratio="9/16" aria-pressed="false">9:16</button>
-            <button type="button" data-ratio="1/1" aria-pressed="false">1:1</button>
-            <button type="button" data-ratio="3/4" aria-pressed="true">3:4</button>
-          </div>
           <span class="ig-pinch-hint">Pinch to zoom · Drag to align</span>
         </div>
         ${story ? '' : `<div class="ig-card ig-cap-inline"><textarea data-cap-inline maxlength="280" placeholder="Write a caption…" aria-label="Caption"></textarea></div>
+        <div class="ig-card" style="margin-top:10px">
+          <button type="button" class="ig-opt-row" data-tag-friends1><span>Tag friends</span><small data-tag-friends-lbl1>Tag people ›</small></button>
+          <div class="ig-tagged-pills" data-tagged-pills1 hidden></div>
+        </div>
         <div class="ig-card ig-aud-card">
           <div class="ig-aud-row">
             <span>Audience</span>
@@ -514,6 +519,10 @@
           <button type="button" class="ig-opt-row" data-tag><span>Add location</span><small>Tag a place ›</small></button>
           <div class="nst-chosen" hidden></div>
         </div>
+        <div class="ig-card" style="margin-top:0">
+          <button type="button" class="ig-opt-row" data-tag-friends2><span>Tag friends</span><small data-tag-friends-lbl2>Tag people ›</small></button>
+          <div class="ig-tagged-pills" data-tagged-pills2 hidden></div>
+        </div>
         <div class="ig-card"><div class="ig-opt-row" style="cursor:default"><span>Audience</span><small data-vis-step2>Public</small></div></div>
         <div class="nvs-note" data-note2 hidden></div>
       </div>
@@ -536,16 +545,13 @@
     const saveDraft1Btn = $q('[data-save-draft1]'), post1Btn = $q('[data-post1]'), visNote = $q('[data-vis-note]'), visStep2 = $q('[data-vis-step2]');
     const note1 = $q('[data-note1]'), note2 = $q('[data-note2]'), note3 = $q('[data-note3]');
     const cropBar = $q('[data-cropbar]');
-    const RATIO_NUM = { '9/16': 9 / 16, '1/1': 1, '3/4': 3 / 4 };
-    const applyStageRatio = r => {
-      const num = RATIO_NUM[r] || 0.75;
-      stage.style.aspectRatio = r;
-      stage.style.width = `min(100%, calc(54vh * ${num}))`;
-    };
+    const ratio = '3/4';
+    const RATIO_NUM = 0.75;
+    stage.style.aspectRatio = ratio;
+    stage.style.width = `min(100%, calc(54vh * ${RATIO_NUM}))`;
     const MUTE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>';
     const SOUND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>';
-    let file = null, isVid = false, cachedStageW = 0, cachedStageH = 0, place = (draft && draft.place) || null, step = 1, previewUrl = '', previewBlobUrl = '', ratio = (draft && draft.ratio) || '3/4', draftId = (draft && draft.id) || '', visibility = (draft && draft.visibility) || 'public';
-    applyStageRatio(ratio);
+    let file = null, isVid = false, cachedStageW = 0, cachedStageH = 0, place = (draft && draft.place) || null, step = 1, previewUrl = '', previewBlobUrl = '', draftId = (draft && draft.id) || '', visibility = (draft && draft.visibility) || 'public';
     if (vidMute) {
       vidMute.addEventListener('pointerdown', e => e.stopPropagation());
       vidMute.addEventListener('click', e => {
@@ -570,10 +576,6 @@
     if (capInline) {
       capInline.addEventListener('input', () => { cap.value = capInline.value; });
       cap.addEventListener('input', () => { capInline.value = cap.value; });
-    }
-    if (ratio !== '3/4') {
-      applyStageRatio(ratio);
-      comp.querySelectorAll('[data-ratio]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ratio === ratio ? 'true' : 'false'));
     }
     if (draft && draft.fit) { stage.classList.add('fit'); fitBtn.setAttribute('aria-pressed', 'true'); }
     let panX = 0, panY = 0, zoom = 1, drag = null, pinch = null;
@@ -670,15 +672,6 @@
       clearTimeout(stage._wheelT);
       stage._wheelT = setTimeout(() => updateGuides(false), 260);
     }, { passive: false });
-    comp.querySelectorAll('[data-ratio]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.selection(); } catch (e) {}
-        ratio = btn.dataset.ratio;
-        applyStageRatio(ratio);
-        comp.querySelectorAll('[data-ratio]').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-        resetCrop();
-      });
-    });
     fitBtn.addEventListener('pointerdown', e => e.stopPropagation());
     fitBtn.addEventListener('click', e => {
       e.stopPropagation();
@@ -689,11 +682,10 @@
     });
     const exportCropped = () => new Promise(resolve => {
       if (!file || isVid) { resolve(file); return; }
-      if (zoom === 1 && panX === 0 && panY === 0 && !stage.classList.contains('fit') && ratio === '3/4') { resolve(file); return; }
-      const ratioNum = RATIO_NUM[ratio] || 0.75;
+      if (zoom === 1 && panX === 0 && panY === 0 && !stage.classList.contains('fit')) { resolve(file); return; }
       const sw = stage.clientWidth || cachedStageW || 360;
-      const sh = stage.clientHeight || cachedStageH || Math.round(sw / ratioNum);
-      const outW = 1080, outH = Math.round(outW / ratioNum);
+      const sh = stage.clientHeight || cachedStageH || Math.round(sw / RATIO_NUM);
+      const outW = 1080, outH = Math.round(outW / RATIO_NUM);
       const cv = document.createElement('canvas'); cv.width = outW; cv.height = outH;
       const ctx = cv.getContext('2d');
       ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, outW, outH);
@@ -707,10 +699,81 @@
       try { ctx.drawImage(img, dx, dy, dw, dh); cv.toBlob(b => resolve(b || file), 'image/jpeg', 0.9); }
       catch (err) { resolve(file); }
     });
-    const taggedIds = new Set();
+    const taggedPeople = new Map();
+    if (draft && Array.isArray(draft.tagged)) {
+      draft.tagged.forEach(p => { if (p && p.id) taggedPeople.set(String(p.id), p); });
+    }
+    const syncTaggedUI = () => {
+      const list = Array.from(taggedPeople.values());
+      const lblText = list.length ? `${list.length} tagged ›` : 'Tag people ›';
+      ['1', '2'].forEach(n => {
+        const lbl = $q(`[data-tag-friends-lbl${n}]`);
+        const box = $q(`[data-tagged-pills${n}]`);
+        if (lbl) lbl.textContent = lblText;
+        if (box) {
+          box.hidden = !list.length;
+          box.innerHTML = list.map(p => `<span class="ig-tag-pill">@${esc(p.username || p.display_name || 'friend')}<button type="button" data-untag-id="${esc(p.id)}" aria-label="Remove @${esc(p.username || 'friend')}">×</button></span>`).join('');
+        }
+      });
+    };
+    ['1', '2'].forEach(n => {
+      const box = $q(`[data-tagged-pills${n}]`);
+      if (box) box.addEventListener('click', e => {
+        const b = e.target.closest('[data-untag-id]'); if (!b) return;
+        taggedPeople.delete(b.dataset.untagId);
+        syncTaggedUI();
+      });
+    });
+    let friendsCache = null;
+    const loadFriends = async () => {
+      if (friendsCache) return friendsCache;
+      const r = await req('/api/friends');
+      friendsCache = (r.status === 200 && r.j && Array.isArray(r.j.friends)) ? r.j.friends : [];
+      return friendsCache;
+    };
+    const pickFriends = async () => {
+      const sh = S().sheet('Tag friends');
+      sh.el.insertAdjacentHTML('beforeend', `<div class="nvs-list" style="padding:14px">
+        <div class="nst-place"><input type="search" placeholder="Search friends by username" autocomplete="off" aria-label="Search friends"></div>
+        <div class="ig-tag-list" style="margin-top:8px;max-height:46vh;overflow-y:auto"><p class="nst-none">Loading friends…</p></div>
+        <button type="button" class="ig-share-btn" style="width:100%;margin-top:12px" data-done-tags>Done</button>
+      </div>`);
+      const q = sh.el.querySelector('input'), listEl = sh.el.querySelector('.ig-tag-list');
+      sh.el.querySelector('[data-done-tags]').addEventListener('click', () => sh.close());
+      const friends = await loadFriends();
+      const drawList = () => {
+        if (!friends.length) { listEl.innerHTML = '<p class="nst-none">No friends yet. Follow each other to tag friends in posts.</p>'; return; }
+        const term = q.value.trim().replace(/^@/, '').toLowerCase();
+        const shown = term ? friends.filter(p => (p.username || '').toLowerCase().includes(term) || (p.display_name || '').toLowerCase().includes(term)) : friends;
+        if (!shown.length) { listEl.innerHTML = '<p class="nst-none">No matching friends.</p>'; return; }
+        listEl.innerHTML = shown.map(p => {
+          const on = taggedPeople.has(String(p.id));
+          return `<button type="button" class="ig-friend-row" data-fid="${esc(p.id)}" aria-pressed="${on ? 'true' : 'false'}"><span><b>${esc(p.display_name || p.username)}</b><small>@${esc(p.username)}</small></span><span class="ig-friend-chk">${on ? '✓' : ''}</span></button>`;
+        }).join('');
+      };
+      drawList();
+      q.addEventListener('input', drawList);
+      listEl.addEventListener('click', e => {
+        const row = e.target.closest('[data-fid]'); if (!row) return;
+        const fid = row.dataset.fid;
+        const friend = friends.find(p => String(p.id) === fid);
+        if (!friend) return;
+        if (taggedPeople.has(fid)) taggedPeople.delete(fid);
+        else taggedPeople.set(fid, friend);
+        drawList();
+        syncTaggedUI();
+      });
+      setTimeout(() => q.focus(), 50);
+    };
+    ['1', '2'].forEach(n => {
+      const btn = $q(`[data-tag-friends${n}]`);
+      if (btn) btn.addEventListener('click', pickFriends);
+    });
+    syncTaggedUI();
     if (window.NAVI_PEOPLE && NAVI_PEOPLE.attachMentions) {
-      NAVI_PEOPLE.attachMentions(cap, { onPick: p => taggedIds.add(String(p.id)) });
-      if (capInline) NAVI_PEOPLE.attachMentions(capInline, { onPick: p => taggedIds.add(String(p.id)) });
+      const addMention = p => { if (p && p.id) { taggedPeople.set(String(p.id), p); syncTaggedUI(); } };
+      NAVI_PEOPLE.attachMentions(cap, { onPick: addMention });
+      if (capInline) NAVI_PEOPLE.attachMentions(capInline, { onPick: addMention });
     }
     const cleanup = () => {
       if (vid) { try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {} }
@@ -816,7 +879,8 @@
         dataUrl,
         caption: cap.value.trim(),
         place: place ? { ...place } : null,
-        ratio,
+        ratio: '3/4',
+        tagged: Array.from(taggedPeople.values()).map(p => ({ id: p.id, username: p.username, display_name: p.display_name })),
         visibility,
         fit: stage.classList.contains('fit'),
         updatedAt: new Date().toISOString(),
@@ -846,7 +910,23 @@
       fd.append('photo', uploadFile, uploadName);
       if (place && place.id) fd.append('place_id', place.id);
       else if (place && place.customText) fd.append('location_text', place.customText.slice(0, 80));
-      if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', visibility); fd.append('experience', (visibility === 'public' && place && place.id) ? 'true' : 'false'); fd.append('on_profile', 'true'); if (taggedIds.size) fd.append('tagged', Array.from(taggedIds).join(',')); }
+      if (!story) {
+        const capText = cap.value.trim();
+        const mentionMatches = capText.match(/@([a-zA-Z0-9._]{2,30})/g);
+        if (mentionMatches && mentionMatches.length) {
+          const friends = await loadFriends();
+          mentionMatches.forEach(tok => {
+            const uname = tok.slice(1).toLowerCase();
+            const match = friends.find(f => String(f.username || '').toLowerCase() === uname);
+            if (match && match.id) taggedPeople.set(String(match.id), match);
+          });
+        }
+        fd.append('caption', capText);
+        fd.append('visibility', visibility);
+        fd.append('experience', (visibility === 'public' && place && place.id) ? 'true' : 'false');
+        fd.append('on_profile', 'true');
+        if (taggedPeople.size) fd.append('tagged', Array.from(taggedPeople.keys()).join(','));
+      }
       const r = await req(story ? '/api/stories' : '/api/moments', { method: 'POST', body: fd });
       if (r.status === 201) {
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (e) {}
@@ -885,13 +965,14 @@
           <span class="nst-av">${face(author)}</span>
           <div><span>${esc(author.username || author.display_name || 'You')}</span>${locHtml}</div>
         </div>
-        <div class="ig-preview-media" style="aspect-ratio:${esc(ratio)}">
+        <div class="ig-preview-media" style="aspect-ratio:3/4">
           ${isVid
             ? `<video src="${esc(previewBlobUrl)}" playsinline webkit-playsinline muted loop autoplay controls></video>`
             : `<img src="${esc(previewBlobUrl)}" alt="Post preview">`}
         </div>
         <div class="ig-preview-cap">
           ${captionText ? `<b>${esc(author.username || 'you')}</b><span>${esc(captionText)}</span>` : '<span class="muted">No caption added</span>'}
+          ${taggedPeople.size ? `<div style="margin-top:6px;font-size:12.5px;color:var(--muted,#9b9ba1)">With ${Array.from(taggedPeople.values()).map(p => '@' + esc(p.username || p.display_name || 'friend')).join(', ')}</div>` : ''}
         </div>`;
       step = 3;
       pane2.hidden = true; pane3.hidden = false; previewBtn.hidden = true;

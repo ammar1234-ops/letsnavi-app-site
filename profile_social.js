@@ -48,6 +48,16 @@
   .pfsgrid button:hover img{transform:scale(1.04)}
   .pfs-vbadge{position:absolute;top:7px;right:7px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;pointer-events:none;z-index:2}
   .pfs-vbadge svg{width:11px;height:11px;fill:currentColor;margin-left:1px}
+  .pfs-tagpend{display:flex;flex-direction:column;gap:8px;padding:10px 14px 4px}
+  .pfs-tagpend[hidden]{display:none}
+  .pfs-tagcard{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--line-2,#22242b);background:var(--fill-2,#0d0d10)}
+  html[data-theme=light] .pfs-tagcard{background:#f7f7fa;border-color:#e4e5ea}
+  .pfs-tagcard-txt{flex:1;min-width:0;font:13.5px/1.35 Inter,system-ui,sans-serif;cursor:pointer}
+  .pfs-tagcard-txt b{font-weight:700}
+  .pfs-tagcard-acts{display:flex;gap:6px;flex:none}
+  .pfs-tagcard-acts button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+  .pfs-tagcard-acts button.go{border-color:var(--red,#ff1238);background:var(--red,#ff1238);color:#fff}
+  .pfs-tagcard-acts button:disabled{opacity:.5;cursor:default}
   .pfs-vtile{position:absolute;inset:0;display:grid;place-items:center;background:#111216;color:rgba(255,255,255,.85)}
   .pfsempty{grid-column:1/-1;padding:44px 16px;text-align:center;color:var(--muted,#9b9ba1);font-size:14px;line-height:1.5}
   .pfsempty b{display:block;color:var(--text,#fff);font-size:16px;margin-bottom:6px}
@@ -86,7 +96,12 @@
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
   settings.querySelector('.pfback').addEventListener('click', () => show('profile'));
-  let me = null, tab = 'moments', items = [];
+  let me = null, tab = 'moments', items = [], pendingTags = [];
+  const pfsPending = document.createElement('div');
+  pfsPending.id = 'pfsPendingTags';
+  pfsPending.className = 'pfs-tagpend';
+  pfsPending.hidden = true;
+  $('pfsGrid').before(pfsPending);
   async function get(url) {
     try { const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) return { status: r.status }; return { status: 200, j: await r.json() }; }
     catch (e) { return { status: 0 }; }
@@ -136,9 +151,51 @@
   }
   const isVidUrl = u => !!(u && /\.(mp4|mov|m4v|webm)(\?|$)/i.test(u));
   const PLAY_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  function renderPendingTags() {
+    if (tab !== 'tagged' || !pendingTags.length) {
+      pfsPending.hidden = true;
+      pfsPending.innerHTML = '';
+      return;
+    }
+    pfsPending.hidden = false;
+    pfsPending.innerHTML = pendingTags.map(n => {
+      const who = n.actor && n.actor.username ? `@${esc(n.actor.username)}` : 'Someone';
+      return `<div class="pfs-tagcard" data-tag-mid="${esc(n.moment_id)}">
+        <div class="pfs-tagcard-txt" data-tag-open><b>${who}</b> tagged you in a post</div>
+        <div class="pfs-tagcard-acts">
+          <button type="button" class="go" data-tag-accept>Accept</button>
+          <button type="button" data-tag-remove>Remove</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  pfsPending.addEventListener('click', async e => {
+    const card = e.target.closest('[data-tag-mid]'); if (!card) return;
+    const mid = card.dataset.tagMid;
+    if (e.target.closest('[data-tag-open]')) {
+      const r = await get(`/api/moments/${encodeURIComponent(mid)}`);
+      if (r.status === 200 && r.j && window.NAVI_SOCIAL && NAVI_SOCIAL.openFeed) NAVI_SOCIAL.openFeed([r.j], 0, 'Tagged post');
+      return;
+    }
+    const acc = e.target.closest('[data-tag-accept]'), rem = e.target.closest('[data-tag-remove]');
+    if (!acc && !rem) return;
+    card.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const res = acc
+      ? await fetch(`/api/moments/${encodeURIComponent(mid)}/tags/me/accept`, { method: 'POST', credentials: 'same-origin' })
+      : await fetch(`/api/moments/${encodeURIComponent(mid)}/tags/me`, { method: 'DELETE', credentials: 'same-origin' });
+    if (res.ok || res.status === 404) {
+      pendingTags = pendingTags.filter(n => String(n.moment_id) !== String(mid));
+      if (acc) await loadGrid();
+      else grid();
+    } else {
+      card.querySelectorAll('button').forEach(b => { b.disabled = false; });
+    }
+  });
   function grid() {
+    renderPendingTags();
     const g = $('pfsGrid');
     if (!items.length) {
+      if (tab === 'tagged' && pendingTags.length) { g.innerHTML = ''; return; }
       g.innerHTML = tab === 'moments'
         ? '<div class="pfsempty"><b>No experiences yet</b>Tap the plus on your photo to share one.</div>'
         : '<div class="pfsempty"><b>Nothing tagged yet</b>When friends tag you in a moment, it shows here.</div>';
@@ -158,9 +215,25 @@
   async function loadGrid() {
     if (!me) return;
     const seq = ++gridSeq;
-    const r = await get(`/api/people/${encodeURIComponent(me.id)}/${tab}?limit=30`);
+    const [r, nr] = await Promise.all([
+      get(`/api/people/${encodeURIComponent(me.id)}/${tab}?limit=30`),
+      tab === 'tagged' ? get('/api/notifications?limit=50') : Promise.resolve(null),
+    ]);
     if (seq !== gridSeq) return;
     items = r.status === 200 && r.j && Array.isArray(r.j.moments) ? r.j.moments : [];
+    if (tab === 'tagged') {
+      const seen = new Set(items.map(m => String(m.id)));
+      const notifs = (nr && nr.status === 200 && nr.j && Array.isArray(nr.j.notifications)) ? nr.j.notifications : [];
+      const uniq = new Map();
+      for (const n of notifs) {
+        if (n && n.kind === 'tag' && n.moment_id && !seen.has(String(n.moment_id)) && !uniq.has(String(n.moment_id))) {
+          uniq.set(String(n.moment_id), n);
+        }
+      }
+      pendingTags = Array.from(uniq.values());
+    } else {
+      pendingTags = [];
+    }
     if (tab === 'moments') writeProfCache({ moments: items });
     grid();
   }
