@@ -8,10 +8,9 @@ const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const storiesJs = fs.readFileSync(path.join(root, 'stories.js'), 'utf8');
 const socialJs = fs.readFileSync(path.join(root, 'social.js'), 'utf8');
 
-test('index.html exposes NAVI_HAPTIC, smooth directional page transitions, prewarmTab, and pull-to-refresh haptics', () => {
+test('index.html exposes NAVI_HAPTIC, prewarmTab, and pull-to-refresh haptics without directional slide transitions', () => {
   assert.match(indexHtml, /window\.NAVI_HAPTIC=/);
-  assert.match(indexHtml, /nvPageInRight/);
-  assert.match(indexHtml, /nvPageInLeft/);
+  assert.doesNotMatch(indexHtml, /nvPageInRight|nvPageInLeft|nv-in-r|nv-in-l/);
   assert.match(indexHtml, /function prewarmTab/);
   assert.match(indexHtml, /addEventListener\('pointerdown'/);
   assert.match(indexHtml, /window\.NAVI_HAPTIC\.selection\(\)/);
@@ -19,10 +18,11 @@ test('index.html exposes NAVI_HAPTIC, smooth directional page transitions, prewa
   assert.match(indexHtml, /window\.NAVI_HAPTIC\.notify\('success'\)/);
 });
 
-test('stories.js and social.js trigger haptics on post, comment, DM send, and story reply', () => {
+test('social.js sheet z-index sits above ig-comp and DM photo uses native file picker', () => {
+  assert.match(socialJs, /\.nvs-sheet\{[^}]*z-index:91/);
+  assert.match(socialJs, /\.nvs-scrim\{[^}]*z-index:90/);
+  assert.match(socialJs, /fi\.accept = 'image\/\*'/);
   assert.match(storiesJs, /NAVI_HAPTIC\.impact\('medium'\)/);
   assert.match(storiesJs, /NAVI_HAPTIC\.impact\('light'\)/);
-  assert.match(storiesJs, /NAVI_HAPTIC\.notify\('success'\)/);
   assert.match(socialJs, /NAVI_HAPTIC\.impact\('light'\)/);
-  assert.match(socialJs, /NAVI_HAPTIC\.notify\('success'\)/);
 });

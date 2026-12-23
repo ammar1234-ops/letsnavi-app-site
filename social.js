@@ -47,10 +47,10 @@
   .nvs-cap{padding:6px 14px 0;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}.nvs-cap b{margin-right:6px}
   .nvs-more{display:block;border:0;background:transparent;color:var(--muted,#9b9ba1);font-size:14px;padding:6px 14px 0;cursor:pointer}
   .nvs-place{display:block;padding:4px 14px 0;color:var(--muted,#9b9ba1);font-size:12.5px}
-  .nvs-sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:72;max-height:calc(78vh - var(--kb,0px));display:flex;flex-direction:column;background:var(--panel-solid,#0d0d10);color:var(--text,#fff);
+  .nvs-sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:91;max-height:calc(78vh - var(--kb,0px));display:flex;flex-direction:column;background:var(--panel-solid,#0d0d10);color:var(--text,#fff);
     border-radius:22px 22px 0 0;border-top:1px solid var(--line-2,#2a2c33);box-shadow:0 -18px 50px rgba(0,0,0,.45);animation:nvs-up .24s ease-out;padding-bottom:var(--ln-bottom,0px)}
   @keyframes nvs-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-  .nvs-scrim{position:fixed;inset:0;z-index:71;background:rgba(0,0,0,.45)}
+  .nvs-scrim{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45)}
   .nvs-sheet header{display:flex;align-items:center;justify-content:center;position:relative;padding:12px 14px;border-bottom:1px solid var(--line-2,#2a2c33);font-weight:700}
   .nvs-sheet header .nvs-ib{position:absolute;right:10px;top:6px;width:34px;height:34px}
   .nvs-list{flex:1;overflow:auto;overscroll-behavior:contain;padding:6px 0}
@@ -441,7 +441,28 @@
     const ready = () => { btn.disabled = !photo && !input.value.trim(); };
     const setPhoto = b => { if (prev.querySelector('img').src) URL.revokeObjectURL(prev.querySelector('img').src); photo = b;
       prev.hidden = !b; if (b) prev.querySelector('img').src = URL.createObjectURL(b); else prev.querySelector('img').removeAttribute('src'); ready(); };
-    form.querySelector('.nvs-att').addEventListener('click', async () => { const b = window.NAVI_CAMERA ? await NAVI_CAMERA.choose('Send a photo') : null; if (b) setPhoto(b); });
+    const pickDmPhoto = useCamera => {
+      const fi = document.createElement('input');
+      fi.type = 'file';
+      fi.accept = 'image/*';
+      if (useCamera) fi.setAttribute('capture', 'environment');
+      fi.style.display = 'none';
+      document.body.appendChild(fi);
+      fi.addEventListener('change', async () => {
+        const raw = fi.files && fi.files[0];
+        fi.remove();
+        if (!raw) return;
+        const shrunk = await shrink(raw);
+        setPhoto(shrunk || raw);
+      }, { once: true });
+      fi.click();
+    };
+    form.querySelector('.nvs-att').addEventListener('click', () => {
+      menu('Send a photo', [
+        { label: 'Take photo', run: () => pickDmPhoto(true) },
+        { label: 'Choose from library', run: () => pickDmPhoto(false) },
+      ]);
+    });
     prev.querySelector('button').addEventListener('click', () => setPhoto(null));
     const me = await myId();
     // the person: report or block them from the conversation's header

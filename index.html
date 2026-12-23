@@ -2382,8 +2382,6 @@ window.NAVI_HAPTIC=(function(){
     notify:(t='success')=>fire('notification',t,t==='error'?[25,40,25]:t==='warning'?[16,30,16]:[10,36,16]),
   };
 })();
-const _tabOrder=['explore','community','navi','wallet','profile'];
-let _lastTabIdx=0;
 const _warmAt={};
 function prewarmTab(t){
   if(!t||t==='explore'||t==='navi')return;
@@ -2393,12 +2391,9 @@ function prewarmTab(t){
   try{if(window.PAGES&&PAGES[t])PAGES[t]();}catch(e){}
 }
 function openTab(t){
-  const nextIdx=_tabOrder.indexOf(t);
-  const dir=nextIdx>=0&&_lastTabIdx>=0?(nextIdx>=_lastTabIdx?1:-1):1;
-  if(nextIdx>=0)_lastTabIdx=nextIdx;
   document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   document.body.classList.remove('inapp');
-  ['pgCommunity','pgWallet','pgProfile'].forEach(id=>{const el=$(id);el.hidden=true;el.classList.remove('nv-in-r','nv-in-l');});
+  ['pgCommunity','pgWallet','pgProfile'].forEach(id=>{$(id).hidden=true;});
   document.body.classList.remove('pageopen');
   if(t==='explore'){closeAsk(true);return;}
   if(t==='navi'){openAsk();return;}
@@ -2406,8 +2401,6 @@ function openTab(t){
   const pg={community:'pgCommunity',wallet:'pgWallet',profile:'pgProfile'}[t];if(!pg)return;
   const el=$(pg);
   el.hidden=false;el.scrollTop=0;document.body.classList.add('pageopen');
-  void el.offsetWidth;
-  el.classList.add(dir>=0?'nv-in-r':'nv-in-l');
   /* A place's details close when another tab opens; Wallet's sign-in card shows only when signed out (review, 27 Nov 2026). */
   try{if(typeof closeProfile==='function')closeProfile();}catch(e){}
   if(t==='wallet'){let s=false;try{s=localStorage.getItem('atlas.signedin')==='1';}catch(e){}const c=document.querySelector('#pgWallet .signin');if(c)c.hidden=s;}
@@ -4672,7 +4665,7 @@ $('pfMetro').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.target.value,{quiet:true});toast(`Home city set to ${title(nice(e.target.value))}. Explore opens there.`);});
 (function(){
   const css=document.createElement('style');
-  css.textContent=`@keyframes nvPageInRight{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}@keyframes nvPageInLeft{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}.page.nv-in-r{animation:nvPageInRight .2s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}.page.nv-in-l{animation:nvPageInLeft .2s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}.tabs button{transition:transform .14s cubic-bezier(.22,1,.36,1),color .15s ease}.tabs button:active{transform:scale(.92)}.nvs-send:active,.nvs-dm-send:active{transform:scale(.93);transition:transform .12s cubic-bezier(.22,1,.36,1)}@media(prefers-reduced-motion:reduce){.page.nv-in-r,.page.nv-in-l{animation:none!important}.tabs button:active,.nvs-send:active,.nvs-dm-send:active{transform:none!important}}.ptr-pill{position:sticky;top:10px;z-index:20;margin:0 auto 8px;width:fit-content;padding:6px 14px;border-radius:999px;background:#09090b;border:1px solid #222;color:#fff;font:600 12px/1.2 Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);display:none;align-items:center;gap:6px;transition:transform .18s cubic-bezier(.22,1,.36,1),opacity .18s ease}.ptr-pill.on{display:flex}.ptr-pill.armed{transform:scale(1.05)}html[data-theme=light] .ptr-pill{background:#fff;border-color:#e4e5ea;color:#111216}`;
+  css.textContent=`.tabs button{transition:transform .14s cubic-bezier(.22,1,.36,1),color .15s ease}.tabs button:active{transform:scale(.92)}.nvs-send:active,.nvs-dm-send:active{transform:scale(.93);transition:transform .12s cubic-bezier(.22,1,.36,1)}@media(prefers-reduced-motion:reduce){.tabs button:active,.nvs-send:active,.nvs-dm-send:active{transform:none!important}}.ptr-pill{position:sticky;top:10px;z-index:20;margin:0 auto 8px;width:fit-content;padding:6px 14px;border-radius:999px;background:#09090b;border:1px solid #222;color:#fff;font:600 12px/1.2 Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);display:none;align-items:center;gap:6px;transition:transform .18s cubic-bezier(.22,1,.36,1),opacity .18s ease}.ptr-pill.on{display:flex}.ptr-pill.armed{transform:scale(1.05)}html[data-theme=light] .ptr-pill{background:#fff;border-color:#e4e5ea;color:#111216}`;
   document.head.appendChild(css);
   function attachPullRefresh(el,fn,anchorSel){
     if(!el)return;
@@ -4693,7 +4686,7 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="navi_brain.js?v=0a7a0853"></script>
 <script src="account_core.js?v=0a7a0853"></script>
 <script src="navi_api.js?v=0a7a0853"></script>
-<script src="social.js?v=20261223-haptic2"></script>
+<script src="social.js?v=20261223-fix1"></script>
 <script src="camera.js?v=0a7a0853"></script>
 <script src="profile_social.js?v=20261223-pfstop1"></script>
 <script src="settings.js?v=0a7a0853-set1"></script>
