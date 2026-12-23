@@ -63,8 +63,8 @@
   .nst-av{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#1a1b20;color:#fff;font:700 19px/1 Inter,sans-serif;box-shadow:0 0 0 2px var(--ink,#050506)}
   .nst-av img{width:100%;height:100%;object-fit:cover}
   .nst-plus{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:var(--red,#ff1238);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px var(--ink,#050506)}
-  html[data-theme=light] .nst-av{background:#e4e5ea;color:#111216;box-shadow:0 0 0 2px #f6f6f8}
-  html[data-theme=light] .nst-plus{box-shadow:0 0 0 2px #f6f6f8}
+  html[data-theme=light] .nst-av{background:#e4e5ea;color:#111216;box-shadow:0 0 0 2px #ffffff}
+  html[data-theme=light] .nst-plus{box-shadow:0 0 0 2px #ffffff}
   .nst-view{position:fixed;inset:0;z-index:80;background:#000;color:#fff;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
   .nst-view::before{content:"";position:absolute;left:0;right:0;top:0;height:120px;background:linear-gradient(180deg,rgba(0,0,0,.62),transparent);pointer-events:none;z-index:2}
   .nst-bars{position:relative;z-index:6;flex:none;display:flex;gap:4px;padding:calc(12px + var(--ln-top,env(safe-area-inset-top,0px))) 12px 0}
@@ -103,7 +103,7 @@
   .pfsav.mine{position:relative;cursor:pointer;overflow:visible}
   .pfsav.mine img{border-radius:50%}
   .pfsav .pfscam{position:absolute;right:-3px;bottom:-3px;width:24px;height:24px;border-radius:50%;background:var(--red,#ff1238);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 3px var(--ink,#050506)}
-  html[data-theme=light] .pfsav .pfscam{box-shadow:0 0 0 3px #f6f6f8}
+  html[data-theme=light] .pfsav .pfscam{box-shadow:0 0 0 3px #ffffff}
   /* Instagram-style Create sheet & 2-step composer in LETSNAVI glass/card design */
   .ig-sheet-bg{position:fixed;inset:0;z-index:74;background:rgba(0,0,0,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;padding:0 8px calc(8px + env(safe-area-inset-bottom,0px))}
   .ig-sheet{width:min(480px,100%);background:#09090b;color:#fff;border-radius:22px;padding:10px 8px 8px;border:1px solid #141417;box-shadow:0 20px 50px rgba(0,0,0,.55)}

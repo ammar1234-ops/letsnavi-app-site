@@ -575,7 +575,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   /* Community, the live build's compact layout */
   .cmin{max-width:640px;margin:0 auto;padding:20px 20px 32px}
   .cmbar{min-height:44px;display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:15;background:var(--ink,#050506);padding:8px 0;margin-top:-8px}
-  html[data-theme=light] .cmbar{background:#f6f6f8}
+  html[data-theme=light] .cmbar{background:#ffffff}
   .cmeye{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:1.6px;color:#fff;flex:none}
   .cmbtns{display:flex;gap:6px}
   .cmround{width:36px;height:36px;border-radius:50%;background:#0d0d10;border:1px solid #1a1a1e;color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
@@ -1623,6 +1623,7 @@ html.in-app:not([data-theme=light]) body.pageopen::before,html.in-app:not([data-
    Every full-screen page is solid in both looks: Community, Wallet, Profile, a place's details and the list. */
 html body .page,html body .pfsheet,html body .listsheet{background:#050506 !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 html[data-theme=light] body .page,html[data-theme=light] body .pfsheet,html[data-theme=light] body .listsheet{background:#ffffff !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html[data-theme=light] body .cmbar,html[data-theme=light] body .pfstop,html[data-theme=light] body .nvw-tbar{background:#ffffff !important}
 html body .listsheet{background:#0d0d10 !important}
 html body #toast{z-index:95}
 </style>
