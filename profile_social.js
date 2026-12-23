@@ -16,7 +16,7 @@
   const css = `
   .pfsocial{padding-bottom:24px}
   .pfstop{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px;padding:8px 0 8px 4px;position:sticky;top:0;z-index:15;background:var(--ink,#050506)}
-  html[data-theme=light] .pfstop{background:#f6f6f8}
+  html[data-theme=light] .pfstop{background:#fff}
   /* Ammar, 28 Nov 2026: "The edit profile button should be small and next to the settings button." */
   /* Ammar, 28 Nov 2026: "Put messages, edit profile button and settings button next to each other. Push messages to the right". */
   .pfstr{display:flex;align-items:center;gap:8px} .pfmsg{padding:0} .pfedit{font:600 13px/1 Inter,system-ui,sans-serif;padding:0 14px} .pfedit[hidden]{display:none}
