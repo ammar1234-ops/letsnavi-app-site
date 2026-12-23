@@ -2551,7 +2551,8 @@ let welcomeRun=0,welcomeHide=0,cbOwner='';
 let openPlace=null;
 let placeAsk=null; // the open place the last chat-bar question was about
 function setPlace(p){openPlace=p;if(!p)placeAsk=null;if(typeof askStop!=='undefined'&&askStop)return;const a=$('ask');a.placeholder=p?'about this place':'what to do tonight';a.setAttribute('aria-label',p?`Ask NAVI about ${p.name}`:'Ask NAVI');$('apInput').placeholder=p?'Ask NAVI about this place':'Ask NAVI anything';}
-const withPlace=q=>openPlace&&!q.toLowerCase().includes(openPlace.name.toLowerCase())?`${q} (about ${openPlace.name}${openPlace.area?`, ${openPlace.area}`:''})`:q;
+const _DISCOVERY_ASK=/^\s*(?:where\s+(?:should|can|to)\s+i\s+(?:eat|go|drink)|live\s+music|concerts?|burgers?|tacos?|pizza|sushi|coffee|brunch|lunch|dinner|breakfast|bars?|nightlife|clubs?|parks?|museums?|events?|things\s+to\s+do|something\s+to\s+do|open\s+now|late\s+night)/i;
+const withPlace=q=>openPlace&&!_DISCOVERY_ASK.test(q)&&!q.toLowerCase().includes(openPlace.name.toLowerCase())?`${q} (about ${openPlace.name}${openPlace.area?`, ${openPlace.area}`:''})`:q;
 function cbSay(owner,meta,html,hideAfter,done){
   if(owner!=='listing'&&owner!=='navi'&&openPlace)setPlace(null);
   if(cbOwner==='listing'&&owner!=='listing'){unfocus(false);dropSearchRing();}
