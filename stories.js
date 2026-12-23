@@ -14,10 +14,29 @@
   }
   // a photo from LETSNAVI's own camera or the library (camera.js); the library alone if the camera script isn't there
   function pick(then, title) {
-    if (window.NAVI_CAMERA) { NAVI_CAMERA.choose(title).then(b => { if (b) then(b); }); return; }
-    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.style.display = 'none';
-    i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; then(S() && S().shrink ? await S().shrink(f) : f); });
-    document.body.appendChild(i); i.click();
+    const choose = useCamera => {
+      const i = document.createElement('input');
+      i.type = 'file';
+      i.accept = 'image/*';
+      if (useCamera) i.setAttribute('capture', 'environment');
+      i.style.display = 'none';
+      document.body.appendChild(i);
+      i.addEventListener('change', async () => {
+        const f = i.files && i.files[0];
+        i.remove();
+        if (!f) return;
+        then(S() && S().shrink ? await S().shrink(f) : f);
+      }, { once: true });
+      i.click();
+    };
+    if (S() && S().menu) {
+      S().menu(title || 'Choose a photo', [
+        { label: 'Take photo', run: () => choose(true) },
+        { label: 'Choose from library', run: () => choose(false) },
+      ]);
+      return;
+    }
+    choose(false);
   }
   const initial = p => esc(((p && (p.display_name || p.username)) || '?').charAt(0).toUpperCase());
   const face = p => { const ch = initial(p); return p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" data-fb="${ch}" onerror="this.parentNode.textContent=this.dataset.fb||'?'">` : ch; };
