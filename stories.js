@@ -104,19 +104,28 @@
   .ig-next{height:38px;padding:0 18px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 14px/1 var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
   .ig-next:disabled{opacity:.35;cursor:default}
   .ig-stage-wrap{padding:6px 16px 0;flex:1;min-height:0;display:flex;flex-direction:column}
-  .ig-stage{position:relative;width:100%;aspect-ratio:4/5;max-height:54vh;border-radius:20px;border:1px solid #141417;background:#09090b;display:grid;place-items:center;overflow:hidden}
-  html[data-theme=light] .ig-stage{border-color:#e4e5ea;background:#fff}
-  .ig-stage img{width:100%;height:100%;object-fit:cover;display:block;touch-action:none;cursor:grab;transform-origin:center center;will-change:transform}
+  .ig-stage{position:relative;width:100%;aspect-ratio:4/5;max-height:54vh;border-radius:20px;border:1.5px solid rgba(255,255,255,.24);background:#09090b;display:grid;place-items:center;overflow:hidden;touch-action:none;transition:border-color .15s ease,box-shadow .15s ease}
+  html[data-theme=light] .ig-stage{border-color:rgba(17,18,22,.18);background:#fff}
+  .ig-stage.snap-edge{border-color:#00e5ff;box-shadow:0 0 0 1px rgba(0,229,255,.45)}
+  .ig-stage img{width:100%;height:100%;object-fit:cover;display:block;touch-action:none;cursor:grab;transform-origin:center center;will-change:transform;box-shadow:0 0 0 1px rgba(255,255,255,.38)}
   .ig-stage img:active{cursor:grabbing}
-  .ig-crop-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid #141417;background:#09090b}
+  .ig-guides{position:absolute;inset:0;pointer-events:none;z-index:2}
+  .ig-grid{position:absolute;inset:0;opacity:0;transition:opacity .15s ease;background:linear-gradient(to right,transparent 33.2%,rgba(255,255,255,.18) 33.3%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.18) 66.6%,transparent 66.8%),linear-gradient(to bottom,transparent 33.2%,rgba(255,255,255,.18) 33.3%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.18) 66.6%,transparent 66.8%)}
+  .ig-stage.guiding .ig-grid{opacity:1}
+  .ig-tick-t,.ig-tick-b{position:absolute;left:50%;width:2px;height:14px;margin-left:-1px;background:#00e5ff;border-radius:999px;opacity:0;transition:opacity .12s ease}
+  .ig-tick-t{top:6px}.ig-tick-b{bottom:6px}
+  .ig-tick-l,.ig-tick-r{position:absolute;top:50%;height:2px;width:14px;margin-top:-1px;background:#00e5ff;border-radius:999px;opacity:0;transition:opacity .12s ease}
+  .ig-tick-l{left:6px}.ig-tick-r{right:6px}
+  .ig-stage.snap-x .ig-tick-t,.ig-stage.snap-x .ig-tick-b{opacity:1}
+  .ig-stage.snap-y .ig-tick-l,.ig-stage.snap-y .ig-tick-r{opacity:1}
+  .ig-crop-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid #141417;background:#09090b}
   .ig-ratios{display:flex;gap:6px;width:100%}
   .ig-ratios button{flex:1;height:28px;border-radius:999px;border:1px solid #2a2c33;background:transparent;color:var(--muted,#9b9ba1);font:600 12px var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
   .ig-ratios button[aria-pressed=true]{border-color:var(--red,#ff1238);color:#fff;background:rgba(255,18,56,.14)}
   html[data-theme=light] .ig-ratios button{border-color:#d6d7dd;color:#5a5d66}
   html[data-theme=light] .ig-ratios button[aria-pressed=true]{color:#111216}
   .ig-crop-bar[hidden]{display:none!important}
-  .ig-crop-bar input[type=range]{flex:1;accent-color:var(--red,#ff1238)}
-  .ig-crop-bar span{font:600 11.5px Inter,system-ui,sans-serif;color:var(--muted,#9b9ba1);white-space:nowrap}
+  .ig-pinch-hint{font:600 11.5px Inter,system-ui,sans-serif;color:var(--muted,#9b9ba1);white-space:nowrap}
   .ig-crop-bar button{border:0;background:transparent;color:inherit;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;padding:4px 8px}
   html[data-theme=light] .ig-crop-bar{background:#fff;border-color:#e4e5ea}
   .ig-stage.fit img{object-fit:contain}
@@ -136,9 +145,23 @@
   .ig-cap-row textarea{flex:1;min-height:76px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
   .ig-opt-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:2px 0;border:0;background:transparent;color:inherit;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
   .ig-opt-row small{color:var(--muted,#9b9ba1);font-weight:500;font-size:13px}
-  .ig-share-foot{padding:12px 16px}
-  .ig-share-btn{width:100%;height:48px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 15px var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
+  .ig-share-foot{padding:12px 16px;display:flex;gap:10px}
+  .ig-share-btn{flex:1;height:48px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 15px var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
   .ig-share-btn:disabled{opacity:.45;cursor:default}
+  .ig-prev-btn{height:48px;padding:0 20px;border-radius:999px;border:1px solid #2a2c33;background:#09090b;color:#fff;font:700 14px var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
+  html[data-theme=light] .ig-prev-btn{border-color:#d6d7dd;background:#fff;color:#111216}
+  .ig-preview-card{border:1px solid #141417;background:#09090b;border-radius:18px;overflow:hidden}
+  html[data-theme=light] .ig-preview-card{border-color:#e4e5ea;background:#fff}
+  .ig-preview-hd{display:flex;align-items:center;gap:10px;padding:12px 14px}
+  .ig-preview-hd .nst-av{width:34px;height:34px;font-size:14px;box-shadow:none}
+  .ig-preview-hd div{min-width:0;font:600 14px/1.25 Inter,system-ui,sans-serif}
+  .ig-preview-hd small{display:block;color:var(--muted,#9b9ba1);font-size:12px;font-weight:500}
+  .ig-preview-media{width:100%;background:#050506;overflow:hidden}
+  html[data-theme=light] .ig-preview-media{background:#f0f0f3}
+  .ig-preview-media img{width:100%;height:100%;object-fit:cover;display:block}
+  .ig-preview-cap{padding:12px 14px 14px;font:14.5px/1.45 Inter,system-ui,sans-serif;word-break:break-word}
+  .ig-preview-cap b{margin-right:6px;font-weight:700}
+  .ig-preview-cap .muted{color:var(--muted,#9b9ba1);font-style:italic}
   .ig-pin-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;margin-top:8px;border-radius:12px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
   .ig-pin-wrap{position:fixed;inset:0;z-index:84;background:var(--ink,#050506);color:#fff;display:flex;flex-direction:column;padding-top:var(--ln-top,env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
   html[data-theme=light] .ig-pin-wrap{background:#f6f6f8;color:#111216}
@@ -332,6 +355,11 @@
         <div class="ig-stage" data-stage>
           <input id="${fileId}" type="file" accept="image/*" class="ig-file">
           <img alt="" hidden>
+          <div class="ig-guides" aria-hidden="true">
+            <div class="ig-grid"></div>
+            <span class="ig-tick-t"></span><span class="ig-tick-b"></span>
+            <span class="ig-tick-l"></span><span class="ig-tick-r"></span>
+          </div>
           <label for="${fileId}" class="ig-stage-empty">${CAM}<span>Tap to choose a photo</span></label>
           <button type="button" class="ig-fit-btn" data-fit hidden aria-label="Toggle fit">${IG_FIT}</button>
         </div>
@@ -341,8 +369,7 @@
             <button type="button" data-ratio="1/1" aria-pressed="false">1:1</button>
             <button type="button" data-ratio="3/4" aria-pressed="true">3:4</button>
           </div>
-          <span>Zoom / Shrink</span>
-          <input type="range" min="0.6" max="3" step="0.02" value="1" data-zoom aria-label="Zoom or shrink">
+          <span class="ig-pinch-hint">Pinch to zoom · Drag to align</span>
           <button type="button" data-reset>Reset</button>
         </div>
         <div class="ig-bar">
@@ -366,41 +393,116 @@
         <div class="ig-card"><div class="ig-opt-row" style="cursor:default"><span>Audience</span><small>Public</small></div></div>
         <div class="nvs-note" data-note2 hidden></div>
       </div>
+      <div class="ig-step2" data-pane="3" hidden>
+        <div class="ig-preview-card" data-preview-card></div>
+        <div class="nvs-note" data-note3 hidden></div>
+      </div>
       <div class="ig-share-foot" data-foot hidden>
+        <button type="button" class="ig-prev-btn" data-preview>Preview</button>
         <button type="button" class="ig-share-btn" data-share>Share</button>
       </div>`;
     document.body.appendChild(comp);
     const $q = sel => comp.querySelector(sel);
-    const pane1 = $q('[data-pane="1"]'), pane2 = $q('[data-pane="2"]'), foot = $q('[data-foot]');
+    const pane1 = $q('[data-pane="1"]'), pane2 = $q('[data-pane="2"]'), pane3 = $q('[data-pane="3"]'), foot = $q('[data-foot]');
+    const titleEl = $q('.ig-top-title'), previewCard = $q('[data-preview-card]'), previewBtn = $q('[data-preview]');
     const closeBtn = $q('[data-close]'), nextBtn = $q('[data-next]'), shareBtn = $q('[data-share]');
     const stage = $q('[data-stage]'), input = $q('input[type=file]'), img = $q('.ig-stage img'), empty = $q('.ig-stage-empty'), fitBtn = $q('[data-fit]');
     const thumb = $q('.ig-thumb'), cap = $q('textarea'), tagBtn = $q('[data-tag]'), chosen = $q('.nst-chosen');
-    const note1 = $q('[data-note1]'), note2 = $q('[data-note2]');
-    const cropBar = $q('[data-cropbar]'), zoomIn = $q('[data-zoom]'), resetBtn = $q('[data-reset]');
-    let file = null, place = null, step = 1, previewUrl = '';
-    let panX = 0, panY = 0, zoom = 1, drag = null;
-    const applyTransform = () => { img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`; };
-    const resetCrop = () => { panX = 0; panY = 0; zoom = 1; if (zoomIn) zoomIn.value = '1'; applyTransform(); };
-    img.addEventListener('pointerdown', e => {
+    const note1 = $q('[data-note1]'), note2 = $q('[data-note2]'), note3 = $q('[data-note3]');
+    const cropBar = $q('[data-cropbar]'), resetBtn = $q('[data-reset]');
+    let file = null, place = null, step = 1, previewUrl = '', previewBlobUrl = '', ratio = '3/4';
+    let panX = 0, panY = 0, zoom = 1, drag = null, pinch = null;
+    const pointers = new Map();
+    const SNAP_PX = 8;
+    const clampZoom = z => Math.max(0.5, Math.min(3, z));
+    const clampPan = (x, y, z) => {
+      const sw = stage.clientWidth || 360, sh = stage.clientHeight || 450;
+      const maxX = Math.max(80, (sw * z - sw) * 0.5 + 80);
+      const maxY = Math.max(80, (sh * z - sh) * 0.5 + 80);
+      return [Math.max(-maxX, Math.min(maxX, x)), Math.max(-maxY, Math.min(maxY, y))];
+    };
+    const updateGuides = active => {
+      stage.classList.toggle('guiding', !!active);
+      stage.classList.toggle('snap-x', !!active && Math.abs(panX) <= 1);
+      stage.classList.toggle('snap-y', !!active && Math.abs(panY) <= 1);
+      const edgeAligned = !!file && Math.abs(zoom - 1) <= 0.03 && Math.abs(panX) <= 2 && Math.abs(panY) <= 2;
+      stage.classList.toggle('snap-edge', edgeAligned);
+    };
+    const applyTransform = (active = false) => {
+      img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      updateGuides(active);
+    };
+    const resetCrop = () => { panX = 0; panY = 0; zoom = 1; applyTransform(false); };
+    const startPinch = () => {
+      const pts = Array.from(pointers.values());
+      if (pts.length < 2) return;
+      pinch = {
+        dist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+        zoom, panX, panY
+      };
+      drag = null;
+    };
+    stage.addEventListener('pointerdown', e => {
+      if (!file || e.target.closest('button, label, input')) return;
+      e.preventDefault();
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        drag = { x: e.clientX - panX, y: e.clientY - panY };
+        pinch = null;
+      } else if (pointers.size === 2) {
+        startPinch();
+      }
+      updateGuides(true);
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size >= 2 && pinch) {
+        const pts = Array.from(pointers.values());
+        const d = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        zoom = clampZoom(pinch.zoom * (d / pinch.dist));
+        if (Math.abs(zoom - 1) <= 0.025) zoom = 1;
+        [panX, panY] = clampPan(panX, panY, zoom);
+        applyTransform(true);
+      } else if (pointers.size === 1 && drag) {
+        let nx = e.clientX - drag.x;
+        let ny = e.clientY - drag.y;
+        if (Math.abs(nx) <= SNAP_PX) nx = 0;
+        if (Math.abs(ny) <= SNAP_PX) ny = 0;
+        [panX, panY] = clampPan(nx, ny, zoom);
+        applyTransform(true);
+      }
+    });
+    const endPointer = e => {
+      pointers.delete(e.pointerId);
+      if (pointers.size === 1) {
+        const rem = Array.from(pointers.values())[0];
+        drag = { x: rem.x - panX, y: rem.y - panY };
+        pinch = null;
+        updateGuides(true);
+      } else if (pointers.size === 0) {
+        drag = null; pinch = null;
+        updateGuides(false);
+      }
+    };
+    ['pointerup', 'pointercancel'].forEach(ev => stage.addEventListener(ev, endPointer));
+    stage.addEventListener('wheel', e => {
       if (!file) return;
-      e.preventDefault(); img.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX - panX, y: e.clientY - panY };
-    });
-    img.addEventListener('pointermove', e => {
-      if (!drag) return;
-      const maxX = Math.max(0, (stage.clientWidth * zoom - stage.clientWidth) * 0.5 + 80);
-      const maxY = Math.max(0, (stage.clientHeight * zoom - stage.clientHeight) * 0.5 + 80);
-      panX = Math.max(-maxX, Math.min(maxX, e.clientX - drag.x));
-      panY = Math.max(-maxY, Math.min(maxY, e.clientY - drag.y));
-      applyTransform();
-    });
-    ['pointerup', 'pointercancel'].forEach(ev => img.addEventListener(ev, () => { drag = null; }));
-    if (zoomIn) zoomIn.addEventListener('input', () => { zoom = parseFloat(zoomIn.value) || 1; applyTransform(); });
+      e.preventDefault();
+      const factor = e.ctrlKey ? (1 - e.deltaY * 0.01) : (e.deltaY < 0 ? 1.06 : 0.94);
+      zoom = clampZoom(zoom * factor);
+      if (Math.abs(zoom - 1) <= 0.02) zoom = 1;
+      [panX, panY] = clampPan(panX, panY, zoom);
+      applyTransform(true);
+      clearTimeout(stage._wheelT);
+      stage._wheelT = setTimeout(() => updateGuides(false), 260);
+    }, { passive: false });
     if (resetBtn) resetBtn.addEventListener('click', resetCrop);
     comp.querySelectorAll('[data-ratio]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const r = btn.dataset.ratio;
-        stage.style.aspectRatio = r;
+        ratio = btn.dataset.ratio;
+        stage.style.aspectRatio = ratio;
         comp.querySelectorAll('[data-ratio]').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
         resetCrop();
       });
@@ -424,7 +526,11 @@
     });
     const taggedIds = new Set();
     if (window.NAVI_PEOPLE && NAVI_PEOPLE.attachMentions) NAVI_PEOPLE.attachMentions(cap, { onPick: p => taggedIds.add(String(p.id)) });
-    const cleanup = () => { if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {} comp.remove(); };
+    const cleanup = () => {
+      if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {}
+      if (previewBlobUrl) try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {}
+      comp.remove();
+    };
     const setFile = async raw => {
       if (!raw) return;
       file = S().shrink ? await S().shrink(raw) : raw;
@@ -477,21 +583,49 @@
       if (story) nextBtn.textContent = 'Share'; else shareBtn.textContent = prevShare;
       const errMsg = r.status === 413 ? 'That photo is too big.' : r.status === 415 ? 'Choose a JPEG, PNG, WebP or HEIC photo.' : r.status === 429 ? 'You have shared a lot today. Try again later.'
         : r.status === 422 ? ((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'That place is not on LETSNAVI.') : r.status === 403 ? 'Sharing photos is for accounts 18 and over.' : r.status === 401 ? 'Sign in to share.' : 'It did not go up. Try again.';
-      const targetNote = story ? note1 : note2;
+      const targetNote = story ? note1 : (step === 3 ? note3 : note2);
       targetNote.textContent = errMsg; targetNote.hidden = false;
     };
+    const openPreview = async () => {
+      if (!file) return;
+      const cropped = await exportCropped();
+      if (previewBlobUrl) try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {}
+      previewBlobUrl = cropped && cropped !== file ? URL.createObjectURL(cropped) : previewUrl;
+      const author = me || { username: 'you' };
+      const captionText = cap.value.trim();
+      const locHtml = place ? `<small>${esc(place.name)}</small>` : '';
+      previewCard.innerHTML = `
+        <div class="ig-preview-hd">
+          <span class="nst-av">${face(author)}</span>
+          <div><span>${esc(author.username || author.display_name || 'You')}</span>${locHtml}</div>
+        </div>
+        <div class="ig-preview-media" style="aspect-ratio:${esc(ratio)}">
+          <img src="${esc(previewBlobUrl)}" alt="Post preview">
+        </div>
+        <div class="ig-preview-cap">
+          ${captionText ? `<b>${esc(author.username || 'you')}</b><span>${esc(captionText)}</span>` : '<span class="muted">No caption added</span>'}
+        </div>`;
+      step = 3;
+      pane2.hidden = true; pane3.hidden = false; previewBtn.hidden = true;
+      titleEl.textContent = 'Preview';
+    };
     closeBtn.addEventListener('click', () => {
-      if (step === 2) {
+      if (step === 3) {
+        step = 2; pane3.hidden = true; pane2.hidden = false; previewBtn.hidden = false;
+        titleEl.textContent = 'New post'; note3.hidden = true;
+      } else if (step === 2) {
         step = 1; pane1.hidden = false; pane2.hidden = true; foot.hidden = true;
         closeBtn.innerHTML = X; nextBtn.hidden = false;
       } else cleanup();
     });
     nextBtn.addEventListener('click', () => {
       if (story) { submit(); return; }
-      step = 2; pane1.hidden = true; pane2.hidden = false; foot.hidden = false;
+      step = 2; pane1.hidden = true; pane2.hidden = false; pane3.hidden = true; foot.hidden = false; previewBtn.hidden = false;
+      titleEl.textContent = 'New post';
       closeBtn.innerHTML = IG_BACK; nextBtn.hidden = true;
       setTimeout(() => cap.focus(), 50);
     });
+    previewBtn.addEventListener('click', openPreview);
     shareBtn.addEventListener('click', submit);
   }
   /* A post's location (place or custom text) or caption, edited after posting. */

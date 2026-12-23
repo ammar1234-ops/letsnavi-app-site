@@ -1,0 +1,35 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const storiesPath = path.join(__dirname, '..', 'stories.js');
+const src = fs.readFileSync(storiesPath, 'utf8');
+
+test('post composer removes Zoom / Shrink range slider in favor of pinch-to-zoom', () => {
+  assert.equal(src.includes('Zoom / Shrink'), false);
+  assert.equal(src.includes('data-zoom'), false);
+  assert.match(src, /Pinch to zoom/);
+  assert.match(src, /startPinch/);
+  assert.match(src, /Math\.hypot/);
+  assert.match(src, /touch-action:\s*none/);
+});
+
+test('post composer includes video-style edge and center guidance markers', () => {
+  assert.match(src, /class="ig-guides"/);
+  assert.match(src, /ig-tick-t/);
+  assert.match(src, /ig-tick-b/);
+  assert.match(src, /ig-tick-l/);
+  assert.match(src, /ig-tick-r/);
+  assert.match(src, /snap-edge/);
+  assert.match(src, /snap-x/);
+  assert.match(src, /snap-y/);
+});
+
+test('post composer includes Preview step with caption before posting', () => {
+  assert.match(src, /data-preview/);
+  assert.match(src, /data-pane="3"/);
+  assert.match(src, /openPreview/);
+  assert.match(src, /ig-preview-card/);
+  assert.match(src, /ig-preview-cap/);
+});
