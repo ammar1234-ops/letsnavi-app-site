@@ -88,10 +88,11 @@
   const FOLLOW = { none: ['Follow', ''], following: ['Following', 'on'], requested: ['Requested', 'on'], incoming: ['Accept', ''] };
   async function toggleFollow(p, after) {
     if (!signedIn()) { needSignIn(); return; }
+    try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('light'); } catch (e) {}
     const id = encodeURIComponent(p.id); let r;
     if (p.follow_relationship === 'incoming') {
       r = await api(`/api/follows/requests/${id}/accept`, { method: 'POST' });
-      if (r.status === 200) { p.follow_relationship = 'none'; said(`@${p.username} follows you now.`); }
+      if (r.status === 200) { p.follow_relationship = 'none'; try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (e) {} said(`@${p.username} follows you now.`); }
       else said(detail(r, 'That did not go through. Try again.'));
     } else if (p.follow_relationship === 'following' || p.follow_relationship === 'requested') {
       const was = p.follow_relationship;
@@ -103,6 +104,7 @@
       if (r.status === 200 && r.j) {
         p.follow_relationship = r.j.follow_relationship || 'following';
         if (p.follow_relationship === 'following') p.follower_count = (+p.follower_count || 0) + 1;
+        try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (e) {}
         said(p.follow_relationship === 'requested' ? `Request sent to @${p.username}.` : `You follow @${p.username}.`);
       } else if (r.status === 409) askUsername();
       else if (r.status === 429) said('Too many follows today. Try again tomorrow.');

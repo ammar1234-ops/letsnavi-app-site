@@ -367,6 +367,7 @@
       }
       if (e.target.closest('[data-like]')) {
         if (!signedIn()) { needSignIn(); return; }
+        try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('light'); } catch (err) {}
         const b = post.querySelector('[data-like]'), was = !!m.liked_by_me;
         m.liked_by_me = !was; m.like_count = Math.max(0, (+m.like_count || 0) + (was ? -1 : 1));
         const paint = () => { b.classList.toggle('on', !!m.liked_by_me); b.setAttribute('aria-pressed', String(!!m.liked_by_me));

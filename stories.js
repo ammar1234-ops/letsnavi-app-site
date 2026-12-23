@@ -512,7 +512,7 @@
       if (visNote) visNote.textContent = visibility === 'public' ? 'Posting to Public may put this post on For You / Nearby.' : 'Only your friends can see this post.';
       if (visStep2) visStep2.textContent = visibility === 'public' ? 'Public' : 'Friends';
     };
-    comp.querySelectorAll('[data-vis]').forEach(b => b.addEventListener('click', () => setVisibility(b.dataset.vis)));
+    comp.querySelectorAll('[data-vis]').forEach(b => b.addEventListener('click', () => { try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.selection(); } catch (e) {} setVisibility(b.dataset.vis); }));
     setVisibility(visibility);
     if (draft && draft.caption) { cap.value = draft.caption; if (capInline) capInline.value = draft.caption; }
     if (capInline) {
@@ -534,12 +534,19 @@
       const maxY = Math.max(80, (sh * z - sh) * 0.5 + 80);
       return [Math.max(-maxX, Math.min(maxX, x)), Math.max(-maxY, Math.min(maxY, y))];
     };
+    let snapXWas = false, snapYWas = false, snapEdgeWas = false;
     const updateGuides = active => {
       stage.classList.toggle('guiding', !!active);
-      stage.classList.toggle('snap-x', !!active && Math.abs(panX) <= 1);
-      stage.classList.toggle('snap-y', !!active && Math.abs(panY) <= 1);
+      const sx = !!active && Math.abs(panX) <= 1;
+      const sy = !!active && Math.abs(panY) <= 1;
+      stage.classList.toggle('snap-x', sx);
+      stage.classList.toggle('snap-y', sy);
       const edgeAligned = !!file && Math.abs(zoom - 1) <= 0.03 && Math.abs(panX) <= 2 && Math.abs(panY) <= 2;
       stage.classList.toggle('snap-edge', edgeAligned);
+      if (active && ((sx && !snapXWas) || (sy && !snapYWas) || (edgeAligned && !snapEdgeWas))) {
+        try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.selection(); } catch (e) {}
+      }
+      snapXWas = sx; snapYWas = sy; snapEdgeWas = !!active && edgeAligned;
     };
     const applyTransform = (active = false) => {
       img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
@@ -613,6 +620,7 @@
     }, { passive: false });
     comp.querySelectorAll('[data-ratio]').forEach(btn => {
       btn.addEventListener('click', () => {
+        try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.selection(); } catch (e) {}
         ratio = btn.dataset.ratio;
         stage.style.aspectRatio = ratio;
         comp.querySelectorAll('[data-ratio]').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
@@ -622,6 +630,7 @@
     fitBtn.addEventListener('pointerdown', e => e.stopPropagation());
     fitBtn.addEventListener('click', e => {
       e.stopPropagation();
+      try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.selection(); } catch (err) {}
       const isFit = stage.classList.toggle('fit');
       fitBtn.setAttribute('aria-pressed', isFit ? 'true' : 'false');
       resetCrop();
@@ -701,7 +710,8 @@
       };
       const list = readDrafts().filter(d => d.id !== entry.id);
       list.unshift(entry);
-      if (!writeDrafts(list)) { said('Storage full — delete an old draft first.'); return; }
+      if (!writeDrafts(list)) { try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (e) {} said('Storage full — delete an old draft first.'); return; }
+      try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (e) {}
       cleanup();
       said('Draft saved.');
     };
@@ -914,6 +924,7 @@
       runClock(bar);
     }
     function toggleLike(st, btn, burst, forceOn) {
+      try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact(forceOn ? 'medium' : 'light'); } catch (e) {}
       const likes = readLikes();
       const cur = !!(st.liked_by_me || likes[st.id]);
       const nxt = forceOn ? true : !cur;

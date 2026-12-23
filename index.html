@@ -2423,7 +2423,7 @@ function openTab(t){
   else if(known){map.once('load',()=>enterCity(c));}})();
 $('appFrame').addEventListener('load',()=>{$('appLoading').classList.add('nv-splash-out');});
 document.querySelector('.tabs').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b)prewarmTab(b.dataset.tab);},{passive:true});
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openTab(b.dataset.tab)});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){try{window.NAVI_HAPTIC&&window.NAVI_HAPTIC.selection();}catch(err){}openTab(b.dataset.tab);}});
 map.once('load',()=>{const idle=window.requestIdleCallback||(fn=>setTimeout(fn,900));idle(()=>{try{if(localStorage.getItem('atlas.signedin')==='1'){prewarmTab('community');prewarmTab('profile');}}catch(e){}});});
 $('appBack').addEventListener('click',()=>openTab('explore'));
 
@@ -3064,6 +3064,7 @@ function closeAsk(keepTabs){$('askPanel').hidden=true;document.body.classList.re
    opts.explore: asked over the map, so the page stays closed and the reply is said in the chat bar. */
 function askFromPanel(q,opts={}){
   q=String(q||'').trim();if(!q)return;
+  try{window.NAVI_HAPTIC&&window.NAVI_HAPTIC.impact('light');}catch(e){}
   // "Plan my day" typed is the planner, as the chip is (the concierge test, 27 Nov 2026)
   if(/^(?:please\s+)?(?:plan|build|make)\s+(?:me\s+)?(?:my|a)\s+day[.!?]*$/i.test(q)&&typeof naviMode==='function'){if($('askPanel').hidden)openAsk();naviMode('plan');return;}
   if(ready){if($('answer').classList.contains('show'))closeAnswer();stopTour();}
@@ -4300,6 +4301,7 @@ function toggleSaved(entry,on){const want=on==null?!isSaved(entry.name,entry.m):
   // Saving is for members (Ammar, 12 Dec 2026): a guest may look at everything, and saving a place asks for a free account first.
   if(want&&!(window.NAVI_AUTH&&NAVI_AUTH.signedIn())){toast('Create a free account to save places.');try{window.NAVI_SOCIAL&&NAVI_SOCIAL.needSignIn?NAVI_SOCIAL.needSignIn():window.NAVI_API&&NAVI_API.signin&&NAVI_API.signin();}catch(e){}syncSaved();return false;}
   try{NAVI_SAVED.toggle(localStorage,entry,want);}catch(e){}const r=isSaved(entry.name,entry.m);syncSaved();
+  try{if(r===want)window.NAVI_HAPTIC&&(r?window.NAVI_HAPTIC.notify('success'):window.NAVI_HAPTIC.impact('light'));}catch(e){}
   toast(r!==want?NO_STORE:r?`Saved ${entry.name}. Find it in Profile under Saved places.`:`Removed ${entry.name} from saved.`);return r;}
 function syncSaved(){
   document.querySelectorAll('[data-sname]').forEach(b=>{const on=isSaved(b.dataset.sname,b.dataset.sm||null);
@@ -4333,6 +4335,7 @@ async function refreshListing(p){
   if(ph.length&&!card.querySelector('.lph'))card.insertAdjacentHTML('afterbegin',`<div class="lph">${ph.map(u=>`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</div>`);
 }
 async function showListing(p,xy){
+  try{window.NAVI_HAPTIC&&window.NAVI_HAPTIC.selection();}catch(e){}
   $('placeCard').hidden=true;document.body.classList.remove('carded');
   const d=p.t?{}:await detailOf(p),{ph,kind,st,name,area,meta}=listingParts(p,d);
   let line;
@@ -4690,12 +4693,12 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="navi_brain.js?v=0a7a0853"></script>
 <script src="account_core.js?v=0a7a0853"></script>
 <script src="navi_api.js?v=0a7a0853"></script>
-<script src="social.js?v=20261223-haptic1"></script>
+<script src="social.js?v=20261223-haptic2"></script>
 <script src="camera.js?v=0a7a0853"></script>
 <script src="profile_social.js?v=20261223-pfstop1"></script>
 <script src="settings.js?v=0a7a0853-set1"></script>
-<script src="stories.js?v=20261223-haptic1"></script>
-<script src="follows.js?v=0a7a0853-fl2"></script>
+<script src="stories.js?v=20261223-haptic2"></script>
+<script src="follows.js?v=20261223-haptic1"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
 window.NAVI_REWARDS_ON=false;</script>
