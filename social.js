@@ -56,6 +56,15 @@
   .nvs-list{flex:1;overflow:auto;overscroll-behavior:contain;padding:6px 0}
   .nvs-row{display:flex;gap:10px;padding:10px 14px;align-items:flex-start;width:100%;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
   .nvs-row .t{flex:1;min-width:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.nvs-row .t small{display:block;color:var(--muted,#9b9ba1);font-size:12px;margin-top:3px}
+  .nvs-cmeta{display:flex;align-items:center;gap:12px;margin-top:4px;font-size:12px;color:var(--muted,#9b9ba1)}
+  .nvs-reply-btn{border:0;background:transparent;color:inherit;font:600 12px Inter,system-ui,sans-serif;padding:0;cursor:pointer}
+  .nvs-reply-btn:hover{color:var(--text,#fff)}
+  .nvs-row.nvs-reply{padding-left:48px}
+  .nvs-row.nvs-reply .nvs-av{width:28px;height:28px;font-size:12px}
+  .nvs-replying{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;border-top:1px solid var(--line-2,#2a2c33);background:var(--fill-2,#15161b);font-size:12.5px;color:var(--muted,#9b9ba1)}
+  .nvs-replying b{color:var(--text,#fff)}
+  .nvs-replying button{border:0;background:transparent;color:inherit;width:24px;height:24px;border-radius:999px;display:grid;place-items:center;cursor:pointer;padding:0}
+  html[data-theme=light] .nvs-replying{background:#f4f4f7}
   .nvs-row.unread .t{font-weight:600}.nvs-row .u{flex:none;width:9px;height:9px;border-radius:50%;background:var(--red,#ff1238);margin-top:12px}
   .nvs-empty{padding:34px 18px;text-align:center;color:var(--muted,#9b9ba1);font-size:14px;line-height:1.5}.nvs-empty b{display:block;color:var(--text,#fff);font-size:16px;margin-bottom:6px}
   .nvs-write .nvs-att{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer}
@@ -192,18 +201,79 @@
 
   /* ---- comments */
   const linkMentions = s => esc(s).replace(/(^|[^a-zA-Z0-9._])@([a-zA-Z0-9._]{2,30})/g, '$1<button type="button" class="nvs-mention" data-mention="$2">@$2</button>');
+  function orderCommentsWithReplies(items) {
+    const roots = [], byId = new Map(), repliesOf = new Map(), lastByUser = new Map();
+    items.forEach(c => byId.set(String(c.id), c));
+    items.forEach(c => {
+      let pid = c.parent_id ? String(c.parent_id) : '';
+      if (!pid || !byId.has(pid)) {
+        const m = String(c.text || '').match(/^@([a-zA-Z0-9._]{2,30})\b/i);
+        if (m) {
+          const targetId = lastByUser.get(m[1].toLowerCase());
+          if (targetId && targetId !== String(c.id)) pid = targetId;
+        }
+      }
+      if (pid && byId.has(pid)) {
+        if (!repliesOf.has(pid)) repliesOf.set(pid, []);
+        repliesOf.get(pid).push(c);
+      } else {
+        roots.push(c);
+      }
+      const u = c.author && c.author.username ? String(c.author.username).toLowerCase() : '';
+      if (u && !pid) lastByUser.set(u, String(c.id));
+    });
+    const out = [];
+    const pushWithReplies = (c, isReply) => {
+      out.push({ c, isReply });
+      const kids = repliesOf.get(String(c.id)) || [];
+      kids.forEach(k => pushWithReplies(k, true));
+    };
+    roots.forEach(r => pushWithReplies(r, false));
+    return out;
+  }
   async function comments(m, onCount) {
     const s = sheet('Comments');
     s.el.insertAdjacentHTML('beforeend', `<div class="nvs-list"><div class="nvs-empty">Loading…</div></div><div class="nvs-note" hidden></div>
+      <div class="nvs-replying" hidden><span>Replying to <b data-reply-who></b></span><button type="button" data-cancel-reply aria-label="Cancel reply">${I.close}</button></div>
       <form class="nvs-write"><input type="text" maxlength="500" placeholder="${signedIn() ? 'Add a comment…' : 'Sign in to comment'}" aria-label="Add a comment"><button type="submit" disabled>Post</button></form>`);
     const list = s.el.querySelector('.nvs-list'), form = s.el.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('button'), note = s.el.querySelector('.nvs-note');
+    const repBar = s.el.querySelector('.nvs-replying'), repWho = s.el.querySelector('[data-reply-who]'), repCancel = s.el.querySelector('[data-cancel-reply]');
     if (window.NAVI_PEOPLE && NAVI_PEOPLE.attachMentions) NAVI_PEOPLE.attachMentions(input, { above: true });
-    const row = c => `<div class="nvs-row" data-cid="${esc(c.id)}">${avatar(c.author)}<div class="t"><b>${esc(c.author.username)}</b> ${linkMentions(c.text)}<small>${ago(c.created_at)}</small></div><button type="button" class="nvs-dots" data-cmenu aria-label="More options for this comment">${I.dots}</button></div>`;
+    let replyTo = null;
+    const clearReply = (stripPrefix = false) => {
+      if (stripPrefix && replyTo && replyTo.author && replyTo.author.username) {
+        const pre = `@${replyTo.author.username} `;
+        if (input.value === pre || input.value === pre.trim()) { input.value = ''; btn.disabled = true; }
+      }
+      replyTo = null; repBar.hidden = true; repWho.textContent = '';
+    };
+    repCancel.addEventListener('click', () => clearReply(true));
+    const row = (c, isReply) => `<div class="nvs-row${isReply ? ' nvs-reply' : ''}" data-cid="${esc(c.id)}">${avatar(c.author)}<div class="t"><b>${esc(c.author.username)}</b> ${linkMentions(c.text)}<div class="nvs-cmeta"><span>${ago(c.created_at)}</span><button type="button" class="nvs-reply-btn" data-reply="${esc(c.id)}">Reply</button></div></div><button type="button" class="nvs-dots" data-cmenu aria-label="More options for this comment">${I.dots}</button></div>`;
+    const renderList = items => {
+      if (!items.length) { list.innerHTML = '<div class="nvs-empty"><b>No comments yet</b>Start the conversation.</div>'; return; }
+      list.innerHTML = orderCommentsWithReplies(items).map(({ c, isReply }) => row(c, isReply)).join('');
+    };
     const r = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`);
     const all = r.status === 200 && r.j && Array.isArray(r.j.comments) ? r.j.comments : [];
     if (r.status === 401) { list.innerHTML = '<div class="nvs-empty"><b>Sign in to see comments</b>Comments are for people with a LETSNAVI account.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; list.querySelector('[data-nvsin]').addEventListener('click', () => { s.close(); needSignIn(); }); }
-    else list.innerHTML = all.length ? all.map(row).join('') : '<div class="nvs-empty"><b>No comments yet</b>Start the conversation.</div>';
+    else renderList(all);
     list.addEventListener('click', e => {
+      const rb = e.target.closest('[data-reply]');
+      if (rb) {
+        if (!signedIn()) { s.close(); needSignIn(); return; }
+        const c = all.find(x => String(x.id) === rb.dataset.reply); if (!c || !c.author || !c.author.username) return;
+        replyTo = c;
+        repWho.textContent = `@${c.author.username}`;
+        repBar.hidden = false;
+        const pre = `@${c.author.username} `;
+        if (!input.value.toLowerCase().startsWith(pre.toLowerCase())) {
+          input.value = pre + input.value.replace(/^@[a-zA-Z0-9._]{2,30}\s*/, '');
+        }
+        btn.disabled = !input.value.trim();
+        input.focus();
+        try { input.setSelectionRange(input.value.length, input.value.length); } catch (err) {}
+        return;
+      }
       const b = e.target.closest('[data-cmenu]'); if (!b) return;
       const el = b.closest('[data-cid]'), c = all.find(x => String(x.id) === el.dataset.cid); if (!c) return;
       othersMenu('Comment', c.author, `/api/moments/${encodeURIComponent(m.id)}/comments/${encodeURIComponent(c.id)}/reports`, 'this comment',
@@ -212,11 +282,23 @@
     input.addEventListener('input', () => { btn.disabled = !input.value.trim(); });
     input.addEventListener('focus', () => { if (!signedIn()) { s.close(); needSignIn(); } });
     form.addEventListener('submit', async e => {
-      e.preventDefault(); const text = input.value.trim(); if (!text) return; btn.disabled = true; note.hidden = true;
+      e.preventDefault();
+      let text = input.value.trim();
+      if (!text) return;
+      if (replyTo && replyTo.author && replyTo.author.username) {
+        const pre = `@${replyTo.author.username}`;
+        if (!text.toLowerCase().startsWith(pre.toLowerCase())) text = `${pre} ${text}`;
+        text = text.slice(0, 500);
+      }
+      btn.disabled = true; note.hidden = true;
       const p = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`, { method: 'POST', body: JSON.stringify({ text }) });
       if (p.status === 201 && p.j) {
-        if (!all.length) list.innerHTML = ''; all.push(p.j); list.insertAdjacentHTML('beforeend', row(p.j)); list.scrollTop = list.scrollHeight;
-        input.value = ''; m.comment_count = (m.comment_count || 0) + 1; onCount && onCount(m.comment_count);
+        all.push(p.j);
+        renderList(all);
+        const inserted = list.querySelector(`[data-cid="${CSS && CSS.escape ? CSS.escape(String(p.j.id)) : p.j.id}"]`);
+        if (inserted && inserted.scrollIntoView) inserted.scrollIntoView({ block: 'nearest' });
+        else list.scrollTop = list.scrollHeight;
+        input.value = ''; clearReply(false); m.comment_count = (m.comment_count || 0) + 1; onCount && onCount(m.comment_count);
       } else {
         note.hidden = false;
         note.textContent = p.status === 401 ? 'Sign in to comment.' : p.status === 422 ? ((p.j && p.j.detail && (p.j.detail.message || p.j.detail)) || 'That comment cannot be posted.') : p.status === 429 ? 'You have written a lot of comments today. Try again tomorrow.' : 'Your comment did not send. Try again.';
