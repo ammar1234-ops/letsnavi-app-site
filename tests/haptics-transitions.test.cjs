@@ -22,7 +22,7 @@ test('social.js sheet z-index sits above ig-comp and DM photo uses native file p
   assert.match(socialJs, /\.nvs-sheet\{[^}]*z-index:91/);
   assert.match(socialJs, /\.nvs-scrim\{[^}]*z-index:90/);
   assert.match(socialJs, /\.nvs-b\{[^}]*flex:none/);
-  assert.match(socialJs, /fi\.accept = 'image\/\*'/);
+  assert.match(socialJs, /pickDmMedia\('image\/\*'/);
   assert.match(storiesJs, /NAVI_HAPTIC\.impact\('medium'\)/);
   assert.match(storiesJs, /NAVI_HAPTIC\.impact\('light'\)/);
   assert.match(socialJs, /NAVI_HAPTIC\.impact\('light'\)/);

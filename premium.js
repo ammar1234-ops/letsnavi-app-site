@@ -130,17 +130,21 @@
     const perks = '<ul><li>Ask NAVI as much as you like, with no monthly limit</li><li>Plan full days and tours with NAVI</li><li>Support LETSNAVI as it grows to more cities</li></ul>';
     if (on) { drawOn(L, perks); addOwnReferral(L); return; }
     if (inApp()) {
-      const trial = pl.j && +pl.j.trial_days === 14 ? 14 : 14;
+      const trial = pl.j && +pl.j.trial_days === 14 ? 14 : 0;
+      const trialNote = trial ? `${trial} days free for eligible new subscribers` : 'Cancel any time';
+      const cta = trial ? `Start your ${trial}-day free trial` : 'Subscribe to Premium';
+      const fine = trial
+        ? `Free for ${trial} days, then $4.99 a month until you cancel. Cancel any time before the trial ends and you pay nothing. Premium in the app is bought, restored and cancelled with your Apple ID.`
+        : '$4.99 a month until you cancel. Premium in the app is bought, restored and cancelled with your Apple ID.';
       L.body.innerHTML = `<div class="nvp"><h3>LETSNAVI Premium</h3>${perks}
         <div class="nvp-plans" role="radiogroup" aria-label="Choose a plan">
           <button type="button" class="nvp-plan" role="radio" data-k="monthly" aria-checked="true">
-            <span class="n"><b>Monthly</b><small>${trial} days free for eligible new subscribers</small></span>
+            <span class="n"><b>Monthly</b><small>${trialNote}</small></span>
             <span class="p">$4.99 <small style="font-weight:500;color:var(--muted,#9b9ba1)">a month</small></span>
           </button>
         </div>
-        <button type="button" class="nvp-go" data-ln-native="premium">Start your ${trial}-day free trial</button>
-        <p class="fine">Free for ${trial} days, then $4.99 a month until you cancel. Cancel any time before the trial ends and you pay nothing. Premium in the app is bought, restored and cancelled with your Apple ID.</p></div>`;
-      if (pl.j && pl.j.referral_access_days === 14) { addReferral(L); addOwnReferral(L); }
+        <button type="button" class="nvp-go" data-ln-native="premium">${cta}</button>
+        <p class="fine">${fine}</p></div>`;
       return;
     }
     const plans = pl.status === 200 && pl.j && Array.isArray(pl.j.plans) ? pl.j.plans.filter(p => p.key === 'monthly' && p.available && p.amount_cents === 499 && p.currency === 'usd' && p.interval === 'month') : [];
@@ -333,7 +337,8 @@
   const community = document.querySelector('#pgCommunity');
   const feed = community.querySelector('.cmin');
   const wallet = document.querySelector('#pgWallet .wlgrid');
-  const profile = document.querySelector('#pfSavedToggle');
+  const pfAbout = document.querySelector('#pgProfile .pfabout');
+  const profileAnchor = pfAbout || document.querySelector('#pfSettings');
   const promo = document.createElement('dialog');
   promo.className = 'ln-offer';
   promo.setAttribute('aria-labelledby', 'ln-offer-title');
@@ -358,7 +363,8 @@
     #pgCommunity .cmin[hidden],.ln-lock[hidden]{display:none!important}`;
   document.head.append(css);
   wallet.insertAdjacentHTML('afterbegin','<article class="wl wide ln-prem-card"><div class="wlh"><b>LETSNAVI Premium</b></div><button type="button" class="plgo sm" data-upgrade>Membership options</button></article>');
-  profile.insertAdjacentHTML('beforebegin','<button type="button" class="pfsec" data-upgrade>LETSNAVI Premium</button><a class="ln-rate" href="https://apps.apple.com/us/app/letsnavi/id6834323303?action=write-review">Rate LETSNAVI on the App Store</a>');
+  if (pfAbout) pfAbout.insertAdjacentHTML('beforebegin','<a class="ln-rate" href="https://apps.apple.com/us/app/letsnavi/id6834323303?action=write-review">Rate LETSNAVI on the App Store</a>');
+  else if (profileAnchor) profileAnchor.insertAdjacentHTML('beforeend','<a class="ln-rate" href="https://apps.apple.com/us/app/letsnavi/id6834323303?action=write-review">Rate LETSNAVI on the App Store</a>');
   const lock = document.createElement('div');
   lock.className = 'ln-lock';
   lock.innerHTML = '<div aria-hidden="true" class="ln-preview"></div><h2>Community</h2><p role="status"></p><button class="plgo" data-upgrade>View Premium</button><button class="ln-rate" data-refresh>Check membership</button>';

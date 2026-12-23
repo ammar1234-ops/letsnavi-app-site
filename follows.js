@@ -32,6 +32,9 @@
   const css = document.createElement('style');
   css.textContent = `
   .nvf-head{padding:18px 16px 6px}
+  .pfsgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:3px;align-items:start}
+  .pfsgrid button{position:relative;display:block;width:100%;aspect-ratio:3/4!important;min-height:0;padding:0;border:0;background:var(--fill-2,#15161b);overflow:hidden;cursor:pointer}
+  .pfsgrid button img{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;display:block}
   .nvf-head .pfsname h1{margin:12px 0 2px;font:700 19px/1.2 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
   .nvf-head .u{color:var(--muted,#9b9ba1);font-size:13.5px}
   .nvf-priv{margin:10px 0 0;color:var(--muted,#9b9ba1);font-size:13px}
@@ -170,7 +173,15 @@
     const list = r.status === 200 && r.j && Array.isArray(r.j.moments) ? r.j.moments : [];
     if (!box.isConnected) return;
     if (!list.length) { box.innerHTML = `<div class="nvs-empty" style="grid-column:1/-1">${r.status === 200 ? (tab === 'tagged' ? 'No tagged posts yet.' : 'No posts yet.') : 'Posts did not load. Try again.'}</div>`; return; }
-    box.innerHTML = list.map((m, i) => `<button type="button" data-i="${i}" aria-label="${esc(m.caption || 'Post')}"><img src="${esc(m.photo_url)}" alt="" loading="lazy" decoding="async"></button>`).join('');
+    box.innerHTML = list.map((m, i) => {
+      const vid = !!(m.photo_url && /\.(mp4|mov|m4v|webm)(\?|$)/i.test(m.photo_url));
+      const media = vid
+        ? (m.poster_url || m.thumbnail_url
+            ? `<img src="${esc(m.poster_url || m.thumbnail_url)}" alt="" loading="lazy" decoding="async"><span class="pfs-vbadge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>`
+            : `<span class="pfs-vtile" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span class="pfs-vbadge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>`)
+        : `<img src="${esc(m.photo_url)}" alt="" loading="lazy" decoding="async">`;
+      return `<button type="button" data-i="${i}" aria-label="${esc(m.caption || (vid ? 'Video post' : 'Post'))}">${media}</button>`;
+    }).join('');
     box.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b && S().openFeed) S().openFeed(list, +b.dataset.i, tab === 'tagged' ? 'Tagged' : 'Posts'); });
   }
 

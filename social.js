@@ -11,8 +11,23 @@
   const num = n => { n = +n || 0; return n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n); };
   const ago = d => { const s = (Date.now() - new Date(d).getTime()) / 1000; if (!(s >= 0)) return ''; if (s < 60) return 'now'; if (s < 3600) return Math.floor(s / 60) + 'm';
     if (s < 86400) return Math.floor(s / 3600) + 'h'; if (s < 604800) return Math.floor(s / 86400) + 'd'; return new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric' }); };
+  const isVideoUrl = u => !!(u && (/\.(mp4|mov|m4v|webm)(\?|$)/i.test(u) || /[?&]media=video\b/i.test(u)));
+  const isVideoFile = f => !!(f && ((f.type || '').startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(f.name || '')));
+  const fmtDur = sec => { const s = Math.max(0, Math.round(sec || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const errDetail = (j, fb) => {
+    const d = j && j.detail;
+    if (typeof d === 'string' && d.trim()) return d;
+    if (d && typeof d === 'object' && !Array.isArray(d) && typeof d.message === 'string') return d.message;
+    if (Array.isArray(d) && d[0]) return (d[0].msg || d[0].message || fb);
+    return fb;
+  };
+  const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+  const RX_EMOJIS = ['❤️', '😂', '😮', '😢', '👏', '🔥'];
   const I = {
     camera: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    mute: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>',
+    sound: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>',
+    play: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
     back: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
     heart: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.6-4.6-9.6-9.2C.9 7.9 3.1 4 7 4c2 0 3.6 1.1 5 2.8C13.4 5.1 15 4 17 4c3.9 0 6.1 3.9 4.6 7.3-2 4.6-9.6 9.2-9.6 9.2Z"/></svg>',
     comment: '<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.1A8.5 8.5 0 1 1 20.5 11.5Z"/></svg>',
@@ -31,13 +46,15 @@
   .nvs-ib{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;cursor:pointer;position:relative;padding:0}
   .nvs-ib .nvs-dot{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--red,#ff1238);color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center}
   .nvs-ib .nvs-dot[hidden]{display:none}
-  .nvs-scroll{position:relative;flex:1;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + var(--tabh,58px))}
+  .nvs-scroll{position:relative;flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + var(--tabh,58px))}
   .nvs-post{max-width:560px;margin:0 auto 18px}
   .nvs-ph{display:flex;align-items:center;gap:10px;padding:12px 14px}
   .nvs-av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--red,#ff1238);color:#fff;display:grid;place-items:center;font:700 14px/1 var(--mono,"Roboto Mono",monospace);overflow:hidden}
   .nvs-av img{width:100%;height:100%;object-fit:cover}
   .nvs-ph b{font-size:14px}.nvs-ph small{display:block;color:var(--muted,#9b9ba1);font-size:12px;margin-top:2px}
-  .nvs-img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--fill-2,#15161b)}
+  .nvs-media{position:relative;width:100%;aspect-ratio:3/4;background:#09090b;overflow:hidden}
+  .nvs-img,.nvs-vid{display:block;width:100%;height:100%;object-fit:cover;background:var(--fill-2,#15161b)}
+  .nvs-vid-mute{position:absolute;right:12px;bottom:12px;width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;cursor:pointer;z-index:2;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .nvs-acts{display:flex;align-items:center;gap:16px;padding:10px 12px 4px}
   .nvs-acts button{border:0;background:transparent;color:inherit;padding:2px;cursor:pointer;display:inline-flex}
   .nvs-acts .on{color:var(--red,#ff1238)}.nvs-acts .on svg{fill:currentColor}
@@ -53,7 +70,7 @@
   .nvs-scrim{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45)}
   .nvs-sheet header{display:flex;align-items:center;justify-content:center;position:relative;padding:12px 14px;border-bottom:1px solid var(--line-2,#2a2c33);font-weight:700}
   .nvs-sheet header .nvs-ib{position:absolute;right:10px;top:6px;width:34px;height:34px}
-  .nvs-list{flex:1;overflow:auto;overscroll-behavior:contain;padding:6px 0}
+  .nvs-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px 0}
   .nvs-row{display:flex;gap:10px;padding:10px 14px;align-items:flex-start;width:100%;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
   .nvs-row .t{flex:1;min-width:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.nvs-row .t small{display:block;color:var(--muted,#9b9ba1);font-size:12px;margin-top:3px}
   .nvs-cmeta{display:flex;align-items:center;gap:12px;margin-top:4px;font-size:12px;color:var(--muted,#9b9ba1)}
@@ -69,7 +86,8 @@
   .nvs-empty{padding:34px 18px;text-align:center;color:var(--muted,#9b9ba1);font-size:14px;line-height:1.5}.nvs-empty b{display:block;color:var(--text,#fff);font-size:16px;margin-bottom:6px}
   .nvs-write .nvs-att{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer}
   .nvs-att-prev{flex:none;position:relative;align-self:flex-start;margin:8px 12px 0;width:84px;height:84px;border-radius:14px;overflow:hidden;border:0}
-  .nvs-att-prev[hidden]{display:none}.nvs-att-prev img{width:100%;height:100%;object-fit:cover;display:block}
+  .nvs-att-prev[hidden]{display:none}.nvs-att-prev img,.nvs-att-prev video{width:100%;height:100%;object-fit:cover;display:block}
+  .nvs-att-dur{position:absolute;left:4px;bottom:4px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff;font:600 10px/1.2 var(--mono,Inter,sans-serif);pointer-events:none}
   .nvs-att-prev button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}.nvs-att-prev svg{width:14px;height:14px}
   .nvs-write{flex:none;display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line-2,#2a2c33)}
   .nvs-write [hidden]{display:none!important}
@@ -79,11 +97,35 @@
   .nvs-write button:disabled{opacity:.45;cursor:default}
   .nvs-note{padding:8px 14px;color:var(--red,#ff1238);font-size:13px}
   .nvs-req{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--red,#ff1238);color:#fff;font:700 11px/1.4 Inter,sans-serif;vertical-align:1px}
-  .nvs-msgs{flex:1;overflow:auto;overscroll-behavior:contain;padding:12px 12px 4px;display:flex;flex-direction:column;gap:6px}
-  .nvs-b{flex:none;max-width:78%;padding:9px 13px;border-radius:18px;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere;background:var(--fill-2,#15161b);align-self:flex-start}
+  .nvs-msgs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 12px 10px;display:flex;flex-direction:column;gap:10px}
+  .nvs-b{position:relative;flex:none;max-width:78%;padding:9px 13px;border-radius:18px;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere;background:var(--fill-2,#15161b);align-self:flex-start;overflow:visible}
+  .nvs-b.has-rx{margin-bottom:14px}
   .nvs-b.me{align-self:flex-end;background:var(--red,#ff1238);color:#fff}
-  .nvs-b.nvs-imgonly,html[data-theme=light] .nvs-b.nvs-imgonly{padding:0!important;background:transparent!important;border:0!important;border-radius:16px;overflow:hidden}
-  .nvs-b img{display:block;max-width:240px;border-radius:16px}
+  .nvs-b.nvs-imgonly,html[data-theme=light] .nvs-b.nvs-imgonly{padding:0!important;background:transparent!important;border:0!important;border-radius:16px}
+  .nvs-b-media{display:block;border-radius:16px;overflow:hidden;background:#09090b;max-width:248px}
+  .nvs-b-media img,.nvs-b-media video{display:block;width:100%;max-width:248px;max-height:320px;object-fit:cover;border-radius:16px;background:#09090b}
+  .nvs-b-txt{margin-top:6px;white-space:pre-wrap}
+  .nvs-b.nvs-imgonly .nvs-b-txt{display:none}
+  .nvs-b-voice{display:inline-flex;align-items:center;gap:8px;font:600 13.5px/1.2 Inter,system-ui,sans-serif}
+  .nvs-b-voice audio{max-width:196px;height:32px}
+  .nvs-rx-chips{position:absolute;bottom:-13px;right:8px;display:flex;gap:4px;z-index:2}
+  .nvs-b.me .nvs-rx-chips{right:auto;left:8px}
+  .nvs-rx-chip{display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 7px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:#121318;color:#fff;font:600 12px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+  html[data-theme=light] .nvs-rx-chip{background:#fff;color:#111216;border-color:#d6d7dd}
+  .nvs-rx-chip.mine{border-color:var(--red,#ff1238)}
+  .nvs-rx-scrim{position:fixed;inset:0;z-index:87;background:rgba(0,0,0,.42);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
+  .nvs-rx-bar{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;background:#121318;border:1px solid #262830;box-shadow:0 16px 40px rgba(0,0,0,.55);z-index:88}
+  html[data-theme=light] .nvs-rx-bar{background:#fff;border-color:#e4e5ea}
+  .nvs-rx-bar button{width:40px;height:40px;border-radius:50%;border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:transform .12s ease,background .12s ease}
+  .nvs-rx-bar button:active{transform:scale(1.22);background:rgba(255,255,255,.08)}
+  .nvs-rx-acts{display:flex;flex-direction:column;min-width:210px;border-radius:16px;overflow:hidden;background:#121318;border:1px solid #262830;box-shadow:0 16px 40px rgba(0,0,0,.55);z-index:88}
+  html[data-theme=light] .nvs-rx-acts{background:#fff;border-color:#e4e5ea;color:#111216}
+  .nvs-rx-acts button{height:46px;padding:0 18px;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:transparent;color:inherit;font:600 14.5px Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+  html[data-theme=light] .nvs-rx-acts button{border-bottom-color:#ececf0}
+  .nvs-rx-acts button:last-child{border-bottom:0}
+  .nvs-rx-acts button.danger{color:var(--red,#ff1238)}
+  .nvs-rx-burst{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.4);font-size:38px;opacity:0;pointer-events:none;z-index:5;transition:transform .2s cubic-bezier(.22,1,.36,1),opacity .28s ease}
+  .nvs-rx-burst.on{opacity:1;transform:translate(-50%,-50%) scale(1.18)}
   .cmbar .nvs-hd{margin-left:auto;display:flex;gap:8px}
   .nvs-pick{display:grid;place-items:center;aspect-ratio:4/5;max-height:46vh;width:100%;border-radius:16px;border:1.5px dashed var(--line-3,#3a3d47);cursor:pointer;overflow:hidden;background:var(--fill-2,#15161b)}
   .nvs-pickin{color:var(--muted,#9b9ba1);font-weight:600}
@@ -126,7 +168,11 @@
     const el = document.createElement('div'); el.className = 'nvs-layer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
     el.innerHTML = `<div class="nvs-top"><button type="button" class="nvs-ib" data-back aria-label="Back">${I.back}</button><h2>${esc(title)}</h2></div><div class="nvs-scroll"></div>`;
     const close = () => { el.remove(); document.removeEventListener('keydown', key); if (onBack) onBack(); };
-    const key = e => { if (e.key === 'Escape' && !document.querySelector('.nvs-sheet')) close(); };
+    const key = e => {
+      if (e.key !== 'Escape' || document.querySelector('.nvs-sheet,.nvs-rx-scrim')) return;
+      const layers = document.querySelectorAll('.nvs-layer');
+      if (layers[layers.length - 1] === el) close();
+    };
     el.querySelector('[data-back]').addEventListener('click', close); document.addEventListener('keydown', key);
     document.body.appendChild(el); return { el, body: el.querySelector('.nvs-scroll'), close };
   }
@@ -257,7 +303,7 @@
     const all = r.status === 200 && r.j && Array.isArray(r.j.comments) ? r.j.comments : [];
     if (r.status === 401) { list.innerHTML = '<div class="nvs-empty"><b>Sign in to see comments</b>Comments are for people with a LETSNAVI account.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; list.querySelector('[data-nvsin]').addEventListener('click', () => { s.close(); needSignIn(); }); }
     else renderList(all);
-    list.addEventListener('click', e => {
+    list.addEventListener('click', async e => {
       const rb = e.target.closest('[data-reply]');
       if (rb) {
         if (!signedIn()) { s.close(); needSignIn(); return; }
@@ -276,8 +322,21 @@
       }
       const b = e.target.closest('[data-cmenu]'); if (!b) return;
       const el = b.closest('[data-cid]'), c = all.find(x => String(x.id) === el.dataset.cid); if (!c) return;
+      const me = await myId();
+      const canDel = !!(me && ((c.author && String(c.author.id) === me) || (m.author && String(m.author.id) === me)));
+      const extra = canDel ? [{ label: 'Delete comment', danger: true, run: async () => {
+        const d = await api(`/api/moments/${encodeURIComponent(m.id)}/comments/${encodeURIComponent(c.id)}`, { method: 'DELETE' });
+        if (d.status === 204 || d.status === 200) {
+          const idx = all.findIndex(x => String(x.id) === String(c.id));
+          if (idx >= 0) all.splice(idx, 1);
+          renderList(all);
+          m.comment_count = Math.max(0, (m.comment_count || 1) - 1);
+          onCount && onCount(m.comment_count);
+          said('Comment deleted.');
+        } else said(errDetail(d.j, 'Could not delete comment.'));
+      } }] : [];
       othersMenu('Comment', c.author, `/api/moments/${encodeURIComponent(m.id)}/comments/${encodeURIComponent(c.id)}/reports`, 'this comment',
-        () => { list.querySelectorAll('[data-cid]').forEach(x => { const o = all.find(y => String(y.id) === x.dataset.cid); if (o && o.author && String(o.author.id) === String(c.author.id)) x.remove(); }); });
+        () => { list.querySelectorAll('[data-cid]').forEach(x => { const o = all.find(y => String(y.id) === x.dataset.cid); if (o && o.author && String(o.author.id) === String(c.author.id)) x.remove(); }); }, extra);
     });
     input.addEventListener('input', () => { btn.disabled = !input.value.trim(); });
     input.addEventListener('focus', () => { if (!signedIn()) { s.close(); needSignIn(); } });
@@ -304,19 +363,41 @@
       } else {
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {}
         note.hidden = false;
-        note.textContent = p.status === 401 ? 'Sign in to comment.' : p.status === 422 ? ((p.j && p.j.detail && (p.j.detail.message || p.j.detail)) || 'That comment cannot be posted.') : p.status === 429 ? 'You have written a lot of comments today. Try again tomorrow.' : 'Your comment did not send. Try again.';
+        note.textContent = p.status === 401 ? 'Sign in to comment.' : p.status === 422 ? errDetail(p.j, 'That comment cannot be posted.') : p.status === 429 ? 'You have written a lot of comments today. Try again tomorrow.' : 'Your comment did not send. Try again.';
         btn.disabled = false;
       }
     });
   }
 
   /* ---- the feed */
+  let feedVidIO = null;
+  function observeFeedVideos(container) {
+    if (typeof IntersectionObserver === 'undefined') return;
+    if (!feedVidIO) {
+      feedVidIO = new IntersectionObserver(entries => {
+        entries.forEach(ent => {
+          const v = ent.target;
+          if (ent.isIntersecting && ent.intersectionRatio >= 0.6) {
+            document.querySelectorAll('.nvs-vid').forEach(o => { if (o !== v) try { o.pause(); } catch (e) {} });
+            v.play().catch(() => {});
+          } else {
+            try { v.pause(); } catch (e) {}
+          }
+        });
+      }, { threshold: [0, 0.6] });
+    }
+    container.querySelectorAll('.nvs-vid').forEach(v => feedVidIO.observe(v));
+  }
   function card(m) {
     const a = m.author || {}, liked = !!m.liked_by_me;
-    const locLabel = (m.place && m.place.name) || (m.location && m.location.text) || '';
+    const locLabel = (m.place && m.place.name) || (m.location && (m.location.name || m.location.text)) || '';
+    const isVid = isVideoUrl(m.photo_url);
+    const mediaHtml = isVid
+      ? `<div class="nvs-media"><video class="nvs-vid" src="${esc(m.photo_url)}" playsinline webkit-playsinline muted loop preload="metadata"${m.poster_url ? ` poster="${esc(m.poster_url)}"` : ''}></video><button type="button" class="nvs-vid-mute" data-vmute aria-label="Unmute video">${I.mute}</button></div>`
+      : `<div class="nvs-media"><img class="nvs-img" src="${esc(m.photo_url)}" alt="${esc(m.caption || 'Moment')}" loading="lazy" decoding="async"></div>`;
     return `<article class="nvs-post" data-id="${esc(m.id)}">
       <div class="nvs-ph">${avatar(a)}<div><b>${esc(a.username || '')}</b>${locLabel ? `<small>${esc(locLabel)}</small>` : ''}</div><button type="button" class="nvs-dots" data-menu aria-label="More options for this moment">${I.dots}</button></div>
-      <img class="nvs-img" src="${esc(m.photo_url)}" alt="${esc(m.caption || 'Moment')}" loading="lazy" decoding="async">
+      ${mediaHtml}
       <div class="nvs-acts"><button type="button" data-like class="${liked ? 'on' : ''}" aria-label="${liked ? 'Unlike' : 'Like'}" aria-pressed="${liked}">${I.heart}</button>
         <button type="button" data-com aria-label="Comments">${I.comment}</button><button type="button" data-share aria-label="Share">${I.share}</button></div>
       <div class="nvs-likes" data-count>${num(m.like_count)} ${+m.like_count === 1 ? 'like' : 'likes'}</div>
@@ -331,34 +412,55 @@
     const target = L.body.children[Math.max(0, Math.min(start, moments.length - 1))];
     requestAnimationFrame(() => { if (target) L.body.scrollTop = target.offsetTop - 4; });
     wire(L.body, moments);
+    observeFeedVideos(L.body);
   }
   /* A feed's buttons: like, comments, share, and the more menu (report the moment, report or block its author). */
   function wire(box, moments) {
     const byId = id => moments.find(x => String(x.id) === id);
+    observeFeedVideos(box);
     box.addEventListener('click', async e => {
       const post = e.target.closest('.nvs-post'); if (!post) return; const m = byId(post.dataset.id); if (!m) return;
+      const vmute = e.target.closest('[data-vmute]');
+      if (vmute || e.target.closest('.nvs-vid')) {
+        const v = post.querySelector('.nvs-vid'); if (!v) return;
+        v.muted = !v.muted;
+        const mb = post.querySelector('[data-vmute]');
+        if (mb) { mb.innerHTML = v.muted ? I.mute : I.sound; mb.setAttribute('aria-label', v.muted ? 'Unmute video' : 'Mute video'); }
+        if (v.paused) v.play().catch(() => {});
+        return;
+      }
       if (e.target.closest('[data-menu]')) {
         const url = `https://app.letsnavi.com/?moment=${encodeURIComponent(m.id)}`;
-        const isMine = !!((await myId()) && m.author && String(m.author.id) === meId && window.NAVI_SHARE);
+        const isMine = !!((await myId()) && m.author && String(m.author.id) === meId);
         const authorActs = isMine ? [
-          { label: 'Edit caption', run: () => NAVI_SHARE.editCaption && NAVI_SHARE.editCaption(m, nm => {
-            m.caption = nm.caption != null ? nm.caption : m.caption;
-            let capEl = post.querySelector('.nvs-cap');
-            if (m.caption) {
-              if (!capEl) { capEl = document.createElement('div'); capEl.className = 'nvs-cap'; post.querySelector('.nvs-likes').insertAdjacentElement('afterend', capEl); }
-              capEl.innerHTML = `<b>${esc((m.author && m.author.username) || '')}</b>${linkMentions(m.caption)}`;
-            } else if (capEl) capEl.remove();
-          }) },
-          { label: (m.place && m.place.name) || (m.location && m.location.text) ? 'Edit location' : 'Add location', run: () => NAVI_SHARE.editPlace(m, nm => {
-            m.place = nm.place || null; m.location = nm.location || null;
-            const loc = (m.place && m.place.name) || (m.location && m.location.text) || '';
-            const sm = post.querySelector('.nvs-ph div');
-            if (sm) {
-              let el = sm.querySelector('small');
-              if (loc) { if (!el) { el = document.createElement('small'); sm.appendChild(el); } el.textContent = loc; }
-              else if (el) el.remove();
-            }
-          }) },
+          ...(window.NAVI_SHARE ? [
+            { label: 'Edit caption', run: () => NAVI_SHARE.editCaption && NAVI_SHARE.editCaption(m, nm => {
+              m.caption = nm.caption != null ? nm.caption : m.caption;
+              let capEl = post.querySelector('.nvs-cap');
+              if (m.caption) {
+                if (!capEl) { capEl = document.createElement('div'); capEl.className = 'nvs-cap'; post.querySelector('.nvs-likes').insertAdjacentElement('afterend', capEl); }
+                capEl.innerHTML = `<b>${esc((m.author && m.author.username) || '')}</b>${linkMentions(m.caption)}`;
+              } else if (capEl) capEl.remove();
+            }) },
+            { label: (m.place && m.place.name) || (m.location && (m.location.name || m.location.text)) ? 'Edit location' : 'Add location', run: () => NAVI_SHARE.editPlace(m, nm => {
+              m.place = nm.place || null; m.location = nm.location || null;
+              const loc = (m.place && m.place.name) || (m.location && (m.location.name || m.location.text)) || '';
+              const sm = post.querySelector('.nvs-ph div');
+              if (sm) {
+                let el = sm.querySelector('small');
+                if (loc) { if (!el) { el = document.createElement('small'); sm.appendChild(el); } el.textContent = loc; }
+                else if (el) el.remove();
+              }
+            }) },
+          ] : []),
+          { label: 'Delete post', danger: true, run: async () => {
+            const d = await api(`/api/moments/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
+            if (d.status === 204 || d.status === 200) {
+              post.remove();
+              said('Post deleted.');
+              try { window.NAVI_PROFILE && NAVI_PROFILE.reload && NAVI_PROFILE.reload(); } catch (err) {}
+            } else said(errDetail(d.j, 'Could not delete post.'));
+          } },
         ] : [];
         othersMenu('Moment', m.author, `/api/moments/${encodeURIComponent(m.id)}/reports`, 'this moment',
           () => { const who = m.author && String(m.author.id); box.querySelectorAll('.nvs-post').forEach(x => { const o = byId(x.dataset.id); if (o && o.author && String(o.author.id) === who) x.remove(); }); },
@@ -429,77 +531,250 @@
     L.body.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = all.find(x => String(x.id) === b.dataset.c); if (c) { b.classList.remove('unread'); b.querySelector('.u')?.remove(); thread(c); } });
   }
   async function thread(c) {
-    const L = layer(c.person.display_name || c.person.username);
+    const L = layer(c.person.display_name || c.person.username, paintCounts);
     L.el.querySelector('.nvs-scroll').remove();
     L.el.insertAdjacentHTML('beforeend', `<div class="nvs-msgs"><div class="nvs-empty">Loading…</div></div><div class="nvs-note" hidden></div>
-      <div class="nvs-att-prev" hidden><img alt="Photo to send"><button type="button" aria-label="Remove the photo">${I.close}</button></div>
-      <form class="nvs-write" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo">${I.camera}</button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message"><button type="submit" disabled>Send</button></form>`);
+      <div class="nvs-att-prev" hidden><img alt="Photo to send" hidden><video muted playsinline webkit-playsinline hidden></video><span class="nvs-att-dur" hidden></span><button type="button" aria-label="Remove attachment">${I.close}</button></div>
+      <form class="nvs-write" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo or video">${I.camera}</button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message"><button type="submit" disabled>Send</button></form>`);
     const box = L.el.querySelector('.nvs-msgs'), form = L.el.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('[type=submit]'), note = L.el.querySelector('.nvs-note');
-    /* a photo in the conversation (Ammar, 29 Nov 2026: "You're not able to send photos in conversations. Enable this"): taken with
-       LETSNAVI's own camera or picked from the library, shown above the box, sent with any words (POST .../photos) */
-    const prev = L.el.querySelector('.nvs-att-prev'); let photo = null;
-    const ready = () => { btn.disabled = !photo && !input.value.trim(); };
-    const setPhoto = b => { if (prev.querySelector('img').src) URL.revokeObjectURL(prev.querySelector('img').src); photo = b;
-      prev.hidden = !b; if (b) prev.querySelector('img').src = URL.createObjectURL(b); else prev.querySelector('img').removeAttribute('src'); ready(); };
-    const pickDmPhoto = useCamera => {
+    const prev = L.el.querySelector('.nvs-att-prev'), prevImg = prev.querySelector('img'), prevVid = prev.querySelector('video'), prevDur = prev.querySelector('.nvs-att-dur');
+    let mediaFile = null, mediaIsVid = false, mediaUrl = '';
+    const ready = () => { btn.disabled = !mediaFile && !input.value.trim(); };
+    const setMedia = (b, isVid, durSec) => {
+      if (mediaUrl) { try { URL.revokeObjectURL(mediaUrl); } catch (e) {} mediaUrl = ''; }
+      mediaFile = b || null; mediaIsVid = !!isVid;
+      prev.hidden = !mediaFile;
+      if (!mediaFile) {
+        prevImg.hidden = true; prevImg.removeAttribute('src');
+        prevVid.hidden = true; prevVid.removeAttribute('src');
+        prevDur.hidden = true;
+      } else {
+        mediaUrl = URL.createObjectURL(mediaFile);
+        if (mediaIsVid) {
+          prevImg.hidden = true; prevImg.removeAttribute('src');
+          prevVid.src = mediaUrl; prevVid.hidden = false;
+          prevDur.textContent = fmtDur(durSec || 0); prevDur.hidden = false;
+        } else {
+          prevVid.hidden = true; prevVid.removeAttribute('src'); prevDur.hidden = true;
+          prevImg.src = mediaUrl; prevImg.hidden = false;
+        }
+      }
+      ready();
+    };
+    const pickDmMedia = (accept, captureMode) => {
       const fi = document.createElement('input');
       fi.type = 'file';
-      fi.accept = 'image/*';
-      if (useCamera) fi.setAttribute('capture', 'environment');
+      fi.accept = accept;
+      if (captureMode) fi.setAttribute('capture', captureMode);
       fi.style.display = 'none';
       document.body.appendChild(fi);
       fi.addEventListener('change', async () => {
         const raw = fi.files && fi.files[0];
         fi.remove();
         if (!raw) return;
+        note.hidden = true;
+        if (isVideoFile(raw)) {
+          if (raw.size > MAX_VIDEO_BYTES) { note.textContent = 'Videos must be 50 MB or smaller.'; note.hidden = false; return; }
+          const probe = URL.createObjectURL(raw);
+          const meta = await new Promise(res => {
+            const v = document.createElement('video');
+            v.preload = 'metadata'; v.muted = true; v.playsInline = true;
+            v.onloadedmetadata = () => res({ ok: true, dur: v.duration || 0 });
+            v.onerror = () => res({ ok: false, dur: 0 });
+            v.src = probe;
+          });
+          URL.revokeObjectURL(probe);
+          if (!meta.ok) { note.textContent = 'Could not read that video. Try MP4, MOV, or WebM.'; note.hidden = false; return; }
+          if (meta.dur > 60.5) { note.textContent = 'Videos in messages can be up to 60 seconds.'; note.hidden = false; return; }
+          setMedia(raw, true, meta.dur);
+          return;
+        }
         const shrunk = await shrink(raw);
-        setPhoto(shrunk || raw);
+        setMedia(shrunk || raw, false, 0);
       }, { once: true });
       fi.click();
     };
     form.querySelector('.nvs-att').addEventListener('click', () => {
-      menu('Send a photo', [
-        { label: 'Take photo', run: () => pickDmPhoto(true) },
-        { label: 'Choose from library', run: () => pickDmPhoto(false) },
+      menu('Photo or video', [
+        { label: 'Take photo', run: () => pickDmMedia('image/*', 'environment') },
+        { label: 'Record video', run: () => pickDmMedia('video/mp4,video/quicktime,video/webm', 'environment') },
+        { label: 'Choose photo or video', run: () => pickDmMedia('image/*,video/mp4,video/quicktime,video/webm', '') },
       ]);
     });
-    prev.querySelector('button').addEventListener('click', () => setPhoto(null));
+    prev.querySelector('button').addEventListener('click', () => setMedia(null, false, 0));
     const me = await myId();
-    // the person: report or block them from the conversation's header
     const top = L.el.querySelector('.nvs-top');
     top.insertAdjacentHTML('beforeend', `<button type="button" class="nvs-dots" data-tmenu aria-label="More options for this conversation">${I.dots}</button>`);
     top.querySelector('[data-tmenu]').addEventListener('click', () => othersMenu('Conversation', c.person, null, '', () => L.close()));
-    const bubble = m => { const mine = me && m.author && String(m.author.id) === String(me);
+    const scrollEnd = () => { requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); };
+    const rxHtml = m => {
+      const list = Array.isArray(m.reactions) ? m.reactions : [];
+      if (!list.length) return '';
+      const grouped = new Map();
+      list.forEach(r => {
+        if (!r || !r.emoji) return;
+        const cur = grouped.get(r.emoji) || { emoji: r.emoji, count: 0, mine: false };
+        cur.count++;
+        if (me && String(r.user_id) === String(me)) cur.mine = true;
+        grouped.set(r.emoji, cur);
+      });
+      return `<div class="nvs-rx-chips">${[...grouped.values()].map(g => `<button type="button" class="nvs-rx-chip${g.mine ? ' mine' : ''}" data-rx="${esc(g.emoji)}" aria-label="React ${esc(g.emoji)}">${esc(g.emoji)}${g.count > 1 ? ` <b>${g.count}</b>` : ''}</button>`).join('')}</div>`;
+    };
+    const bubble = m => {
+      const mine = me && m.author && String(m.author.id) === String(me);
+      const hasRx = Array.isArray(m.reactions) && m.reactions.length > 0;
+      const vm = !m.photo_url && !m.moment && typeof m.text === 'string' && m.text.match(/^\[\[voice:(\d+):([^\]]+)\]\]$/);
+      const imgUrl = m.photo_url || (m.moment && m.moment.photo_url) || '';
+      const isVid = !!imgUrl && isVideoUrl(imgUrl);
       const imgOnly = !!((m.photo_url || m.moment) && !m.text);
-      const body = m.photo_url ? `<img src="${esc(m.photo_url)}" alt="">${m.text ? esc(m.text) : ''}` : m.moment ? `<img src="${esc(m.moment.photo_url)}" alt="">${m.text ? esc(m.text) : ''}` : m.place ? `Shared a place: ${esc(m.place.name || 'a place')}` : esc(m.text || '');
-      return `<div class="nvs-b${mine ? ' me' : ''}${imgOnly ? ' nvs-imgonly' : ''}" data-mid="${esc(m.id)}"${mine ? '' : ' title="Press and hold to report"'}>${body}</div>`; };
-    // a message someone else sent: press and hold it (or right-click) to report it
-    const reportMsg = el => { const m = msgs.find(x => String(x.id) === el.dataset.mid); if (!m || el.classList.contains('me')) return;
-      menu('Message', [{ label: 'Report this message', run: () => report(`/api/conversations/${encodeURIComponent(c.id)}/messages/${encodeURIComponent(m.id)}/reports`, 'this message') },
-        { label: `Block @${c.person.username || c.person.display_name}`, danger: true, run: () => block(c.person, () => L.close()) }]); };
-    let hold = 0;
-    box.addEventListener('pointerdown', e => { const el = e.target.closest('[data-mid]'); if (!el) return; clearTimeout(hold); hold = setTimeout(() => reportMsg(el), 550); });
+      let inner = '';
+      if (imgUrl) {
+        inner = `<div class="nvs-b-media">${isVid
+          ? `<video src="${esc(imgUrl)}" playsinline webkit-playsinline controls preload="metadata"></video>`
+          : `<img src="${esc(imgUrl)}" alt="">`}</div>${m.text ? `<div class="nvs-b-txt">${esc(m.text)}</div>` : ''}`;
+      } else if (vm) {
+        inner = `<div class="nvs-b-voice"><audio controls preload="none" src="${esc(vm[2])}"></audio></div>`;
+      } else if (m.place) {
+        inner = `Shared a place: ${esc(m.place.name || 'a place')}`;
+      } else {
+        inner = esc(m.text || '');
+      }
+      return `<div class="nvs-b${mine ? ' me' : ''}${imgOnly ? ' nvs-imgonly' : ''}${hasRx ? ' has-rx' : ''}" data-mid="${esc(m.id)}">${inner}<span class="nvs-rx-burst" aria-hidden="true">❤️</span>${rxHtml(m)}</div>`;
+    };
+    const updateBubbleRx = (m, reactions) => {
+      m.reactions = Array.isArray(reactions) ? reactions : [];
+      const el = box.querySelector(`[data-mid="${CSS && CSS.escape ? CSS.escape(String(m.id)) : m.id}"]`);
+      if (!el) return;
+      el.classList.toggle('has-rx', m.reactions.length > 0);
+      const old = el.querySelector('.nvs-rx-chips');
+      if (old) old.remove();
+      if (m.reactions.length) el.insertAdjacentHTML('beforeend', rxHtml(m));
+    };
+    const setReaction = async (m, emoji, toggleOff) => {
+      const myCur = (m.reactions || []).find(r => me && String(r.user_id) === String(me));
+      const removing = toggleOff && myCur && myCur.emoji === emoji;
+      try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('light'); } catch (e) {}
+      const prevRx = (m.reactions || []).slice();
+      const opt = prevRx.filter(r => !(me && String(r.user_id) === String(me)));
+      if (!removing) opt.push({ user_id: me || 'me', emoji });
+      updateBubbleRx(m, opt);
+      if (!removing) {
+        const el = box.querySelector(`[data-mid="${CSS && CSS.escape ? CSS.escape(String(m.id)) : m.id}"] .nvs-rx-burst`);
+        if (el) { el.textContent = emoji; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 480); }
+      }
+      const r = await api(`/api/conversations/${encodeURIComponent(c.id)}/messages/${encodeURIComponent(m.id)}/reaction`,
+        removing ? { method: 'DELETE' } : { method: 'PUT', body: JSON.stringify({ emoji }) });
+      if (r.status === 200 && r.j && Array.isArray(r.j.reactions)) updateBubbleRx(m, r.j.reactions);
+      else updateBubbleRx(m, prevRx);
+    };
+    const openMsgActions = el => {
+      const m = msgs.find(x => String(x.id) === el.dataset.mid); if (!m) return;
+      const mine = me && m.author && String(m.author.id) === String(me);
+      try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('medium'); } catch (e) {}
+      const scrim = document.createElement('div');
+      scrim.className = 'nvs-rx-scrim';
+      scrim.innerHTML = `<div class="nvs-rx-bar" role="group" aria-label="React to message">${RX_EMOJIS.map(em => `<button type="button" data-pick-rx="${esc(em)}" aria-label="React with ${esc(em)}">${em}</button>`).join('')}</div>
+        <div class="nvs-rx-acts">
+          ${m.text && !/^\[\[voice:/.test(m.text) ? '<button type="button" data-mact="copy">Copy text</button>' : ''}
+          ${mine ? '<button type="button" class="danger" data-mact="unsend">Unsend</button>' : '<button type="button" data-mact="report">Report message</button><button type="button" class="danger" data-mact="block">Block @' + esc(c.person.username || c.person.display_name) + '</button>'}
+        </div>`;
+      const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); };
+      const onKey = e => { if (e.key === 'Escape') close(); };
+      document.addEventListener('keydown', onKey);
+      scrim.addEventListener('click', async e => {
+        if (e.target === scrim) { close(); return; }
+        const rxBtn = e.target.closest('[data-pick-rx]');
+        if (rxBtn) { const em = rxBtn.dataset.pickRx; close(); await setReaction(m, em, true); return; }
+        const act = e.target.closest('[data-mact]');
+        if (!act) return;
+        const kind = act.dataset.mact; close();
+        if (kind === 'copy') {
+          try { await navigator.clipboard.writeText(m.text); said('Copied.'); } catch (err) { said('Could not copy.'); }
+        } else if (kind === 'unsend') {
+          const d = await api(`/api/conversations/${encodeURIComponent(c.id)}/messages/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
+          if (d.status === 204 || d.status === 200) {
+            const idx = msgs.findIndex(x => String(x.id) === String(m.id));
+            if (idx >= 0) msgs.splice(idx, 1);
+            el.remove(); said('Message unsent.');
+          } else said(errDetail(d.j, 'Could not unsend message.'));
+        } else if (kind === 'report') {
+          report(`/api/conversations/${encodeURIComponent(c.id)}/messages/${encodeURIComponent(m.id)}/reports`, 'this message');
+        } else if (kind === 'block') {
+          block(c.person, () => L.close());
+        }
+      });
+      document.body.appendChild(scrim);
+    };
+    let hold = 0, lastTapId = '', lastTapAt = 0;
+    box.addEventListener('pointerdown', e => {
+      const el = e.target.closest('[data-mid]');
+      if (!el || e.target.closest('[data-rx],video,audio')) return;
+      clearTimeout(hold);
+      hold = setTimeout(() => { hold = 0; openMsgActions(el); }, 450);
+    });
     ['pointerup', 'pointerleave', 'pointercancel', 'scroll'].forEach(t => box.addEventListener(t, () => clearTimeout(hold), { passive: true }));
-    box.addEventListener('contextmenu', e => { const el = e.target.closest('[data-mid]'); if (!el) return; e.preventDefault(); clearTimeout(hold); reportMsg(el); });
+    box.addEventListener('contextmenu', e => { const el = e.target.closest('[data-mid]'); if (!el) return; e.preventDefault(); clearTimeout(hold); openMsgActions(el); });
+    box.addEventListener('click', e => {
+      const chip = e.target.closest('[data-rx]');
+      if (chip) {
+        const el = chip.closest('[data-mid]');
+        const m = el && msgs.find(x => String(x.id) === el.dataset.mid);
+        if (m) setReaction(m, chip.dataset.rx, true);
+        return;
+      }
+      const el = e.target.closest('[data-mid]');
+      if (!el || e.target.closest('video,audio')) return;
+      const now = Date.now(), mid = el.dataset.mid;
+      if (lastTapId === mid && now - lastTapAt < 290) {
+        lastTapId = ''; lastTapAt = 0;
+        const m = msgs.find(x => String(x.id) === mid);
+        if (m) setReaction(m, '❤️', false);
+      } else { lastTapId = mid; lastTapAt = now; }
+    });
     const r = await api(`/api/conversations/${encodeURIComponent(c.id)}/messages?limit=50`);
     const msgs = r.status === 200 && r.j && Array.isArray(r.j.messages) ? r.j.messages.slice() : [];
     if (msgs.length > 1 && new Date(msgs[0].created_at) > new Date(msgs[msgs.length - 1].created_at)) msgs.reverse();
-    box.innerHTML = msgs.length ? msgs.map(bubble).join('') : '<div class="nvs-empty">Say hello.</div>'; box.scrollTop = box.scrollHeight;
+    box.innerHTML = msgs.length ? msgs.map(bubble).join('') : '<div class="nvs-empty">Say hello.</div>';
+    box.querySelectorAll('img,video').forEach(el => {
+      el.addEventListener('load', scrollEnd, { once: true });
+      el.addEventListener('loadedmetadata', scrollEnd, { once: true });
+    });
+    scrollEnd();
     api(`/api/conversations/${encodeURIComponent(c.id)}/read`, { method: 'POST' });
     input.addEventListener('input', ready);
     input.addEventListener('focus', () => { setTimeout(() => { box.scrollTop = box.scrollHeight; }, 120); setTimeout(() => { box.scrollTop = box.scrollHeight; }, 350); });
     form.addEventListener('submit', async e => {
-      e.preventDefault(); const text = input.value.trim(); if (!text && !photo) return; btn.disabled = true; note.hidden = true;
+      e.preventDefault(); const text = input.value.trim(); if (!text && !mediaFile) return; btn.disabled = true; note.hidden = true;
       try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('light'); } catch (err) {}
       let p;
-      if (photo) {
-        const fd = new FormData(); fd.append('photo', photo, 'photo.jpg'); if (text) fd.append('text', text);
+      if (mediaFile) {
+        const fd = new FormData();
+        fd.append('photo', mediaFile, mediaIsVid ? (mediaFile.name || 'video.mp4') : 'photo.jpg');
+        if (text) fd.append('text', text);
         try { const r2 = await fetch(`/api/conversations/${encodeURIComponent(c.id)}/photos`, { method: 'POST', body: fd, credentials: 'same-origin' }); p = { status: r2.status, j: await r2.json().catch(() => null) }; }
         catch (x) { p = { status: 0, j: null }; }
-        if (p.status === 413 || p.status === 415) { try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {} note.hidden = false; note.textContent = p.status === 413 ? 'That photo is too big.' : 'That file is not a photo.'; ready(); return; }
+        if (p.status === 413 || p.status === 415 || p.status === 422) {
+          try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {}
+          note.hidden = false;
+          note.textContent = p.status === 413 ? (mediaIsVid ? 'That video is too big (50 MB max).' : 'That photo is too big.')
+            : p.status === 415 ? (mediaIsVid ? 'Choose an MP4, MOV, or WebM video.' : 'That file is not a photo.')
+            : errDetail(p.j, 'Could not send that attachment.');
+          ready(); return;
+        }
       } else p = await api(`/api/conversations/${encodeURIComponent(c.id)}/messages`, { method: 'POST', body: JSON.stringify({ text }) });
-      if (p.status === 201 && p.j) { try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {} if (!msgs.length) box.innerHTML = ''; msgs.push(p.j); box.insertAdjacentHTML('beforeend', bubble(p.j)); box.scrollTop = box.scrollHeight; input.value = ''; setPhoto(null); }
-      else { try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {} note.hidden = false; note.textContent = p.status === 422 ? ((p.j && p.j.detail && (p.j.detail.message || p.j.detail)) || 'That message cannot be sent.') : p.status === 429 ? 'Too many messages this hour. Wait and try again.' : 'Your message did not send. Try again.'; btn.disabled = false; }
+      if (p.status === 201 && p.j) {
+        try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {}
+        if (!msgs.length) box.innerHTML = '';
+        msgs.push(p.j); box.insertAdjacentHTML('beforeend', bubble(p.j));
+        const lastMedia = box.lastElementChild && box.lastElementChild.querySelector('img,video');
+        if (lastMedia) { lastMedia.addEventListener('load', scrollEnd, { once: true }); lastMedia.addEventListener('loadedmetadata', scrollEnd, { once: true }); }
+        scrollEnd(); input.value = ''; setMedia(null, false, 0);
+      } else {
+        try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {}
+        note.hidden = false;
+        note.textContent = p.status === 422 ? errDetail(p.j, 'That message cannot be sent.') : p.status === 429 ? 'Too many messages this hour. Wait and try again.' : 'Your message did not send. Try again.';
+        btn.disabled = false;
+      }
     });
   }
 
@@ -564,7 +839,7 @@
       if (r.status === 201) { s.close(); onDone && onDone(r.j); return; }
       note.hidden = false; go.disabled = false; go.textContent = 'Share';
       note.textContent = r.status === 401 ? 'Sign in to post.' : r.status === 413 ? 'That photo is too big.' : r.status === 415 ? 'That file is not a photo.'
-        : r.status === 422 ? ((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'That post cannot be shared.') : r.status === 429 ? 'You have shared a lot today. Try again later.' : 'Your post did not go up. Try again.';
+        : r.status === 422 ? errDetail(r.j, 'That post cannot be shared.') : r.status === 429 ? 'You have shared a lot today. Try again later.' : 'Your post did not go up. Try again.';
     });
   }
 

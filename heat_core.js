@@ -111,7 +111,7 @@
       var reviews = Number(p.r) || 0;
       if (reviews <= 0) continue;
 
-      var rating = Number(p.s) || 0;
+      var rating = Number(p.ra != null ? p.ra : p.s) || 0;
       var ratingFactor = rating > 0 ? clamp(rating / 4.3, 0.5, 1.2) : 0.85;
       var score = ratingFactor * Math.log1p(reviews);
       allScores.push(score);

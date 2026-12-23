@@ -33,18 +33,31 @@
   const css = `
   #pfSetAcct .pfrow.go{cursor:pointer}
   #pfSetAcct .pfrow .v,.pfsetv{color:var(--muted,#9b9ba1);font-size:13.5px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
-  .pfblock.rows>button.pfgo{gap:12px}
+  .pfblock.rows>button.pfgo{gap:12px;min-height:46px}
   .pfblock.rows>button.pfgo .pfsetv{margin-left:auto;margin-right:6px}
   .pfblock.rows>button.pfgo.danger{color:var(--red,#ff1238)}
   .pfblock.rows>button.pfgo.nochev::after{content:none}
   #pfSettings>.pfhead{display:none}
-  .pfnote{margin:8px 6px 0;color:var(--muted,#9b9ba1);font-size:13px;line-height:1.45}
-  .pfusage{padding:14px 16px}
-  .pfusage .bar{height:6px;border-radius:99px;background:var(--line-2,#2a2c33);overflow:hidden;margin-top:10px}
+  #pfSettings .pfsec{margin:16px 0 6px}
+  #pfSettings .pfblock.rows>button,#pfSettings .pfrow{min-height:46px;padding:0 14px;font-size:14.5px}
+  #pfSettings .pf-fold{margin-top:14px;border:1px solid #141417;background:#09090b;border-radius:16px;overflow:hidden}
+  html[data-theme=light] #pfSettings .pf-fold{border-color:#e4e5ea;background:#fff}
+  #pfSettings .pf-fold summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 14px;font:600 14.5px/1.2 var(--sans,Inter,system-ui,sans-serif);color:var(--text,#fff);cursor:pointer}
+  #pfSettings .pf-fold summary::-webkit-details-marker{display:none}
+  #pfSettings .pf-fold summary::after{content:"›";font-size:20px;color:#6c6c72;transition:transform .16s ease}
+  #pfSettings .pf-fold[open] summary{border-bottom:1px solid #222}
+  html[data-theme=light] #pfSettings .pf-fold[open] summary{border-bottom-color:#ececf0}
+  #pfSettings .pf-fold[open] summary::after{transform:rotate(90deg)}
+  #pfSettings .pf-fold .pfblock{border:0;border-radius:0}
+  #pfSettings .pf-fold-sub{margin-left:auto;margin-right:8px;color:var(--muted,#9b9ba1);font-size:13px;font-weight:500}
+  .pfnote{margin:6px 4px 0;color:var(--muted,#9b9ba1);font-size:12.5px;line-height:1.4}
+  .pfusage{padding:11px 14px;font-size:14.5px}
+  .pfusage .bar{height:5px;border-radius:99px;background:var(--line-2,#2a2c33);overflow:hidden;margin-top:8px}
   .pfusage .bar i{display:block;height:100%;background:var(--red,#ff1238)}
   .stf{padding:16px;display:flex;flex-direction:column;gap:14px}
   .stf label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted,#9b9ba1)}
   .stf input,.stf textarea{font:500 15px Inter,system-ui,sans-serif;color:var(--text,#fff);background:var(--fill-2,#15161b);border:1px solid var(--line-2,#2a2c33);border-radius:12px;padding:12px 14px;outline:none}
+  html[data-theme=light] .stf input,html[data-theme=light] .stf textarea{background:#f4f4f7;color:#111216;border-color:#d6d7dd}
   .stf input:focus,.stf textarea:focus{border-color:var(--red,#ff1238)}
   html body .plgo.stdanger{background:var(--red,#ff1238);border-color:var(--red,#ff1238);color:#fff}
   .stf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -69,7 +82,11 @@
   function layer(title) {
     const el = document.createElement('div'); el.className = 'nvs-layer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
     el.innerHTML = `<div class="nvs-top"><button type="button" class="nvs-ib" data-back aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h2>${esc(title)}</h2></div><div class="nvs-scroll"></div>`;
-    const key = e => { if (e.key === 'Escape') close(); };
+    const key = e => {
+      if (e.key !== 'Escape') return;
+      const layers = document.querySelectorAll('.nvs-layer');
+      if (layers[layers.length - 1] === el) close();
+    };
     const close = () => { el.remove(); document.removeEventListener('keydown', key); };
     el.querySelector('[data-back]').addEventListener('click', close); document.addEventListener('keydown', key);
     document.body.appendChild(el); return { el, body: el.querySelector('.nvs-scroll'), close };
@@ -92,44 +109,72 @@
   }
   function draw() {
     if (!acct) {
-      top.innerHTML = `<h3 class="pfsec">Account</h3>
-        <div class="pfblock"><div class="signin" style="margin:0"><div><b>Sign in to set your username, interests and what NAVI remembers.</b><span>Your account works the same here and in the LETSNAVI app.</span></div><button class="plgo sm" data-signin>Sign in</button></div></div>
+      top.innerHTML = `<div class="pfblock"><div class="signin" style="margin:0"><div><b>Sign in for your full account.</b><span>Username, saved plans, interests and NAVI memory.</span></div><button class="plgo sm" data-signin>Sign in</button></div></div>
         <h3 class="pfsec">NAVI</h3><div class="pfblock rows">${histRows()}</div>`;
       foot.innerHTML = '';
+      compactStaticSections();
       return;
     }
-    const city = acct.home_market_slug ? acct.home_market_slug.replace(/-[a-z]{2}$/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Not set';
     const u = usage;
-    const usageHtml = !u ? '<span class="pfsetv">Not available</span>'
-      : u.limit == null ? `<b>${u.used}</b> questions this month · no limit`
-      : `<b>${u.used}</b> of ${u.limit} questions used${u.resets_on ? ` · starts again ${new Date(u.resets_on + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}<div class="bar"><i style="width:${Math.min(100, Math.round(100 * u.used / Math.max(1, u.limit)))}%"></i></div>`;
-    top.innerHTML = `<h3 class="pfsec">Account &amp; Membership</h3>
+    const usageVal = !u ? '—' : u.limit == null ? `${u.used} / mo` : `${u.used} of ${u.limit}`;
+    top.innerHTML = `<h3 class="pfsec">Account</h3>
       <div class="pfblock rows">
-        <button type="button" class="pfgo" data-act="profile"><span>Username and profile</span><span class="pfsetv">${person && person.username ? '@' + esc(person.username) : 'Choose a username'}</span></button>
-        <button type="button" class="pfgo" data-act="info"><span>Personal information</span></button>
+        <button type="button" class="pfgo" data-act="profile"><span>Profile &amp; privacy</span><span class="pfsetv">${person && person.username ? '@' + esc(person.username) : 'Set username'}</span></button>
+        <button type="button" class="pfgo" data-act="info"><span>Personal info</span><span class="pfsetv">${esc(acct.email || acct.phone || '')}</span></button>
         <button type="button" class="pfgo" data-act="premium"><span>LETSNAVI Premium</span><span class="pfsetv">${acct.premium ? 'On' : 'Off'}</span></button>
-        <button type="button" class="pfgo" data-act="password"><span>Change password</span></button>
+        <button type="button" class="pfgo" data-act="password"><span>Password</span></button>
         <button type="button" class="pfgo" data-act="blocked"><span>Blocked people</span></button>
       </div>
       <h3 class="pfsec">NAVI &amp; Discovery</h3>
       <div class="pfblock rows">
-        <button type="button" class="pfgo" data-act="prefs"><span>Interests and budget</span><span class="pfsetv">${prefs && prefs.interests.length ? prefs.interests.length + (prefs.interests.length === 1 ? ' interest' : ' interests') : 'Not set'}</span></button>
-        <div class="pfrow"><span>Learn from my conversations</span>${seg('stMem', !!(memory && memory.enabled))}</div>
-        <button type="button" class="pfgo" data-act="memory"><span>What NAVI remembers</span><span class="pfsetv">${memory ? ((n => n + (n === 1 ? ' thing' : ' things'))((memory.stated || []).length + (memory.profile || []).length)) : ''}</span></button>
-        ${histRows()}
-        <div class="pfusage"><div style="display:flex;justify-content:space-between;gap:10px"><span>Usage</span><span class="pfsetv" style="max-width:70%">${u && u.limit == null ? usageHtml : ''}</span></div>${u && u.limit != null ? `<div class="pfnote" style="margin:6px 0 0">${usageHtml}</div>` : (!u ? `<div class="pfnote" style="margin:6px 0 0">${usageHtml}</div>` : '')}</div>
+        <button type="button" class="pfgo" data-act="prefs"><span>Interests &amp; budget</span><span class="pfsetv">${prefs && prefs.interests.length ? prefs.interests.length + ' picked' : 'Not set'}</span></button>
+        <div class="pfrow"><span>NAVI memory</span>${seg('stMem', !!(memory && memory.enabled))}</div>
+        <button type="button" class="pfgo" data-act="memory"><span>Saved memories</span><span class="pfsetv">${memory ? ((memory.stated || []).length + (memory.profile || []).length) : 0}</span></button>
+        <div class="pfrow"><span>Keep history</span>${seg('stHist', keepHist())}</div>
+        <button type="button" class="pfgo" data-act="clearhist"><span>Clear history</span></button>
+        <div class="pfrow"><span>Monthly usage</span><span class="pfsetv">${usageVal}</span></div>
       </div>
-      <p class="pfnote">Your NAVI history is kept in this browser only. Learning is on by default: NAVI remembers things you tell it about yourself and your Discovery preferences.</p>
-      <h3 class="pfsec">Creator &amp; Community</h3>
+      <h3 class="pfsec">Community</h3>
       <div class="pfblock rows">
-        <button type="button" class="pfgo" data-act="host"><span>Host events</span><span class="pfsetv">Tickets and check-ins</span></button>
+        <button type="button" class="pfgo" data-act="host"><span>Host events</span><span class="pfsetv">Tickets</span></button>
         <button type="button" class="pfgo" data-act="board"><span>Leaderboard</span><span class="pfsetv">${board ? (board.hidden ? 'Hidden' : esc(board.display_name || '')) : ''}</span></button>
       </div>`;
-    foot.innerHTML = `<h3 class="pfsec">Session</h3>
-      <div class="pfblock rows">
+    foot.innerHTML = `<div class="pfblock rows" style="margin-top:16px">
         <button type="button" class="pfgo danger nochev" data-act="signout"><span>Sign out</span></button>
         <button type="button" class="pfgo danger" data-act="delete"><span>Delete account</span></button>
       </div>`;
+    compactStaticSections();
+  }
+  function compactStaticSections() {
+    if (box.dataset.compacted) return;
+    const savedT = document.getElementById('pfSavedToggle'), savedB = document.getElementById('pfSaved');
+    const plansT = document.getElementById('pfPlansToggle'), plansB = document.getElementById('pfPlans');
+    const allSecs = [...box.querySelectorAll('h3.pfsec')];
+    const prefSec = allSecs.find(h => /Preferences/i.test(h.textContent));
+    if (prefSec && prefSec.nextElementSibling && prefSec.nextElementSibling.classList.contains('pfblock')) {
+      const prefBlock = prefSec.nextElementSibling;
+      const fold = document.createElement('details');
+      fold.className = 'pf-fold';
+      fold.innerHTML = '<summary>App preferences<span class="pf-fold-sub">Theme, map, city</span></summary>';
+      prefSec.replaceWith(fold);
+      fold.appendChild(prefBlock);
+    }
+    const exploreSec = allSecs.find(h => /Explore your city/i.test(h.textContent));
+    if (exploreSec && exploreSec.nextElementSibling) {
+      exploreSec.textContent = 'Library & XP';
+      const lib = exploreSec.nextElementSibling;
+      if (savedT && savedB) {
+        savedT.className = 'pfgo';
+        savedT.style.cssText = 'text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:500';
+        lib.prepend(savedB); lib.prepend(savedT);
+      }
+      if (plansT && plansB) {
+        plansT.className = 'pfgo';
+        plansT.style.cssText = 'text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:500';
+        if (savedB) { savedB.after(plansB); savedB.after(plansT); } else { lib.prepend(plansB); lib.prepend(plansT); }
+      }
+    }
+    box.dataset.compacted = '1';
   }
 
   async function load() {

@@ -45,7 +45,7 @@ window.NAVI_CLASSIC='https://classic.letsnavi.com';
    Google ads gclid, gbraid, wbraid, dclid, gad_source and gad_campaignid, Google Shopping srsltid, Microsoft msclkid, TikTok ttclid,
    LinkedIn li_fat_id, X twclid, Pinterest epik, Snapchat sccid, Reddit rdt_cid, Mailchimp mc_cid and mc_eid, Klaviyo _kx, and
    Google's cross-site linker _gl. utm_ tags stay in any case too. They mean nothing to the classic app, so a visit that carries one is not sent there. */
-(function(){var own={q:1,city:1,v:1,dbpins:1,map:1,sun:1,film:1,moment:1},click={fbclid:1,gclid:1,gbraid:1,wbraid:1,dclid:1,gad_source:1,gad_campaignid:1,srsltid:1,msclkid:1,ttclid:1,igshid:1,igsh:1,li_fat_id:1,twclid:1,epik:1,sccid:1,rdt_cid:1,mc_cid:1,mc_eid:1,_kx:1,_gl:1},u=new URLSearchParams(location.search),go=false;
+(function(){var own={q:1,city:1,v:1,dbpins:1,map:1,sun:1,film:1,moment:1,story:1},click={fbclid:1,gclid:1,gbraid:1,wbraid:1,dclid:1,gad_source:1,gad_campaignid:1,srsltid:1,msclkid:1,ttclid:1,igshid:1,igsh:1,li_fat_id:1,twclid:1,epik:1,sccid:1,rdt_cid:1,mc_cid:1,mc_eid:1,_kx:1,_gl:1},u=new URLSearchParams(location.search),go=false;
   /* AT-02 (5 Dec 2026): the map's own payment returns (premium.js: ?premium=done, tickets.js: ?tickets_order=) come back from a bank
      check carrying Stripe's words. They stay here, so the order is finished and Stripe's one-time key never reaches classic. A Stripe
      return without the map's own marker is classic's and still goes there. */
@@ -432,10 +432,16 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .plgo.ghost{background:#0d0d10;border:1px solid #1a1a1e;box-shadow:none;color:#ececee}
   .pllink{display:block;margin:12px auto 0;border:0;background:transparent;color:#9b9ba1;font-family:var(--mono);font-size:13.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
   .pllink.back{margin:16px 0 0;text-decoration:none;color:var(--red)}
-  .plgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-  .plgrid label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#9b9ba1}
-  .plgrid select,.pfrow select{height:42px;border-radius:12px;border:1px solid #1a1a1e;background:#09090b;color:#fff;font-family:var(--mono);font-size:14px;padding:0 12px;line-height:40px;margin:0;align-self:center;vertical-align:middle}
-  .plseg{display:flex;gap:6px;flex-wrap:wrap} .plseg button{flex:1;min-width:64px;height:40px;border-radius:12px;border:1px solid #141417;background:#0d0d10;color:#ececee;font-family:var(--mono);font-size:14px;cursor:pointer}
+  .plgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px;align-items:end}
+  .plgrid label{display:flex;flex-direction:column;gap:6px;min-width:0;font-family:var(--mono,"Roboto Mono",monospace);font-size:12px;font-weight:600;line-height:1.25;letter-spacing:.02em;color:var(--muted,#9b9ba1)}
+  .plgrid label.pl-full{grid-column:1 / -1}
+  .plgrid select,.plgrid input{width:100%;height:44px;min-height:44px;box-sizing:border-box;border-radius:12px;border:1px solid #1a1a1e;background:#09090b;color:#fff;font-family:var(--sans,Inter,system-ui,sans-serif);font-size:15px;font-weight:500;padding:0 12px;line-height:1.2;margin:0;align-self:stretch}
+  .plgrid input::placeholder{color:#6c6c72}
+  .pfrow select{height:40px;border-radius:12px;border:1px solid #1a1a1e;background:#09090b;color:#fff;font-family:var(--mono);font-size:14px;padding:0 12px;line-height:38px;margin:0;align-self:center;vertical-align:middle}
+  html[data-theme=light] .plgrid select,html[data-theme=light] .plgrid input{background:#fff;border-color:#d6d7dd;color:#111216}
+  .plseg{display:flex;gap:8px;flex-wrap:nowrap}
+  .plseg button{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid #1a1a1e;background:#0d0d10;color:#ececee;font-family:var(--mono);font-size:14px;font-weight:600;cursor:pointer}
+  #askPanel.planning #apForm,#askPanel.planning #ccQuick,#askPanel.planning #naviChipsBar,body.planning #apForm,body.planning #ccQuick,body.planning #naviChipsBar{display:none!important}
   .plseg button[aria-pressed=true]{border-color:var(--red);background:rgba(var(--tint),.14);color:#fff}
   .plseg.mini button{flex:none;min-width:0;height:32px;padding:0 12px;font-size:13px;border-radius:999px}
   .pltype{font-family:var(--pixel);font-size:13.5px;line-height:1.6;color:#fff;text-shadow:none;min-height:5em}
@@ -508,7 +514,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .pfabout{margin:26px 0 0;color:#6b6b6b;font-family:var(--sans,Inter,system-ui,-apple-system,sans-serif);font-size:12px;line-height:1.6;text-align:center}
   .toast{position:fixed;z-index:20;left:50%;bottom:calc(var(--tabh) + 90px);transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 18px;border-radius:14px;background:#0d0d10;border:1px solid #1a1a1e;color:#fff;font-size:14px;max-width:calc(100vw - 32px);transition:opacity .25s,transform .25s;box-shadow:0 10px 30px rgba(0,0,0,.5)}
   .toast.on{opacity:1;transform:translate(-50%,0)}
-  body.pageopen .askbar,body.pageopen .filterbtn,body.pageopen .mapctl,body.pageopen .topbar,body.pageopen .wxchip{visibility:hidden}
+  body.pageopen .askbar,body.pageopen .filterbtn,body.pageopen .mapctl,body.pageopen .topbar,body.pageopen .wxchip,body.pageopen #wxPanel,body.askopen #wxPanel{visibility:hidden}
   @media (max-width:820px){.wlgrid{grid-template-columns:1fr}.page h1{font-size:26px}.pgin{padding:20px 16px 32px}
     .askpanel.planning{height:min(60vh,560px)} .signin{flex-direction:column;align-items:flex-start}}
 
@@ -1602,8 +1608,8 @@ button:focus:not(:focus-visible){outline:none}
 }
 /* Plan my day (Ammar, 28 Nov 2026: "plan my day buttons don't work"): Next and Build my day stay pinned at the foot of the planner,
    so they never sit under a list still gliding from a scroll; on iPhone a tap that lands mid-glide only stops the scroll. */
-html body #plStep1 #plNext,html body #plStep2 #plBuild{position:sticky;bottom:12px;z-index:3;background:#0d0d10 !important;box-shadow:0 0 0 10px #050506,0 24px 0 12px #050506 !important}
-html[data-theme=light] body #plStep1 #plNext,html[data-theme=light] body #plStep2 #plBuild{background:#ffffff !important;box-shadow:0 0 0 10px #ffffff,0 24px 0 12px #ffffff !important}
+html body #plStep1 #plNext,html body #plStep2 #plBuild{position:sticky;bottom:12px;z-index:3;height:48px;border-radius:14px;background:var(--accent,#ff1238)!important;border:0!important;color:#fff!important;box-shadow:0 0 0 10px #050506,0 24px 0 12px #050506!important}
+html[data-theme=light] body #plStep1 #plNext,html[data-theme=light] body #plStep2 #plBuild{background:var(--accent,#ff1238)!important;border:0!important;color:#fff!important;box-shadow:0 0 0 10px #ffffff,0 24px 0 12px #ffffff!important}
 
 html body .wlh .ic svg{color:#ececee}
 html[data-theme=light] body .wlh .ic svg{color:#2b2d36}
@@ -1691,12 +1697,12 @@ html body #toast{z-index:95}
       <button class="pllink back" id="plBack">← What sounds good?</button>
       <div class="plgrid">
         <label>Date<select id="plDate"></select></label>
+        <label>Party size<select id="plParty"><option value="1">1 person</option><option value="2" selected>2 people</option><option value="3">3 people</option><option value="4">4 people</option><option value="6">6+ people</option></select></label>
         <label>Start time<select id="plStart"></select></label>
         <label>Finish by<select id="plEnd"></select></label>
-        <label>Spending limit · per person<select id="plLimit"><option value="30">$30</option><option value="50">$50</option><option value="70" selected>$70</option><option value="120">$120</option><option value="0">No limit</option></select></label>
+        <label>Budget / person<select id="plLimit"><option value="30">$30</option><option value="50">$50</option><option value="70" selected>$70</option><option value="120">$120</option><option value="0">No limit</option></select></label>
         <label>Custom budget ($)<input id="plLimitCustom" type="number" min="0" step="5" inputmode="numeric" placeholder="e.g. 50"></label>
-        <label>Party size<select id="plParty"><option value="1">1 person</option><option value="2" selected>2 people</option><option value="3">3 people</option><option value="4">4 people</option><option value="6">6+ people</option></select></label>
-        <label>Dietary<select id="plDiet"><option value="">No preference</option><option value="halal">Halal</option><option value="vegan">Vegan</option><option value="vegetarian">Vegetarian</option><option value="gluten_free">Gluten-free</option></select></label>
+        <label class="pl-full">Dietary<select id="plDiet"><option value="">No preference</option><option value="halal">Halal</option><option value="vegan">Vegan</option><option value="vegetarian">Vegetarian</option><option value="gluten_free">Gluten-free</option></select></label>
       </div>
       <div class="pllabel">How are you getting around?</div>
       <div class="plseg" id="plMode"><button data-v="walk">Walk</button><button data-v="drive" aria-pressed="true">Drive</button><button data-v="transit">Transit</button></div>
@@ -1852,7 +1858,7 @@ if(!window.maplibregl){window.maplibregl=NAVI_INERT();window.NAVI_NOMAP='library
 <script src="saved_core.js?v=0a7a0853"></script>
 <script src="booking_core.js?v=0a7a0853"></script>
 <script src="bookings_core.js?v=0a7a0853"></script>
-<script src="heat_core.js?v=0a7a0853-heat2"></script>
+<script src="heat_core.js?v=20261223-vid1"></script>
 
 <script>
 /* Markets: LETSNAVI's 30 live markets, place counts and their medians, read
@@ -2950,7 +2956,7 @@ function dropSearchRing(){if(!searchRing)return;searchRing=false;try{map.getSour
 $('searchList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b&&searchHits[+b.dataset.s])goHit(searchHits[+b.dataset.s]);});
 document.addEventListener('click',e=>{if(!e.target.closest('#searchList,#search'))$('searchList').hidden=true;});
 /* Ammar, 26 Nov 2026: "pressing filter should unselect all and allow the user to select one, and there should be an x button on the top right". */
-$('filterBtn').addEventListener('click',e=>{e.stopPropagation();const open=$('filterPanel').hidden;closeMenus();$('filterPanel').hidden=!open;$('filterBtn').setAttribute('aria-expanded',open);if(open&&typeof clearFilter==='function')clearFilter();});
+$('filterBtn').addEventListener('click',e=>{e.stopPropagation();const open=$('filterPanel').hidden;closeMenus();$('filterPanel').hidden=!open;$('filterBtn').setAttribute('aria-expanded',open);});
 $('filterX').addEventListener('click',e=>{e.stopPropagation();closeMenus();});
 document.addEventListener('click',e=>{if(!e.target.closest('#cityMenu,#cityBtn,#filterPanel,#filterBtn'))closeMenus();});
 /* List View: the places in this city, the strongest first. */
@@ -4034,6 +4040,8 @@ const minOf=(iso,m)=>{const p=new Intl.DateTimeFormat('en-US',{timeZone:TZQ(m),h
 function naviMode(m){
   $('swAsk').setAttribute('aria-selected',m==='ask');$('swPlan').setAttribute('aria-selected',m==='plan');
   $('apBody').hidden=m!=='ask';$('apForm').hidden=m!=='ask';$('planBody').hidden=m!=='plan';
+  const ccq=$('ccQuick');if(ccq)ccq.hidden=m!=='ask';
+  const cb=$('naviChipsBar');if(cb)cb.hidden=(m!=='ask')||!cb.children.length;
   $('askPanel').classList.toggle('planning',m==='plan');
   // While planning, the map's ask bar steps aside so it never covers the planner's buttons (Ammar's build 38 review, 27 Nov 2026).
   document.body.classList.toggle('planning',m==='plan');
@@ -4458,7 +4466,10 @@ focusStop=function(i){naviDown();setTimeout(()=>_focusStop(i),REDUCED?0:430);};
 /* ------------------------------------------------------------ Plan my day in full, with NAVI */
 function plSay(html){const b=$('plNavi');b.hidden=false;b.classList.remove('thinking');void b.offsetWidth;typeInto(b.querySelector('.txt'),html,12);}
 const _naviMode=naviMode;
-naviMode=function(m){_naviMode(m);$('apForm').hidden=false;
+naviMode=function(m){_naviMode(m);
+  $('apForm').hidden=m!=='ask';
+  const ccq=$('ccQuick');if(ccq)ccq.hidden=m!=='ask';
+  const cb=$('naviChipsBar');if(cb)cb.hidden=(m!=='ask')||!cb.children.length;
   if(m==='plan'&&!plan.day)plSay(`Tell me what you’re in the mood for, or pick below. I’ll build the day in <b>${esc(title(nice(cityOf())))}</b> in the right order, then take you through it on the map.`);};
 /* asking while planning changes the plan; anything else goes back to the chat.
    AT-13 (5 Dec 2026, N13): only a plan line changes the plan. A plan word must be a whole word ("tonight" is not "night", "weather"
@@ -4643,8 +4654,8 @@ PAGES.profile=()=>{
     set(open);tog.addEventListener('click',()=>set(tog.getAttribute('aria-expanded')!=='true'));};
   wireDrop('pfSavedToggle','pfSaved','atlas.savedOpen');
   wireDrop('pfPlansToggle','pfPlans','atlas.plansOpen');
-  window.NAVI_OPEN_MY_PLANS=()=>{openTab('profile');try{sessionStorage.setItem('atlas.plansOpen','1');}catch(e){}const t=$('pfPlansToggle'),b=$('pfPlans');if(t&&b){t.setAttribute('aria-expanded','true');b.hidden=false;t.scrollIntoView({behavior:'smooth',block:'start'});}};
-  window.NAVI_OPEN_SAVED=()=>{openTab('profile');try{sessionStorage.setItem('atlas.savedOpen','1');}catch(e){}const t=$('pfSavedToggle'),b=$('pfSaved');if(t&&b){t.setAttribute('aria-expanded','true');b.hidden=false;t.scrollIntoView({behavior:'smooth',block:'start'});}};
+  window.NAVI_OPEN_MY_PLANS=()=>{openTab('profile');try{window.NAVI_PROFILE&&NAVI_PROFILE.settings&&NAVI_PROFILE.settings();sessionStorage.setItem('atlas.plansOpen','1');}catch(e){}const t=$('pfPlansToggle'),b=$('pfPlans');if(t&&b){t.setAttribute('aria-expanded','true');b.hidden=false;t.scrollIntoView({behavior:'smooth',block:'start'});}};
+  window.NAVI_OPEN_SAVED=()=>{openTab('profile');try{window.NAVI_PROFILE&&NAVI_PROFILE.settings&&NAVI_PROFILE.settings();sessionStorage.setItem('atlas.savedOpen','1');}catch(e){}const t=$('pfSavedToggle'),b=$('pfSaved');if(t&&b){t.setAttribute('aria-expanded','true');b.hidden=false;t.scrollIntoView({behavior:'smooth',block:'start'});}};
   let places=[];try{places=NAVI_SAVED.read(localStorage);}catch(e){}
   const lab=$('pfSavedLabel');if(lab)lab.textContent='Saved places ('+places.length+')';
   drawSaved(places);
@@ -4686,16 +4697,15 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="navi_brain.js?v=0a7a0853"></script>
 <script src="account_core.js?v=0a7a0853"></script>
 <script src="navi_api.js?v=0a7a0853"></script>
-<script src="social.js?v=20261223-fix2"></script>
-<script src="camera.js?v=0a7a0853"></script>
-<script src="profile_social.js?v=20261223-pfstop1"></script>
-<script src="settings.js?v=0a7a0853-set1"></script>
-<script src="stories.js?v=20261223-fix2"></script>
-<script src="follows.js?v=20261223-haptic1"></script>
+<script src="social.js?v=20261223-vid1"></script>
+<script src="profile_social.js?v=20261223-vid1"></script>
+<script src="settings.js?v=20261223-vid1"></script>
+<script src="stories.js?v=20261223-vid1"></script>
+<script src="follows.js?v=20261223-vid1"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
 window.NAVI_REWARDS_ON=false;</script>
-<script src="premium.js?v=f5f7fc4-offers5"></script>
+<script src="premium.js?v=20261223-vid1"></script>
 <script src="referral_ask.js?v=0a7a0853"></script>
 <!-- Navi Tickets (4 Dec 2026): tickets_core.js is the pure part; tickets.js is Get tickets on an event, host.js is Settings > Host events,
      door_core.js and door.js are Navi Door, the scanner a host opens from Scan tickets. -->

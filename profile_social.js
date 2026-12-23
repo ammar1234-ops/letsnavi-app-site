@@ -42,10 +42,13 @@
   .pfstabs{display:grid;grid-template-columns:1fr 1fr;margin:22px 0 2px;border-bottom:1px solid var(--line-2,#2a2c33)}
   .pfstabs button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;border:0;background:transparent;color:var(--muted,#9b9ba1);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
   .pfstabs button[aria-selected=true]{color:var(--text,#fff);border-bottom-color:var(--red,#ff1238)}
-  .pfsgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:3px}
-  .pfsgrid button{position:relative;aspect-ratio:4/5;padding:0;border:0;background:var(--fill-2,#15161b);overflow:hidden;cursor:pointer}
-  .pfsgrid img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+  .pfsgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:3px;align-items:start}
+  .pfsgrid button{position:relative;display:block;width:100%;aspect-ratio:3/4!important;min-height:0;padding:0;border:0;background:var(--fill-2,#15161b);overflow:hidden;cursor:pointer}
+  .pfsgrid button img{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;display:block;transition:transform .35s ease}
   .pfsgrid button:hover img{transform:scale(1.04)}
+  .pfs-vbadge{position:absolute;top:7px;right:7px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;pointer-events:none;z-index:2}
+  .pfs-vbadge svg{width:11px;height:11px;fill:currentColor;margin-left:1px}
+  .pfs-vtile{position:absolute;inset:0;display:grid;place-items:center;background:#111216;color:rgba(255,255,255,.85)}
   .pfsempty{grid-column:1/-1;padding:44px 16px;text-align:center;color:var(--muted,#9b9ba1);font-size:14px;line-height:1.5}
   .pfsempty b{display:block;color:var(--text,#fff);font-size:16px;margin-bottom:6px}
   .pfsview{position:fixed;inset:0;z-index:80;background:rgba(5,5,6,.92);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -90,7 +93,7 @@
   }
   function signedOut() {
     me = null;
-    $('pfsAv').classList.remove('mine'); $('pfsAv').removeAttribute('role'); $('pfsAv').removeAttribute('tabindex'); $('pfsAv').textContent = 'N'; $('pfsName').textContent = 'Your profile';
+    $('pfsAv').classList.remove('mine'); $('pfsAv').removeAttribute('role'); $('pfsAv').removeAttribute('tabindex'); $('pfsAv').textContent = 'N'; $('pfsAv').dataset.has = ''; $('pfsName').textContent = 'Your profile';
     $('pfsUser').textContent = 'Sign in to post moments, follow people and earn XP.';
     $('pfsBio').hidden = true; $('pfsXp').hidden = true;
     ['pfsPosts', 'pfsFollowers', 'pfsFollowing'].forEach(id => { $(id).textContent = '0'; });
@@ -98,6 +101,8 @@
     $('pfsAct').innerHTML = '<button type="button" class="plgo" data-signin>Sign in</button>';
     $('pfsGrid').innerHTML = '<div class="pfsempty"><b>Your moments live here</b>Share what you find around the city: a photo, a place, a line. Your friends see it on their map.</div>';
   }
+  const isVidUrl = u => !!(u && /\.(mp4|mov|m4v|webm)(\?|$)/i.test(u));
+  const PLAY_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   function grid() {
     const g = $('pfsGrid');
     if (!items.length) {
@@ -106,11 +111,22 @@
         : '<div class="pfsempty"><b>Nothing tagged yet</b>When friends tag you in a moment, it shows here.</div>';
       return;
     }
-    g.innerHTML = items.map((m, i) => `<button type="button" data-i="${i}" aria-label="${esc(m.caption || 'Moment')}"><img src="${esc(m.photo_url)}" alt="" loading="lazy" decoding="async"></button>`).join('');
+    g.innerHTML = items.map((m, i) => {
+      const vid = isVidUrl(m.photo_url);
+      const media = vid
+        ? (m.poster_url || m.thumbnail_url
+            ? `<img src="${esc(m.poster_url || m.thumbnail_url)}" alt="" loading="lazy" decoding="async"><span class="pfs-vbadge" aria-hidden="true">${PLAY_IC}</span>`
+            : `<span class="pfs-vtile" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span class="pfs-vbadge" aria-hidden="true">${PLAY_IC}</span>`)
+        : `<img src="${esc(m.photo_url)}" alt="" loading="lazy" decoding="async">`;
+      return `<button type="button" data-i="${i}" aria-label="${esc(m.caption || (vid ? 'Video post' : 'Moment'))}">${media}</button>`;
+    }).join('');
   }
+  let gridSeq = 0;
   async function loadGrid() {
     if (!me) return;
+    const seq = ++gridSeq;
     const r = await get(`/api/people/${encodeURIComponent(me.id)}/${tab}?limit=30`);
+    if (seq !== gridSeq) return;
     items = r.status === 200 && r.j && Array.isArray(r.j.moments) ? r.j.moments : [];
     grid();
   }
@@ -137,6 +153,7 @@
       const p = page.j;
       $('pfsPosts').textContent = num(p.moment_count); $('pfsFollowers').textContent = num(p.follower_count); $('pfsFollowing').textContent = num(p.following_count);
       if (p.show_xp && p.xp != null) { $('pfsXp').hidden = false; $('pfsXp').querySelector('b').textContent = num(p.xp); }
+      else { $('pfsXp').hidden = true; }
     }
     loadGrid();
   }

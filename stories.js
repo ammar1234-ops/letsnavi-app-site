@@ -8,6 +8,17 @@
   const signedIn = () => { try { return localStorage.getItem('atlas.signedin') === '1'; } catch (e) { return false; } };
   const signin = () => { try { window.NAVI_API && NAVI_API.signin && NAVI_API.signin(); } catch (e) {} };
   const said = t => { if (S() && S().said) S().said(t); };
+  const errDetail = (j, fb) => {
+    const d = j && j.detail;
+    if (typeof d === 'string' && d.trim()) return d;
+    if (d && typeof d === 'object' && !Array.isArray(d) && typeof d.message === 'string') return d.message;
+    if (Array.isArray(d) && d[0]) return (d[0].msg || d[0].message || fb);
+    return fb;
+  };
+  const isVideoFile = f => !!(f && ((f.type || '').startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(f.name || '')));
+  const isVideoUrl = u => !!(u && (/\.(mp4|mov|m4v|webm)(\?|$)/i.test(u) || /[?&]media=video\b/i.test(u)));
+  const fmtDur = sec => { const s = Math.max(0, Math.round(sec || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
   async function req(path, opts = {}) {
     try { const r = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...opts }); let j = null; try { j = await r.json(); } catch (e) {} return { status: r.status, j }; }
     catch (e) { return { status: 0, j: null }; }
@@ -64,7 +75,8 @@
   .nst-hd div{flex:1;min-width:0;font:600 14px/1.2 Inter,sans-serif}.nst-hd small{display:block;color:rgba(255,255,255,.65);font-weight:500;font-size:12px;margin-top:2px}
   .nst-hd button{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
   .nst-ph{flex:1;position:relative;min-height:0;display:grid;place-items:center}
-  .nst-ph img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+  .nst-ph img,.nst-ph video{max-width:100%;max-height:100%;object-fit:contain;display:block}
+  .nst-vid-mute{position:absolute;right:14px;bottom:14px;z-index:7;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .nst-ph .l,.nst-ph .r{position:absolute;top:0;bottom:0;width:35%;left:0;border:0;background:transparent;cursor:pointer}.nst-ph .r{left:auto;right:0;width:65%}
   .nst-foot{position:relative;z-index:6;flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px calc(16px + env(safe-area-inset-bottom,0px))}
   .nst-msg{flex:1;min-width:0;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.32);background:rgba(12,12,15,.55);color:#fff;padding:0 16px;font:500 14.5px Inter,system-ui,sans-serif;outline:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -74,13 +86,6 @@
   .nst-act svg,.nst-like svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .nst-like[aria-pressed=true]{color:#ff1238;transform:scale(1.1)}
   .nst-like[aria-pressed=true] svg{fill:#ff1238;stroke:#ff1238}
-  .nst-hl-row{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:12px 0 4px}
-  .nst-hl-row::-webkit-scrollbar{display:none}
-  .nst-hl-b{flex:none;width:68px;border:0;background:none;color:inherit;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font:500 11.5px/1.2 Inter,system-ui,sans-serif}
-  .nst-hl-c{width:62px;height:62px;border-radius:50%;border:1.5px solid #2a2c33;background:#0d0d10;display:grid;place-items:center;overflow:hidden;color:inherit;padding:2px}
-  html[data-theme=light] .nst-hl-c{border-color:#d6d7dd;background:#fff}
-  .nst-hl-c img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-  .nst-hl-b span{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nst-burst{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;color:#ff1238;pointer-events:none;z-index:9;opacity:0;transform:scale(.4);transition:transform .22s ease,opacity .28s ease}
   .nst-burst.on{opacity:.96;transform:scale(1.12)}
   .nst-burst svg{width:100%;height:100%;fill:#ff1238;filter:drop-shadow(0 6px 20px rgba(0,0,0,.55))}
@@ -123,11 +128,15 @@
   .ig-next{height:38px;padding:0 18px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 14px/1 var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
   .ig-next:disabled{opacity:.35;cursor:default}
   .ig-stage-wrap{padding:6px 16px 14px;flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
-  .ig-stage{position:relative;width:100%;aspect-ratio:4/5;max-height:54vh;border-radius:20px;border:1.5px solid rgba(255,255,255,.24);background:#09090b;display:grid;place-items:center;overflow:hidden;touch-action:none;transition:border-color .15s ease,box-shadow .15s ease}
+  .ig-stage{position:relative;align-self:center;width:min(100%,calc(54vh * 0.75));max-width:100%;aspect-ratio:3/4;max-height:54vh;border-radius:20px;border:1.5px solid rgba(255,255,255,.24);background:#09090b;display:grid;place-items:center;overflow:hidden;touch-action:none;transition:width .18s cubic-bezier(.22,1,.36,1),border-color .15s ease,box-shadow .15s ease}
   html[data-theme=light] .ig-stage{border-color:rgba(17,18,22,.18);background:#fff}
   .ig-stage.snap-edge{border-color:#00e5ff;box-shadow:0 0 0 1px rgba(0,229,255,.45)}
-  .ig-stage img{width:100%;height:100%;object-fit:cover;display:block;touch-action:none;cursor:grab;transform-origin:center center;will-change:transform;box-shadow:0 0 0 1px rgba(255,255,255,.38)}
+  .ig-stage img,.ig-stage video{width:100%;height:100%;object-fit:cover;display:block;touch-action:none;cursor:grab;transform-origin:center center;will-change:transform;box-shadow:0 0 0 1px rgba(255,255,255,.38)}
+  .ig-stage video{cursor:pointer}
+  .ig-stage.fit img,.ig-stage.fit video{object-fit:contain}
   .ig-stage img:active{cursor:grabbing}
+  .ig-vid-dur{position:absolute;left:12px;top:12px;z-index:6;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.68);color:#fff;font:600 12px/1.2 var(--mono,Inter,system-ui,sans-serif);pointer-events:none}
+  .ig-vid-mute{position:absolute;right:12px;bottom:12px;z-index:6;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(9,9,11,.82);backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer}
   .ig-guides{position:absolute;inset:0;pointer-events:none;z-index:2}
   .ig-grid{position:absolute;inset:0;opacity:0;transition:opacity .15s ease;background:linear-gradient(to right,transparent 33.2%,rgba(255,255,255,.18) 33.3%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.18) 66.6%,transparent 66.8%),linear-gradient(to bottom,transparent 33.2%,rgba(255,255,255,.18) 33.3%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.18) 66.6%,transparent 66.8%)}
   .ig-stage.guiding .ig-grid{opacity:1}
@@ -191,7 +200,7 @@
   .ig-preview-hd small{display:block;color:var(--muted,#9b9ba1);font-size:12px;font-weight:500}
   .ig-preview-media{width:100%;background:#050506;overflow:hidden}
   html[data-theme=light] .ig-preview-media{background:#f0f0f3}
-  .ig-preview-media img{width:100%;height:100%;object-fit:cover;display:block}
+  .ig-preview-media img,.ig-preview-media video{width:100%;height:100%;object-fit:cover;display:block}
   .ig-preview-cap{padding:12px 14px 14px;font:14.5px/1.45 Inter,system-ui,sans-serif;word-break:break-word}
   .ig-preview-cap b{margin-right:6px;font-weight:700}
   .ig-preview-cap .muted{color:var(--muted,#9b9ba1);font-style:italic}
@@ -458,14 +467,17 @@
       </div>
       <div class="ig-stage-wrap" data-pane="1">
         <div class="ig-stage" data-stage>
-          <input id="${fileId}" type="file" accept="image/*" class="ig-file">
+          <input id="${fileId}" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" class="ig-file">
           <img alt="" hidden>
+          <video class="ig-stage-vid" playsinline webkit-playsinline muted loop hidden></video>
+          <span class="ig-vid-dur" data-vid-dur hidden></span>
+          <button type="button" class="ig-vid-mute" data-vid-mute hidden aria-label="Unmute video"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg></button>
           <div class="ig-guides" aria-hidden="true">
             <div class="ig-grid"></div>
             <span class="ig-tick-t"></span><span class="ig-tick-b"></span>
             <span class="ig-tick-l"></span><span class="ig-tick-r"></span>
           </div>
-          <label for="${fileId}" class="ig-stage-empty">${CAM}<span>Tap to choose a photo</span></label>
+          <label for="${fileId}" class="ig-stage-empty">${CAM}<span>Tap to choose a photo or video</span></label>
           <button type="button" class="ig-fit-btn" data-fit hidden aria-pressed="false" aria-label="Toggle fit or full screen">${IG_FIT}</button>
         </div>
         <div class="ig-crop-bar" data-cropbar hidden>
@@ -519,12 +531,33 @@
     const pane1 = $q('[data-pane="1"]'), pane2 = $q('[data-pane="2"]'), pane3 = $q('[data-pane="3"]'), foot = $q('[data-foot]');
     const titleEl = $q('.ig-top-title'), previewCard = $q('[data-preview-card]'), previewBtn = $q('[data-preview]'), saveDraftBtn = $q('[data-save-draft]');
     const closeBtn = $q('[data-close]'), nextBtn = $q('[data-next]'), shareBtn = $q('[data-share]');
-    const stage = $q('[data-stage]'), input = $q('input[type=file]'), img = $q('.ig-stage img'), empty = $q('.ig-stage-empty'), fitBtn = $q('[data-fit]');
+    const stage = $q('[data-stage]'), input = $q('input[type=file]'), img = $q('.ig-stage img'), vid = $q('.ig-stage-vid'), vidDur = $q('[data-vid-dur]'), vidMute = $q('[data-vid-mute]'), empty = $q('.ig-stage-empty'), fitBtn = $q('[data-fit]');
     const thumb = $q('.ig-thumb'), cap = $q('.ig-step2 textarea'), capInline = $q('[data-cap-inline]'), tagBtn = $q('[data-tag]'), chosen = $q('.nst-chosen');
     const saveDraft1Btn = $q('[data-save-draft1]'), post1Btn = $q('[data-post1]'), visNote = $q('[data-vis-note]'), visStep2 = $q('[data-vis-step2]');
     const note1 = $q('[data-note1]'), note2 = $q('[data-note2]'), note3 = $q('[data-note3]');
     const cropBar = $q('[data-cropbar]');
-    let file = null, place = (draft && draft.place) || null, step = 1, previewUrl = '', previewBlobUrl = '', ratio = (draft && draft.ratio) || '3/4', draftId = (draft && draft.id) || '', visibility = (draft && draft.visibility) || 'public';
+    const RATIO_NUM = { '9/16': 9 / 16, '1/1': 1, '3/4': 3 / 4 };
+    const applyStageRatio = r => {
+      const num = RATIO_NUM[r] || 0.75;
+      stage.style.aspectRatio = r;
+      stage.style.width = `min(100%, calc(54vh * ${num}))`;
+    };
+    const MUTE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>';
+    const SOUND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>';
+    let file = null, isVid = false, cachedStageW = 0, cachedStageH = 0, place = (draft && draft.place) || null, step = 1, previewUrl = '', previewBlobUrl = '', ratio = (draft && draft.ratio) || '3/4', draftId = (draft && draft.id) || '', visibility = (draft && draft.visibility) || 'public';
+    applyStageRatio(ratio);
+    if (vidMute) {
+      vidMute.addEventListener('pointerdown', e => e.stopPropagation());
+      vidMute.addEventListener('click', e => {
+        e.stopPropagation();
+        vid.muted = !vid.muted;
+        vidMute.innerHTML = vid.muted ? MUTE_SVG : SOUND_SVG;
+        vidMute.setAttribute('aria-label', vid.muted ? 'Unmute video' : 'Mute video');
+      });
+    }
+    if (vid) {
+      vid.addEventListener('click', () => { if (vid.paused) vid.play().catch(() => {}); else vid.pause(); });
+    }
     const setVisibility = v => {
       visibility = v === 'friends' ? 'friends' : 'public';
       comp.querySelectorAll('[data-vis]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vis === visibility ? 'true' : 'false'));
@@ -539,7 +572,7 @@
       cap.addEventListener('input', () => { capInline.value = cap.value; });
     }
     if (ratio !== '3/4') {
-      stage.style.aspectRatio = ratio;
+      applyStageRatio(ratio);
       comp.querySelectorAll('[data-ratio]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ratio === ratio ? 'true' : 'false'));
     }
     if (draft && draft.fit) { stage.classList.add('fit'); fitBtn.setAttribute('aria-pressed', 'true'); }
@@ -582,7 +615,7 @@
       drag = null;
     };
     stage.addEventListener('pointerdown', e => {
-      if (!file || e.target.closest('button, label, input')) return;
+      if (!file || isVid || e.target.closest('button, label, input')) return;
       e.preventDefault();
       try { stage.setPointerCapture(e.pointerId); } catch (err) {}
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -641,7 +674,7 @@
       btn.addEventListener('click', () => {
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.selection(); } catch (e) {}
         ratio = btn.dataset.ratio;
-        stage.style.aspectRatio = ratio;
+        applyStageRatio(ratio);
         comp.querySelectorAll('[data-ratio]').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
         resetCrop();
       });
@@ -655,9 +688,12 @@
       resetCrop();
     });
     const exportCropped = () => new Promise(resolve => {
-      if (!file || (zoom === 1 && panX === 0 && panY === 0 && !stage.classList.contains('fit') && ratio === '3/4')) { resolve(file); return; }
-      const sw = stage.clientWidth || 360, sh = stage.clientHeight || 450;
-      const outW = 1080, outH = Math.round(outW * (sh / sw));
+      if (!file || isVid) { resolve(file); return; }
+      if (zoom === 1 && panX === 0 && panY === 0 && !stage.classList.contains('fit') && ratio === '3/4') { resolve(file); return; }
+      const ratioNum = RATIO_NUM[ratio] || 0.75;
+      const sw = stage.clientWidth || cachedStageW || 360;
+      const sh = stage.clientHeight || cachedStageH || Math.round(sw / ratioNum);
+      const outW = 1080, outH = Math.round(outW / ratioNum);
       const cv = document.createElement('canvas'); cv.width = outW; cv.height = outH;
       const ctx = cv.getContext('2d');
       ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, outW, outH);
@@ -677,12 +713,69 @@
       if (capInline) NAVI_PEOPLE.attachMentions(capInline, { onPick: p => taggedIds.add(String(p.id)) });
     }
     const cleanup = () => {
+      if (vid) { try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {} }
+      if (previewBlobUrl && previewBlobUrl !== previewUrl) try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {}
       if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {}
-      if (previewBlobUrl) try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {}
       comp.remove();
     };
     const setFile = async raw => {
       if (!raw) return;
+      note1.hidden = true;
+      if (isVideoFile(raw)) {
+        const maxSec = story ? 30 : 60;
+        if (raw.size > MAX_VIDEO_BYTES) {
+          note1.textContent = 'Videos must be 50 MB or smaller.'; note1.hidden = false; return;
+        }
+        const probeUrl = URL.createObjectURL(raw);
+        const meta = await new Promise(res => {
+          const v = document.createElement('video');
+          v.preload = 'metadata'; v.muted = true; v.playsInline = true;
+          v.onloadedmetadata = () => res({ ok: true, dur: v.duration || 0, w: v.videoWidth || 0, h: v.videoHeight || 0 });
+          v.onerror = () => res({ ok: false, dur: 0, w: 0, h: 0 });
+          v.src = probeUrl;
+        });
+        if (!meta.ok) {
+          URL.revokeObjectURL(probeUrl);
+          note1.textContent = 'Could not read that video. Try an MP4, MOV, or WebM clip.'; note1.hidden = false; return;
+        }
+        if (meta.dur > maxSec + 0.5) {
+          URL.revokeObjectURL(probeUrl);
+          note1.textContent = story ? 'Story videos can be up to 30 seconds.' : 'Post videos can be up to 60 seconds.'; note1.hidden = false; return;
+        }
+        isVid = true; file = raw;
+        if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {}
+        previewUrl = probeUrl;
+        resetCrop();
+        img.hidden = true; img.removeAttribute('src');
+        vid.src = previewUrl; vid.muted = true; vid.hidden = false;
+        vid.play().catch(() => {});
+        if (vidDur) { vidDur.textContent = fmtDur(meta.dur); vidDur.hidden = false; }
+        if (vidMute) { vidMute.innerHTML = MUTE_SVG; vidMute.setAttribute('aria-label', 'Unmute video'); vidMute.hidden = false; }
+        empty.hidden = true; fitBtn.hidden = false; if (cropBar) cropBar.hidden = true;
+        // Capture poster frame for Step 2 thumbnail
+        try {
+          const pv = document.createElement('video');
+          pv.muted = true; pv.playsInline = true; pv.src = previewUrl;
+          pv.onloadeddata = () => {
+            try {
+              const c = document.createElement('canvas'); c.width = 160; c.height = 160;
+              const cx = c.getContext('2d');
+              const vw = pv.videoWidth || 160, vh = pv.videoHeight || 160;
+              const sc = Math.max(160 / vw, 160 / vh);
+              cx.drawImage(pv, (160 - vw * sc) / 2, (160 - vh * sc) / 2, vw * sc, vh * sc);
+              thumb.src = c.toDataURL('image/jpeg', 0.75);
+            } catch (e) {}
+          };
+        } catch (e) {}
+        nextBtn.disabled = false;
+        if (saveDraft1Btn) saveDraft1Btn.disabled = true;
+        if (post1Btn) post1Btn.disabled = false;
+        return;
+      }
+      isVid = false;
+      if (vid) { try { vid.pause(); } catch (e) {} vid.hidden = true; vid.removeAttribute('src'); }
+      if (vidDur) vidDur.hidden = true;
+      if (vidMute) vidMute.hidden = true;
       file = S().shrink ? await S().shrink(raw) : raw;
       if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {}
       previewUrl = URL.createObjectURL(file);
@@ -711,6 +804,7 @@
     tagBtn.addEventListener('click', () => pickPlace(p => { place = p; showChosen(); }));
     const saveDraft = async () => {
       if (!file) return;
+      if (isVid) { said('Drafts are for photos only — post your video directly.'); return; }
       saveDraftBtn.disabled = true;
       const cropped = await exportCropped();
       const dataUrl = await blobToDraftDataUrl(cropped || file);
@@ -746,10 +840,12 @@
       if (story) nextBtn.textContent = 'Sharing…';
       else { shareBtn.textContent = 'Sharing…'; if (post1Btn) post1Btn.textContent = 'Posting…'; }
       note1.hidden = true; note2.hidden = true;
-      const uploadFile = await exportCropped();
-      const fd = new FormData(); fd.append('photo', uploadFile, story ? 'story.jpg' : 'moment.jpg');
+      const uploadFile = isVid ? file : await exportCropped();
+      const fd = new FormData();
+      const uploadName = isVid ? (file.name || (story ? 'story.mp4' : 'moment.mp4')) : (story ? 'story.jpg' : 'moment.jpg');
+      fd.append('photo', uploadFile, uploadName);
       if (place && place.id) fd.append('place_id', place.id);
-      else if (place && place.customText) fd.append('location_text', place.customText.slice(0, 400));
+      else if (place && place.customText) fd.append('location_text', place.customText.slice(0, 80));
       if (!story) { fd.append('caption', cap.value.trim()); fd.append('visibility', visibility); fd.append('experience', (visibility === 'public' && place && place.id) ? 'true' : 'false'); fd.append('on_profile', 'true'); if (taggedIds.size) fd.append('tagged', Array.from(taggedIds).join(',')); }
       const r = await req(story ? '/api/stories' : '/api/moments', { method: 'POST', body: fd });
       if (r.status === 201) {
@@ -765,19 +861,22 @@
       try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (e) {}
       nextBtn.disabled = false; shareBtn.disabled = false;
       if (post1Btn) { post1Btn.disabled = false; post1Btn.textContent = 'Post'; }
-      if (saveDraft1Btn) saveDraft1Btn.disabled = false;
+      if (saveDraft1Btn) saveDraft1Btn.disabled = isVid;
       if (story) nextBtn.textContent = 'Share'; else shareBtn.textContent = prevShare;
-      const errMsg = r.status === 413 ? 'That photo is too big.' : r.status === 415 ? 'Choose a JPEG, PNG, WebP or HEIC photo.' : r.status === 429 ? 'You have shared a lot today. Try again later.'
-        : r.status === 422 ? ((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'That place is not on LETSNAVI.') : r.status === 403 ? 'Sharing photos is for accounts 18 and over.' : r.status === 401 ? 'Sign in to share.' : 'It did not go up. Try again.';
+      const errMsg = r.status === 413 ? (isVid ? 'That video is too big (50 MB max).' : 'That photo is too big.')
+        : r.status === 415 ? (isVid ? 'Choose an MP4, MOV, or WebM video.' : 'Choose a JPEG, PNG, WebP or HEIC photo.')
+        : r.status === 429 ? 'You have shared a lot today. Try again later.'
+        : r.status === 422 ? errDetail(r.j, isVid ? 'Video is too long or could not be processed.' : 'That place is not on LETSNAVI.')
+        : r.status === 403 ? 'Sharing posts is for accounts 18 and over.' : r.status === 401 ? 'Sign in to share.' : 'It did not go up. Try again.';
       const targetNote = (story || step === 1) ? note1 : (step === 3 ? note3 : note2);
       targetNote.textContent = errMsg; targetNote.hidden = false;
     };
     if (post1Btn) post1Btn.addEventListener('click', submit);
     const openPreview = async () => {
       if (!file) return;
-      const cropped = await exportCropped();
-      if (previewBlobUrl) try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {}
-      previewBlobUrl = cropped && cropped !== file ? URL.createObjectURL(cropped) : previewUrl;
+      const cropped = isVid ? file : await exportCropped();
+      if (previewBlobUrl && previewBlobUrl !== previewUrl) try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {}
+      previewBlobUrl = (!isVid && cropped && cropped !== file) ? URL.createObjectURL(cropped) : previewUrl;
       const author = me || { username: 'you' };
       const captionText = cap.value.trim();
       const locHtml = place ? `<small>${esc(place.name)}</small>` : '';
@@ -787,7 +886,9 @@
           <div><span>${esc(author.username || author.display_name || 'You')}</span>${locHtml}</div>
         </div>
         <div class="ig-preview-media" style="aspect-ratio:${esc(ratio)}">
-          <img src="${esc(previewBlobUrl)}" alt="Post preview">
+          ${isVid
+            ? `<video src="${esc(previewBlobUrl)}" playsinline webkit-playsinline muted loop autoplay controls></video>`
+            : `<img src="${esc(previewBlobUrl)}" alt="Post preview">`}
         </div>
         <div class="ig-preview-cap">
           ${captionText ? `<b>${esc(author.username || 'you')}</b><span>${esc(captionText)}</span>` : '<span class="muted">No caption added</span>'}
@@ -804,15 +905,17 @@
         step = 1; pane1.hidden = false; pane2.hidden = true; foot.hidden = true;
         closeBtn.innerHTML = X; nextBtn.hidden = false;
       } else if (file) {
-        S().menu('Save draft?', [
-          { label: 'Save draft', run: saveDraft },
-          { label: 'Discard', danger: true, run: cleanup },
-        ]);
+        S().menu(isVid ? 'Discard video?' : 'Save draft?', isVid
+          ? [{ label: 'Discard', danger: true, run: cleanup }]
+          : [{ label: 'Save draft', run: saveDraft }, { label: 'Discard', danger: true, run: cleanup }]);
       } else cleanup();
     });
     nextBtn.addEventListener('click', () => {
       if (story) { submit(); return; }
+      if (stage.clientWidth) cachedStageW = stage.clientWidth;
+      if (stage.clientHeight) cachedStageH = stage.clientHeight;
       step = 2; pane1.hidden = true; pane2.hidden = false; pane3.hidden = true; foot.hidden = false; previewBtn.hidden = false;
+      if (saveDraftBtn) saveDraftBtn.hidden = isVid;
       titleEl.textContent = 'New post';
       closeBtn.innerHTML = IG_BACK; nextBtn.hidden = true;
       setTimeout(() => cap.focus(), 50);
@@ -822,16 +925,16 @@
   }
   /* A post's location (place or custom text) or caption, edited after posting. */
   function editPlace(m, onDone) {
-    const hasLoc = !!(m.place || (m.location && m.location.text));
+    const hasLoc = !!(m.place || (m.location && (m.location.name || m.location.text)));
     pickPlace(async p => {
       const body = !p ? { place_id: null, location_text: null }
         : p.id ? { place_id: p.id, location_text: null }
-        : { place_id: null, location_text: (p.customText || p.name || '').slice(0, 400) };
+        : { place_id: null, location_text: (p.customText || p.name || '').slice(0, 80) };
       const r = await req(`/api/moments/${encodeURIComponent(m.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (r.status === 200) {
         said(!p ? 'Location removed.' : `Tagged at ${p.name}.`);
-        if (onDone) onDone(r.j || { ...m, place: p && p.id ? { id: p.id, name: p.name } : null, location: p && !p.id ? { text: p.customText || p.name } : null });
-      } else said(r.status === 422 ? ((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'That location could not be saved.') : r.status === 404 ? 'You can only change your own posts.' : 'The location was not saved. Try again.');
+        if (onDone) onDone(r.j || { ...m, place: p && p.id ? { id: p.id, name: p.name } : null, location: p && !p.id ? { name: p.customText || p.name, text: p.customText || p.name } : null });
+      } else said(r.status === 422 ? errDetail(r.j, 'That location could not be saved.') : r.status === 404 ? 'You can only change your own posts.' : 'The location was not saved. Try again.');
     }, { allowRemove: hasLoc });
   }
   function editCaption(m, onDone) {
@@ -851,7 +954,7 @@
         if (onDone) onDone(r.j || { ...m, caption });
       } else {
         btn.disabled = false; btn.textContent = 'Save caption';
-        err.textContent = r.status === 404 ? 'You can only edit your own posts.' : ((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'Could not save caption.');
+        err.textContent = r.status === 404 ? 'You can only edit your own posts.' : errDetail(r.j, 'Could not save caption.');
       }
     });
     setTimeout(() => { ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }, 50);
@@ -864,44 +967,9 @@
   const COMMENT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8c-1.5 0-2.9-.4-4.1-1.1L3.5 20.5l1.6-4.7A8 8 0 1 1 21 12z"/></svg>';
   const SEND_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>';
   const LIKE_STORE = 'atlas.storyLikes.v1';
-  const HL_STORE = 'atlas.highlights.v1';
   const readLikes = () => { try { return JSON.parse(localStorage.getItem(LIKE_STORE) || '{}') || {}; } catch (e) { return {}; } };
   const saveLike = (id, on) => { try { const m = readLikes(); if (on) m[id] = 1; else delete m[id]; localStorage.setItem(LIKE_STORE, JSON.stringify(m)); } catch (e) {} };
-  const readHighlights = () => { try { const x = JSON.parse(localStorage.getItem(HL_STORE) || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } };
-  const writeHighlights = list => { try { localStorage.setItem(HL_STORE, JSON.stringify(list)); } catch (e) {} drawHighlights(); };
-  function createHighlight(initialStory) {
-    const title = (prompt('Highlight name (e.g. Houston, Nights, Food):') || '').trim().slice(0, 28);
-    if (!title) return;
-    const list = readHighlights();
-    list.unshift({ id: 'hl_' + Date.now(), title, cover: initialStory ? initialStory.photo_url : '', stories: initialStory ? [initialStory] : [] });
-    writeHighlights(list);
-    said(`Highlight "${title}" created.`);
-  }
-  function addStoryToHighlight(st) {
-    const list = readHighlights();
-    const opts = list.map(h => ({ label: `Add to "${h.title}"`, run: () => {
-      if (!h.stories.some(x => x.id === st.id)) { h.stories.push(st); if (!h.cover) h.cover = st.photo_url; writeHighlights(list); }
-      said(`Added to "${h.title}".`);
-    } }));
-    opts.push({ label: 'New highlight…', run: () => createHighlight(st) });
-    S().menu('Highlights', opts);
-  }
-  function drawHighlights() {
-    const pf = document.getElementById('pgProfile'); if (!pf) return;
-    const anchor = pf.querySelector('.pfstop, .pfshead, .pfhead'); if (!anchor) return;
-    let row = pf.querySelector('.nst-hl-row');
-    if (!row) { row = document.createElement('div'); row.className = 'nst-hl-row'; anchor.after(row); }
-    const list = readHighlights();
-    row.innerHTML = `<button type="button" class="nst-hl-b" data-hl-new><span class="nst-hl-c">${PLUS}</span><span>New</span></button>`
-      + list.map((h, i) => `<button type="button" class="nst-hl-b" data-hl="${i}"><span class="nst-hl-c">${h.cover ? `<img src="${esc(h.cover)}" alt="">` : esc(h.title.charAt(0).toUpperCase())}</span><span>${esc(h.title)}</span></button>`).join('');
-    row.onclick = e => {
-      if (e.target.closest('[data-hl-new]')) { createHighlight(null); return; }
-      const b = e.target.closest('[data-hl]'); if (!b) return;
-      const h = list[+b.dataset.hl]; if (!h || !h.stories.length) { said('Add a story to this highlight first.'); return; }
-      view([{ author: { username: h.title }, stories: h.stories }], 0, true);
-    };
-  }
-  drawHighlights(); setTimeout(drawHighlights, 1200);
+  window.addEventListener('navi:auth', () => { load(); });
 
   /* ---- The viewer: Instagram-exact bar (Send message..., Heart, Comment, Share, + Highlight on mine),
      completion timer (5s each), hold to pause, tap right/left, double-tap heart burst. */
@@ -909,16 +977,36 @@
     if (!groups || !groups[gi]) return;
     const v = document.createElement('div'); v.className = 'nst-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Story');
     document.body.appendChild(v);
-    let g = gi, s = 0, timer = 0, raf = 0, paused = false, elapsed = 0, startedAt = 0, lastTap = 0;
+    let g = gi, s = 0, timer = 0, raf = 0, tapTimer = 0, paused = false, elapsed = 0, startedAt = 0, lastTap = 0, downAt = 0, suppressTap = false, activeVid = null;
     const DUR = 5000;
-    const stopClock = () => { clearTimeout(timer); timer = 0; cancelAnimationFrame(raf); raf = 0; };
-    const close = () => { stopClock(); v.remove(); document.removeEventListener('keydown', key); draw(); };
+    const MUTE_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>';
+    const SOUND_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>';
+    const stopClock = () => { clearTimeout(timer); timer = 0; clearTimeout(tapTimer); tapTimer = 0; cancelAnimationFrame(raf); raf = 0; };
+    const close = () => {
+      stopClock();
+      if (activeVid) { try { activeVid.pause(); activeVid.removeAttribute('src'); } catch (e) {} activeVid = null; }
+      v.remove(); document.removeEventListener('keydown', key); draw();
+    };
     const key = e => { if (document.activeElement && document.activeElement.tagName === 'INPUT') { if (e.key === 'Escape') document.activeElement.blur(); return; } if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); };
     document.addEventListener('keydown', key);
     function next() { const st = groups[g].stories; if (s < st.length - 1) { s++; show(); } else if (g < groups.length - 1 && !mine) { g++; s = 0; show(); } else close(); }
     function prev() { if (s > 0) { s--; show(); } else if (g > 0 && !mine) { g--; s = groups[g].stories.length - 1; show(); } else show(); }
     function runClock(bar) {
       stopClock();
+      if (activeVid) {
+        activeVid.play().catch(() => {});
+        const tickV = () => {
+          if (paused || !activeVid) return;
+          const d = activeVid.duration;
+          if (d && isFinite(d) && d > 0) {
+            const pct = Math.min(100, (activeVid.currentTime / d) * 100);
+            if (bar) bar.style.width = pct + '%';
+          }
+          raf = requestAnimationFrame(tickV);
+        };
+        raf = requestAnimationFrame(tickV);
+        return;
+      }
       const rem = Math.max(0, DUR - elapsed);
       startedAt = Date.now();
       const tick = () => {
@@ -933,9 +1021,10 @@
     function pause(bar) {
       if (paused) return;
       paused = true;
-      elapsed = Math.min(DUR, elapsed + (Date.now() - startedAt));
+      if (activeVid) { try { activeVid.pause(); } catch (e) {} }
+      else { elapsed = Math.min(DUR, elapsed + (Date.now() - startedAt)); }
       stopClock();
-      if (bar) bar.style.width = Math.min(100, (elapsed / DUR) * 100) + '%';
+      if (!activeVid && bar) bar.style.width = Math.min(100, (elapsed / DUR) * 100) + '%';
     }
     function resume(bar) {
       if (!paused) return;
@@ -953,47 +1042,67 @@
       if (nxt && burst) { burst.classList.add('on'); setTimeout(() => burst.classList.remove('on'), 520); }
       try { req(`/api/stories/${encodeURIComponent(st.id)}/like`, { method: nxt ? 'PUT' : 'DELETE' }); } catch (e) {}
     }
-    function shareStory(st, a) {
+    function shareStory(st, a, bar) {
       const url = `${location.origin}/?story=${encodeURIComponent(st.id)}`;
       const title = `@${a.username || 'letsnavi'}'s story on LETSNAVI`;
-      if (navigator.share) { navigator.share({ title, url }).catch(() => {}); }
-      else if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(() => said('Story link copied.')).catch(() => said('Could not copy link.')); }
-      else said('Share link ready: ' + url);
+      if (navigator.share) { navigator.share({ title, url }).catch(() => {}).finally(() => resume(bar)); }
+      else if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(() => said('Story link copied.')).catch(() => said('Could not copy link.')).finally(() => resume(bar)); }
+      else { said('Share link ready: ' + url); resume(bar); }
     }
     function show() {
-      stopClock(); paused = false; elapsed = 0;
+      stopClock(); paused = false; elapsed = 0; activeVid = null;
       const grp = groups[g], st = grp.stories[s], a = grp.author;
       const liked = !!(st.liked_by_me || readLikes()[st.id]);
+      const stVid = isVideoUrl(st.photo_url);
       v.innerHTML = `<div class="nst-bars" aria-label="Story progress">${grp.stories.map((_, i) => `<i><b style="width:${i < s ? 100 : 0}%"></b></i>`).join('')}</div>
         <div class="nst-hd"><span class="nst-av">${face(a)}</span><div>${esc(a.username || a.display_name || '')}<small>${ago(st.created_at)}${st.place && st.place.name ? ' · ' + esc(st.place.name) : ''}</small></div>
-        ${mine ? '' : `<button type="button" data-more aria-label="More options for this story">${DOTS}</button>`}<button type="button" data-x aria-label="Close">${X}</button></div>
-        <div class="nst-ph"><img src="${esc(st.photo_url)}" alt=""><div class="nst-burst" aria-hidden="true">${HEART}</div><button type="button" class="l" aria-label="Previous"></button><button type="button" class="r" aria-label="Next"></button></div>
+        <button type="button" data-more aria-label="More options for this story">${DOTS}</button><button type="button" data-x aria-label="Close">${X}</button></div>
+        <div class="nst-ph">${stVid
+          ? `<video src="${esc(st.photo_url)}" playsinline webkit-playsinline autoplay muted preload="auto"></video><button type="button" class="nst-vid-mute" data-st-mute aria-label="Unmute story video">${MUTE_IC}</button>`
+          : `<img src="${esc(st.photo_url)}" alt="">`}<div class="nst-burst" aria-hidden="true">${HEART}</div><button type="button" class="l" aria-label="Previous"></button><button type="button" class="r" aria-label="Next"></button></div>
         <div class="nst-foot">
-          <input type="text" class="nst-msg" data-msg placeholder="Send message…" maxlength="280" aria-label="Send message">
+          ${mine ? '<span style="flex:1"></span>' : '<input type="text" class="nst-msg" data-msg placeholder="Send message…" maxlength="280" aria-label="Send message">'}
           <button type="button" class="nst-like" data-like aria-pressed="${liked ? 'true' : 'false'}" aria-label="${liked ? 'Unlike story' : 'Like story'}">${HEART}</button>
-          <button type="button" class="nst-act" data-comment aria-label="Comment on story">${COMMENT_IC}</button>
+          ${mine ? '' : `<button type="button" class="nst-act" data-comment aria-label="Comment on story">${COMMENT_IC}</button>`}
           <button type="button" class="nst-act" data-share-story aria-label="Share story">${SEND_IC}</button>
-          ${mine ? `<button type="button" class="nst-act" data-hl-add aria-label="Add to highlight">${PLUS}</button>` : ''}
         </div>`;
       const bar = v.querySelectorAll('.nst-bars b')[s];
       const msgIn = v.querySelector('[data-msg]');
       const likeBtn = v.querySelector('[data-like]');
       const burst = v.querySelector('.nst-burst');
+      activeVid = v.querySelector('.nst-ph video');
+      if (activeVid) {
+        activeVid.addEventListener('ended', () => { if (!paused) next(); }, { once: true });
+        const muteBtn = v.querySelector('[data-st-mute]');
+        if (muteBtn) {
+          muteBtn.addEventListener('pointerdown', e => e.stopPropagation());
+          muteBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            activeVid.muted = !activeVid.muted;
+            muteBtn.innerHTML = activeVid.muted ? MUTE_IC : SOUND_IC;
+            muteBtn.setAttribute('aria-label', activeVid.muted ? 'Unmute story video' : 'Mute story video');
+          });
+        }
+      }
       v.querySelector('[data-x]').onclick = close;
-      v.querySelector('.l').onclick = prev;
+      v.querySelector('.l').onclick = () => { if (suppressTap) { suppressTap = false; return; } prev(); };
       v.querySelector('.r').onclick = () => {
+        if (suppressTap) { suppressTap = false; return; }
         const now = Date.now();
-        if (now - lastTap < 280) { lastTap = 0; toggleLike(st, likeBtn, burst, true); return; }
+        if (now - lastTap < 260) {
+          clearTimeout(tapTimer); tapTimer = 0; lastTap = 0;
+          toggleLike(st, likeBtn, burst, true);
+          return;
+        }
         lastTap = now;
-        next();
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => { tapTimer = 0; next(); }, 250);
       };
       if (likeBtn) likeBtn.onclick = e => { e.stopPropagation(); toggleLike(st, likeBtn, burst, false); };
       const cmtBtn = v.querySelector('[data-comment]');
       if (cmtBtn && msgIn) cmtBtn.onclick = e => { e.stopPropagation(); pause(bar); msgIn.focus(); };
       const shrBtn = v.querySelector('[data-share-story]');
-      if (shrBtn) shrBtn.onclick = e => { e.stopPropagation(); pause(bar); shareStory(st, a); };
-      const hlBtn = v.querySelector('[data-hl-add]');
-      if (hlBtn) hlBtn.onclick = e => { e.stopPropagation(); pause(bar); addStoryToHighlight(st); };
+      if (shrBtn) shrBtn.onclick = e => { e.stopPropagation(); pause(bar); shareStory(st, a, bar); };
       if (msgIn) {
         msgIn.addEventListener('focus', () => pause(bar));
         msgIn.addEventListener('blur', () => resume(bar));
@@ -1006,14 +1115,14 @@
             const r = await req(`/api/stories/${encodeURIComponent(st.id)}/reply`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ body: text })
+              body: JSON.stringify({ text })
             });
             if (r.status === 200 || r.status === 201) {
               try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {}
               said('Message sent.');
             } else {
               try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {}
-              said((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'Could not send message.');
+              said(errDetail(r.j, 'Could not send message.'));
             }
           } catch (err) {
             said('Could not send message.');
@@ -1022,15 +1131,40 @@
       }
       const ph = v.querySelector('.nst-ph');
       if (ph) {
-        ph.addEventListener('pointerdown', () => pause(bar));
-        ph.addEventListener('pointerup', () => resume(bar));
-        ph.addEventListener('pointercancel', () => resume(bar));
-        ph.addEventListener('pointerleave', () => resume(bar));
+        ph.addEventListener('pointerdown', e => {
+          if (e.target.closest('[data-st-mute]')) return;
+          downAt = Date.now(); suppressTap = false; pause(bar);
+        });
+        const release = () => {
+          if (downAt && Date.now() - downAt > 220) suppressTap = true;
+          downAt = 0; resume(bar);
+        };
+        ph.addEventListener('pointerup', release);
+        ph.addEventListener('pointercancel', release);
+        ph.addEventListener('pointerleave', release);
       }
       const more = v.querySelector('[data-more]');
-      if (more) more.onclick = () => { pause(bar);
-        S().menu('Story', [{ label: 'Report this story', danger: true, run: () => S().report(`/api/stories/${encodeURIComponent(st.id)}/reports`, 'this story') },
-          { label: `Block @${a.username || ''}`, danger: true, run: () => S().block(a, () => { close(); load(); }) }]); };
+      if (more) more.onclick = () => {
+        pause(bar);
+        if (mine) {
+          S().menu('Your story', [
+            { label: 'Delete story', danger: true, run: async () => {
+              const r = await req(`/api/stories/${encodeURIComponent(st.id)}`, { method: 'DELETE' });
+              if (r.status === 204 || r.status === 200) {
+                grp.stories.splice(s, 1);
+                said('Story deleted.');
+                if (!grp.stories.length) { close(); load(); }
+                else { if (s >= grp.stories.length) s = grp.stories.length - 1; show(); }
+              } else { said('Could not delete story.'); resume(bar); }
+            } }
+          ], { onClose: () => resume(bar) });
+          return;
+        }
+        S().menu('Story', [
+          { label: 'Report this story', danger: true, run: () => S().report(`/api/stories/${encodeURIComponent(st.id)}/reports`, 'this story') },
+          { label: `Block @${a.username || ''}`, danger: true, run: () => S().block(a, () => { close(); load(); }) }
+        ], { onClose: () => resume(bar) });
+      };
       if (!st.seen_by_me) { st.seen_by_me = true; req(`/api/stories/${encodeURIComponent(st.id)}/seen`, { method: 'PUT' }); }
       runClock(bar);
     }
@@ -1038,7 +1172,12 @@
   }
 
   const pg = document.getElementById('pgCommunity');
-  if (pg) { draw(); pg.addEventListener('membershipchange', load); }
+  if (pg) {
+    draw();
+    pg.addEventListener('membershipchange', load);
+    new MutationObserver(() => { if (!pg.hidden) load(); }).observe(pg, { attributes: true, attributeFilter: ['hidden'] });
+    if (!pg.hidden) load();
+  }
 
 
   /* ---- Profile photo: tap the photo on your profile */
