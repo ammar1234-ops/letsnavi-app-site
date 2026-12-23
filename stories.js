@@ -130,10 +130,11 @@
   html[data-theme=light] .ig-crop-bar{background:#fff;border-color:#e4e5ea}
   .ig-stage.fit img{object-fit:contain}
   .ig-stage-empty{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted,#9b9ba1);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;padding:24px;text-align:center}
-  .ig-fit-btn{position:absolute;left:12px;bottom:12px;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(9,9,11,.78);backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer}
-  .ig-bar{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:12px 16px;border-radius:16px;border:1px solid #141417;background:#09090b}
+  .ig-fit-btn{position:absolute;left:12px;bottom:12px;z-index:6;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(9,9,11,.82);backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+  .ig-fit-btn[aria-pressed=true]{border-color:var(--red,#ff1238);background:rgba(255,18,56,.88)}
+  .ig-bar{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:10px 14px;border-radius:16px;border:1px solid #141417;background:#09090b}
   html[data-theme=light] .ig-bar{border-color:#e4e5ea;background:#fff}
-  .ig-bar strong{font:700 14px var(--mono,Inter,system-ui,sans-serif)}
+  .ig-recents-btn{font:700 14px var(--mono,Inter,system-ui,sans-serif);color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 2px}
   .ig-bar-acts{display:flex;gap:8px}
   .ig-pill{height:36px;padding:0 14px;border-radius:999px;border:1px solid #1a1a1e;background:#0d0d10;color:inherit;font:600 13px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
   html[data-theme=light] .ig-pill{border-color:#e4e5ea;background:#f4f4f7}
@@ -231,22 +232,14 @@
     bg.innerHTML = `<div class="ig-sheet" role="dialog" aria-label="Create">
       <div class="ig-handle"></div>
       <div class="ig-sheet-title">Create</div>
-      <label class="ig-create-row">${IG_POST}<span>Post</span><input type="file" accept="image/*" class="ig-file" data-kind="experience"></label>
-      <label class="ig-create-row">${IG_STORY}<span>Story</span><input type="file" accept="image/*" class="ig-file" data-kind="story"></label>
+      <button type="button" class="ig-create-row" data-kind="experience">${IG_POST}<span>Post</span></button>
+      <button type="button" class="ig-create-row" data-kind="story">${IG_STORY}<span>Story</span></button>
       ${extraHtml}
     </div>`;
-    bg.addEventListener('change', e => {
-      const inp = e.target.closest('input[data-kind]');
-      if (!inp) return;
-      const picked = inp.files && inp.files[0];
-      inp.value = '';
-      if (!picked) return;
-      const kind = inp.dataset.kind;
-      bg.remove();
-      share(kind, picked);
-    });
     bg.addEventListener('click', e => {
       if (e.target === bg) { bg.remove(); return; }
+      const k = e.target.closest('[data-kind]');
+      if (k) { const kind = k.dataset.kind; bg.remove(); share(kind); return; }
       const b = e.target.closest('[data-extra]');
       if (!b) return;
       bg.remove();
@@ -361,7 +354,7 @@
             <span class="ig-tick-l"></span><span class="ig-tick-r"></span>
           </div>
           <label for="${fileId}" class="ig-stage-empty">${CAM}<span>Tap to choose a photo</span></label>
-          <button type="button" class="ig-fit-btn" data-fit hidden aria-label="Toggle fit">${IG_FIT}</button>
+          <button type="button" class="ig-fit-btn" data-fit hidden aria-pressed="false" aria-label="Toggle fit or full screen">${IG_FIT}</button>
         </div>
         <div class="ig-crop-bar" data-cropbar hidden>
           <div class="ig-ratios" role="group" aria-label="Aspect ratio">
@@ -370,10 +363,9 @@
             <button type="button" data-ratio="3/4" aria-pressed="true">3:4</button>
           </div>
           <span class="ig-pinch-hint">Pinch to zoom · Drag to align</span>
-          <button type="button" data-reset>Reset</button>
         </div>
         <div class="ig-bar">
-          <strong>Recents</strong>
+          <label for="${fileId}" class="ig-recents-btn">Recents ▾</label>
           <div class="ig-bar-acts">
             <button type="button" class="ig-pill" data-cam>${CAM} Camera</button>
             <label for="${fileId}" class="ig-pill">Library</label>
@@ -409,7 +401,7 @@
     const stage = $q('[data-stage]'), input = $q('input[type=file]'), img = $q('.ig-stage img'), empty = $q('.ig-stage-empty'), fitBtn = $q('[data-fit]');
     const thumb = $q('.ig-thumb'), cap = $q('textarea'), tagBtn = $q('[data-tag]'), chosen = $q('.nst-chosen');
     const note1 = $q('[data-note1]'), note2 = $q('[data-note2]'), note3 = $q('[data-note3]');
-    const cropBar = $q('[data-cropbar]'), resetBtn = $q('[data-reset]');
+    const cropBar = $q('[data-cropbar]');
     let file = null, place = null, step = 1, previewUrl = '', previewBlobUrl = '', ratio = '3/4';
     let panX = 0, panY = 0, zoom = 1, drag = null, pinch = null;
     const pointers = new Map();
@@ -498,7 +490,6 @@
       clearTimeout(stage._wheelT);
       stage._wheelT = setTimeout(() => updateGuides(false), 260);
     }, { passive: false });
-    if (resetBtn) resetBtn.addEventListener('click', resetCrop);
     comp.querySelectorAll('[data-ratio]').forEach(btn => {
       btn.addEventListener('click', () => {
         ratio = btn.dataset.ratio;
@@ -506,6 +497,13 @@
         comp.querySelectorAll('[data-ratio]').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
         resetCrop();
       });
+    });
+    fitBtn.addEventListener('pointerdown', e => e.stopPropagation());
+    fitBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const isFit = stage.classList.toggle('fit');
+      fitBtn.setAttribute('aria-pressed', isFit ? 'true' : 'false');
+      resetCrop();
     });
     const exportCropped = () => new Promise(resolve => {
       if (!file || (zoom === 1 && panX === 0 && panY === 0)) { resolve(file); return; }
@@ -550,7 +548,6 @@
       setFile(picked);
     });
     if (initialFile) setFile(initialFile);
-    fitBtn.addEventListener('click', () => stage.classList.toggle('fit'));
     const showChosen = () => {
       chosen.hidden = !place; tagBtn.hidden = !!place;
       if (place) {

@@ -6,13 +6,18 @@ const path = require('node:path');
 const storiesPath = path.join(__dirname, '..', 'stories.js');
 const src = fs.readFileSync(storiesPath, 'utf8');
 
-test('post composer removes Zoom / Shrink range slider in favor of pinch-to-zoom', () => {
+test('post composer removes Zoom / Shrink range slider and Reset button, fixes fit button, and uses PFP plus selector pathway', () => {
   assert.equal(src.includes('Zoom / Shrink'), false);
   assert.equal(src.includes('data-zoom'), false);
+  assert.equal(src.includes('data-reset'), false);
   assert.match(src, /Pinch to zoom/);
   assert.match(src, /startPinch/);
   assert.match(src, /Math\.hypot/);
   assert.match(src, /touch-action:\s*none/);
+  assert.match(src, /\.ig-fit-btn\{[^}]*z-index:6/);
+  assert.match(src, /fitBtn\.addEventListener\('click'[\s\S]*resetCrop\(\)/);
+  assert.match(src, /<button type="button" class="ig-create-row" data-kind="experience">/);
+  assert.match(src, /ig-recents-btn/);
 });
 
 test('post composer includes video-style edge and center guidance markers', () => {
