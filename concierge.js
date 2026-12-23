@@ -73,7 +73,9 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 #askPanel .ccbk small{font-size:13px;color:var(--cc-mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #askPanel #apCards{display:flex !important;flex-wrap:wrap;gap:8px}
 #askPanel #apCards[hidden]{display:none !important}
-#askPanel #apCards button,#askPanel .ccquick button,#askPanel .navi .plq button{position:relative;height:32px;min-height:32px !important;padding:0 12px !important;border:1px solid var(--cc-ln) !important;border-radius:999px !important;background:transparent !important;color:var(--cc-tx) !important;font-family:var(--mono) !important;font-size:13px !important;font-weight:600 !important;line-height:1 !important;white-space:nowrap;box-shadow:none !important;cursor:pointer;display:inline-flex;align-items:center}
+#askPanel #apCards button,#askPanel .ccquick button,#askPanel .navi .plq button{position:relative;height:32px;min-height:32px !important;padding:0 12px !important;border:1px solid var(--cc-ln) !important;border-radius:999px !important;background:transparent !important;color:var(--cc-tx) !important;font-family:var(--mono) !important;font-size:13px !important;font-weight:600 !important;line-height:1 !important;white-space:nowrap;box-shadow:none !important;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box}
+#askPanel .ccquick .ccq-x{display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;opacity:.78;padding:0 1px;cursor:pointer}
+#askPanel .ccquick .ccq-x:hover{opacity:1}
 #askPanel #apCards button::after,#askPanel .ccquick button::after,#askPanel .navi .plq button::after{content:"";position:absolute;inset:-6px 0}
 #askPanel #apCards button::before{display:none}
 #askPanel .navi .plq button[aria-pressed=true]{border-color:var(--cc-red) !important;color:var(--cc-redt) !important}
@@ -313,6 +315,29 @@ function openBooking(id){
 }
 
 /* ---------------------------------------------------------------- what the buttons do */
+let activeMode=null; // null | 'tonight' | 'eat' | 'plan' | 'book'
+function renderQuickModes(){
+  const ccq=$('ccQuick');if(!ccq)return;
+  if(activeMode){
+    const it=INTENTS.find(x=>x[0]===activeMode);
+    if(it){
+      ccq.innerHTML=`<button type="button" class="ccq-active" data-intent="${it[0]}"><span>${E(it[1])}</span><span class="ccq-x" role="button" tabindex="0" data-clear-mode="${it[0]}" aria-label="Remove ${E(it[1])} filter">×</span></button>`;
+      return;
+    }
+    activeMode=null;
+  }
+  ccq.innerHTML=INTENTS.map(([k,t])=>`<button type="button" data-intent="${k}">${E(t)}</button>`).join('');
+}
+function setActiveMode(mode){
+  const valid=mode&&INTENTS.some(x=>x[0]===mode)?mode:null;
+  activeMode=valid;
+  renderQuickModes();
+}
+function clearActiveMode(){
+  activeMode=null;
+  try{if(window._naviChipStore)window._naviChipStore.removeChip('time');}catch(e){}
+  renderQuickModes();
+}
 async function detailsFor(p){
   if(p.kind==='dbplace'&&p.id&&window.NAVI_DBCORE)await NAVI_DBCORE.placeMore(p,null,true);
   return p.t?{}:await detailOf(p);
@@ -324,9 +349,17 @@ function showOnMap(p,xy){
 }
 async function onClick(e){
   const t=e.target;
+  const clr=t.closest('[data-clear-mode]');
+  if(clr){e.preventDefault();e.stopPropagation();clearActiveMode();return;}
   // Plan my day opens NAVI's own planner section, not a chat question (Ammar's build 38 review, 27 Nov 2026).
-  const intent=t.closest('[data-intent]');if(intent){if(intent.dataset.intent==='plan'&&typeof naviMode==='function'){naviMode('plan');return;}
-    const it=INTENTS.find(x=>x[0]===intent.dataset.intent);if(it)askFromPanel(it[4]);return;}
+  const intent=t.closest('[data-intent]');
+  if(intent){
+    const mode=intent.dataset.intent;
+    if(activeMode===mode&&intent.closest('#ccQuick'))return;
+    setActiveMode(mode);
+    if(mode==='plan'&&typeof naviMode==='function'){naviMode('plan');return;}
+    const it=INTENTS.find(x=>x[0]===mode);if(it)askFromPanel(it[4]);return;
+  }
   if(t.closest('[data-ccwallet]')){openTab('wallet');setTimeout(()=>{const w=$('wlBookings');w&&w.scrollIntoView({block:'start'});},80);return;}
   const bk=t.closest('[data-bk]');if(bk){openBooking(bk.dataset.bk);return;}
   const a=t.closest('[data-cc]');if(!a)return;
@@ -528,8 +561,9 @@ function keyboard(){
 function start(){
   const s=document.createElement('style');s.id='ccCss';s.textContent=css;document.head.appendChild(s);
   $('ccIntents').innerHTML=INTENTS.map(([k,t,h,ic])=>`<button class="ccintent" data-intent="${k}">${ic}<b>${t}</b><small>${h}</small></button>`).join('');
-  $('ccQuick').innerHTML=INTENTS.map(([k,t])=>`<button data-intent="${k}">${t}</button>`).join('');
+  renderQuickModes();
   $('askPanel').addEventListener('click',onClick);
+  $('askPanel').addEventListener('keydown',e=>{const clr=e.target.closest&&e.target.closest('[data-clear-mode]');if(clr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();clearActiveMode();}});
   document.addEventListener('navi:booking',settled);
   // The calendar (it was New conversation): My plans, over NAVI's page.
   $('apNew').addEventListener('click',()=>{if(window.NAVI_PLANS)NAVI_PLANS.open();});
@@ -541,6 +575,6 @@ function start(){
   watch();keyboard();home_();
   setInterval(()=>{if(!$('askPanel').hidden)$('apNow').textContent=`${cityN(cityM())} · ${nowTime(cityM())}`;},30000);
 }
-window.NAVI_CC={card,row,list,plan,home:()=>home_()};
+window.NAVI_CC={card,row,list,plan,home:()=>home_(),getActiveMode:()=>activeMode,setActiveMode,clearActiveMode};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

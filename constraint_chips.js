@@ -189,7 +189,12 @@
     formEl.parentNode.insertBefore(bar, formEl);
 
     const render = st => {
-      const entries = Object.keys(LABELS).filter(k => st[k]);
+      const activeMode = (typeof window !== 'undefined' && window.NAVI_CC && window.NAVI_CC.getActiveMode) ? window.NAVI_CC.getActiveMode() : null;
+      const entries = Object.keys(LABELS).filter(k => {
+        if (!st[k]) return false;
+        if (k === 'time' && (activeMode || String(st[k]).toLowerCase() === 'tonight')) return false;
+        return true;
+      });
       bar.hidden = !entries.length;
       bar.innerHTML = entries.map(k => {
         const val = k === 'language' ? (st[k] === 'es' ? 'Español' : 'English') : st[k];
