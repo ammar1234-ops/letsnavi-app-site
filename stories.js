@@ -626,7 +626,7 @@
       resetCrop();
     });
     const exportCropped = () => new Promise(resolve => {
-      if (!file || (zoom === 1 && panX === 0 && panY === 0)) { resolve(file); return; }
+      if (!file || (zoom === 1 && panX === 0 && panY === 0 && !stage.classList.contains('fit') && ratio === '3/4')) { resolve(file); return; }
       const sw = stage.clientWidth || 360, sh = stage.clientHeight || 450;
       const outW = 1080, outH = Math.round(outW * (sh / sw));
       const cv = document.createElement('canvas'); cv.width = outW; cv.height = outH;
@@ -855,7 +855,7 @@
   }
   function drawHighlights() {
     const pf = document.getElementById('pgProfile'); if (!pf) return;
-    const anchor = pf.querySelector('.pfshead, .pfhead'); if (!anchor) return;
+    const anchor = pf.querySelector('.pfstop, .pfshead, .pfhead'); if (!anchor) return;
     let row = pf.querySelector('.nst-hl-row');
     if (!row) { row = document.createElement('div'); row.className = 'nst-hl-row'; anchor.after(row); }
     const list = readHighlights();
@@ -963,12 +963,21 @@
       if (msgIn) {
         msgIn.addEventListener('focus', () => pause(bar));
         msgIn.addEventListener('blur', () => resume(bar));
-        msgIn.addEventListener('keydown', e => {
+        msgIn.addEventListener('keydown', async e => {
           if (e.key !== 'Enter') return;
           const text = msgIn.value.trim(); if (!text) return;
           msgIn.value = ''; msgIn.blur();
-          try { req(`/api/stories/${encodeURIComponent(st.id)}/reply`, { method: 'POST', body: { body: text } }); } catch (err) {}
-          said('Message sent.');
+          try {
+            const r = await req(`/api/stories/${encodeURIComponent(st.id)}/reply`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ body: text })
+            });
+            if (r.status === 200 || r.status === 201) said('Message sent.');
+            else said((r.j && r.j.detail && (r.j.detail.message || r.j.detail)) || 'Could not send message.');
+          } catch (err) {
+            said('Could not send message.');
+          }
         });
       }
       const ph = v.querySelector('.nst-ph');
