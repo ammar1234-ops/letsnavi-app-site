@@ -103,7 +103,7 @@
   .ig-top-title{font:700 16px/1.2 var(--mono,Inter,system-ui,sans-serif)}
   .ig-next{height:38px;padding:0 18px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 14px/1 var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
   .ig-next:disabled{opacity:.35;cursor:default}
-  .ig-stage-wrap{padding:6px 16px 0;flex:1;min-height:0;display:flex;flex-direction:column}
+  .ig-stage-wrap{padding:6px 16px 14px;flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
   .ig-stage{position:relative;width:100%;aspect-ratio:4/5;max-height:54vh;border-radius:20px;border:1.5px solid rgba(255,255,255,.24);background:#09090b;display:grid;place-items:center;overflow:hidden;touch-action:none;transition:border-color .15s ease,box-shadow .15s ease}
   html[data-theme=light] .ig-stage{border-color:rgba(17,18,22,.18);background:#fff}
   .ig-stage.snap-edge{border-color:#00e5ff;box-shadow:0 0 0 1px rgba(0,229,255,.45)}
@@ -144,6 +144,8 @@
   .ig-cap-row{display:flex;gap:12px;align-items:flex-start}
   .ig-thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:#141417}
   .ig-cap-row textarea{flex:1;min-height:76px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
+  .ig-cap-inline{margin-top:12px}
+  .ig-cap-inline textarea{width:100%;box-sizing:border-box;min-height:92px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
   .ig-opt-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:2px 0;border:0;background:transparent;color:inherit;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
   .ig-opt-row small{color:var(--muted,#9b9ba1);font-weight:500;font-size:13px}
   .ig-share-foot{padding:12px 16px;display:flex;gap:10px}
@@ -444,14 +446,7 @@
           </div>
           <span class="ig-pinch-hint">Pinch to zoom · Drag to align</span>
         </div>
-        <div class="ig-bar">
-          <label for="${fileId}" class="ig-recents-btn">Recents ▾</label>
-          <div class="ig-bar-acts">
-            ${readDrafts().length ? `<button type="button" class="ig-pill" data-open-drafts>Drafts (${readDrafts().length})</button>` : ''}
-            <button type="button" class="ig-pill" data-cam>${CAM} Camera</button>
-            <label for="${fileId}" class="ig-pill">Library</label>
-          </div>
-        </div>
+        ${story ? '' : `<div class="ig-card ig-cap-inline"><textarea data-cap-inline maxlength="280" placeholder="Write a caption…" aria-label="Caption"></textarea></div>`}
         <div class="nvs-note" data-note1 hidden style="margin-top:12px"></div>
       </div>
       <div class="ig-step2" data-pane="2" hidden>
@@ -481,11 +476,15 @@
     const titleEl = $q('.ig-top-title'), previewCard = $q('[data-preview-card]'), previewBtn = $q('[data-preview]'), saveDraftBtn = $q('[data-save-draft]');
     const closeBtn = $q('[data-close]'), nextBtn = $q('[data-next]'), shareBtn = $q('[data-share]');
     const stage = $q('[data-stage]'), input = $q('input[type=file]'), img = $q('.ig-stage img'), empty = $q('.ig-stage-empty'), fitBtn = $q('[data-fit]');
-    const thumb = $q('.ig-thumb'), cap = $q('textarea'), tagBtn = $q('[data-tag]'), chosen = $q('.nst-chosen');
+    const thumb = $q('.ig-thumb'), cap = $q('.ig-step2 textarea'), capInline = $q('[data-cap-inline]'), tagBtn = $q('[data-tag]'), chosen = $q('.nst-chosen');
     const note1 = $q('[data-note1]'), note2 = $q('[data-note2]'), note3 = $q('[data-note3]');
     const cropBar = $q('[data-cropbar]');
     let file = null, place = (draft && draft.place) || null, step = 1, previewUrl = '', previewBlobUrl = '', ratio = (draft && draft.ratio) || '3/4', draftId = (draft && draft.id) || '';
-    if (draft && draft.caption) cap.value = draft.caption;
+    if (draft && draft.caption) { cap.value = draft.caption; if (capInline) capInline.value = draft.caption; }
+    if (capInline) {
+      capInline.addEventListener('input', () => { cap.value = capInline.value; });
+      cap.addEventListener('input', () => { capInline.value = cap.value; });
+    }
     if (ratio !== '3/4') {
       stage.style.aspectRatio = ratio;
       comp.querySelectorAll('[data-ratio]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ratio === ratio ? 'true' : 'false'));
@@ -611,7 +610,10 @@
       catch (err) { resolve(file); }
     });
     const taggedIds = new Set();
-    if (window.NAVI_PEOPLE && NAVI_PEOPLE.attachMentions) NAVI_PEOPLE.attachMentions(cap, { onPick: p => taggedIds.add(String(p.id)) });
+    if (window.NAVI_PEOPLE && NAVI_PEOPLE.attachMentions) {
+      NAVI_PEOPLE.attachMentions(cap, { onPick: p => taggedIds.add(String(p.id)) });
+      if (capInline) NAVI_PEOPLE.attachMentions(capInline, { onPick: p => taggedIds.add(String(p.id)) });
+    }
     const cleanup = () => {
       if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {}
       if (previewBlobUrl) try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {}
@@ -626,10 +628,6 @@
       img.src = previewUrl; img.hidden = false; empty.hidden = true; fitBtn.hidden = false; if (cropBar) cropBar.hidden = false;
       thumb.src = previewUrl; nextBtn.disabled = false;
     };
-    $q('[data-cam]').addEventListener('click', () => {
-      if (window.NAVI_CAMERA && NAVI_CAMERA.take) NAVI_CAMERA.take().then(setFile);
-      else { input.setAttribute('capture', 'environment'); input.click(); setTimeout(() => input.removeAttribute('capture'), 200); }
-    });
     input.addEventListener('change', () => {
       const picked = input.files && input.files[0];
       input.value = '';
