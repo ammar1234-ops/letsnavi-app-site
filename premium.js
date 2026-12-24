@@ -71,8 +71,8 @@
   css.textContent = `
   .nvp{padding:16px;display:flex;flex-direction:column;gap:14px;font-family:var(--sans,Inter,system-ui,-apple-system,sans-serif)}
   .nvp h3{margin:0;font:700 22px/1.2 Inter,system-ui,sans-serif}
-  .nvp .lead{margin:0;color:var(--muted,#9b9ba1);font-size:14.5px;line-height:1.5}
-  .nvp ul{margin:0;padding:0 0 0 18px;font-size:14.5px;line-height:1.6}
+  .nvp .lead{margin:0;color:var(--muted,#9b9ba1);font-size:15px;line-height:1.5}
+  .nvp ul{margin:0;padding:0 0 0 18px;font-size:15px;line-height:1.6}
   .nvp label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted,#9b9ba1)}
   .nvp input{width:100%;box-sizing:border-box;font:500 15px Inter,system-ui,sans-serif;color:var(--text,#fff);background:var(--fill-2,#15161b);border:1px solid var(--line-2,#2a2c33);border-radius:12px;padding:12px 14px;outline:none}
   .nvp input:focus{border-color:var(--red,#ff1238)}
@@ -88,7 +88,7 @@
   .nvp-go.alt{background:transparent;color:var(--text,#fff);border:1px solid var(--line-2,#2a2c33)}
   .nvp-go:disabled{opacity:.55}
   .nvp .fine{margin:0;color:var(--muted,#9b9ba1);font-size:13px;line-height:1.5}
-  .nvp .err{color:var(--red,#ff1238);font-size:13.5px;min-height:1em;margin:0}
+  .nvp .err{color:var(--red,#ff1238);font-size:14px;min-height:1em;margin:0}
   .nvp-card{padding:14px;border-radius:16px;background:#fff}
   .nvp-badge{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:7px 14px;border-radius:999px;background:var(--red,#ff1238);color:#fff;font:700 13px/1 Inter,system-ui,sans-serif}
   html[data-theme=light] .nvp-plan{background:#fff}
