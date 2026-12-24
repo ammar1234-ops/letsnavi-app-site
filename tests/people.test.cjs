@@ -11,7 +11,7 @@ const files = ['index.html', ...fs.readdirSync(root).filter(f => f.endsWith('.js
 const uses = f => [...read(f).matchAll(/NAVI_FOLK\.html\('(\w+)'/g)].map(m => m[1]);
 
 test('every scene draws and is hidden from screen readers', () => {
-  assert.equal(P.scenes.length, 9);
+  assert.equal(P.scenes.length, 10);
   for (const s of P.scenes) { const h = P.html(s); assert.match(h, /aria-hidden="true"/); assert.doesNotMatch(h, /undefined|NaN/); }
   assert.equal(P.html('nobody'), '');
 });

@@ -97,7 +97,7 @@
   .nvm-plan .nvs-note{padding:10px 0 0}
   .nvm-share{display:inline-flex;align-items:center;justify-content:center;gap:6px}
   .nvm-share svg{flex:none}
-  #plResult .plbtns .nvm-share{grid-column:1/-1;margin-top:0}
+  #plResult .plbtns .nvm-share{margin-top:0}
   .nvm-primary,html body .nvm-primary{background:var(--red,#ff1238) !important;border-color:var(--red,#ff1238) !important;color:#fff !important}
   .nvm-primary:disabled{opacity:.6}
   .nvm-gtitle h2{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -392,19 +392,23 @@
   const cityName = m => { try { return title(nice(m)); } catch (e) { return String(m || '').replace(/-[a-z]{2}$/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); } };
   const clk = min => { try { return clock(((min % 1440) + 1440) % 1440); } catch (e) { const h = Math.floor(min / 60) % 24, m = min % 60; return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; } };
   const dayLabel = date => { const d = new Date(date + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
+  const planUrl = payload => `${SITE.replace(/\/$/, '')}/plan.html#plan=${b64(JSON.stringify(payload))}`;
   async function shareLink(payload, what) {
-    const url = `${SITE.replace(/\/$/, '')}/plan.html#plan=${b64(JSON.stringify(payload))}`;
+    const url = planUrl(payload);
     try { if (navigator.share) { await navigator.share({ url, title: what }); said('Share sheet opened.'); return url; } } catch (e) { if (e && e.name === 'AbortError') return url; }
     try { await navigator.clipboard.writeText(url); said('Link copied.'); } catch (e) { try { window.prompt('Copy your read-only plan link:', url); } catch (er) {} said('Link ready to copy.'); }
     return url;
   }
   function dayPayload(day) {
     const o = day.o, keep = {};
+    // the plan starts from its first stop: never send where the person is standing
+    const from = day.stops[0] && day.stops[0].xy;
     ['m', 'date', 'wd', 'start', 'end', 'mode', 'maxLeg', 'limit'].forEach(k => { if (o[k] != null) keep[k] = o[k]; });
-    keep.ints = (o.ints || []).slice(0, 12); keep.origin = Array.isArray(o.origin) ? o.origin.map(r5) : null;
-    return { v: 1, k: 'day', m: o.m, t: `${dayLabel(o.date) || 'A day'} in ${cityName(o.m)}`, o: keep,
+    keep.ints = (o.ints || []).slice(0, 12); keep.origin = from ? from.map(r5) : null;
+    return { v: 1, k: 'day', m: o.m, t: `${dayLabel(o.date) || 'A day'} in ${cityName(o.m)}`, o: keep, h: [day.travel, day.ends, day.spend || 0],
       s: day.stops.map(s => { const ev = s.kind === 'event', p = ev ? s.e.properties : s.f.properties;
-        return { n: String(ev ? p.t : p.n).slice(0, 120), c: String(p.c || '').slice(0, 40), tm: clk(s.arr), x: r5(s.xy[0]), y: r5(s.xy[1]), k: ev ? 'event' : 'place', i: ev ? null : p.i, u: !ev && p.id && UUID.test(p.id) ? p.id : null }; }) };
+        return { n: String(ev ? p.t : p.n).slice(0, 120), c: String(p.c || '').slice(0, 40), tm: clk(s.arr), x: r5(s.xy[0]), y: r5(s.xy[1]), k: ev ? 'event' : 'place', i: ev ? null : p.i, u: !ev && p.id && UUID.test(p.id) ? p.id : null,
+          a: s.arr, d: s.stay, r: Math.round(s.tr || 0), l: s.lm, e: ev ? String(p.s).slice(0, 40) : undefined }; }) };
   }
   async function naviPayload(box) {
     const stops = [...box.querySelectorAll('.cc-stop')], here = (typeof current !== 'undefined' && current) || '';
@@ -428,6 +432,11 @@
       const b = document.createElement('button'); b.type = 'button'; b.className = 'plgo ghost nvm-share'; b.dataset.nvshare = '1'; b.innerHTML = `${I.share}Share`;
       b.setAttribute('aria-label', 'Share this plan');
       b.addEventListener('click', () => { const d = typeof plan !== 'undefined' && plan.day; if (d && d.stops.length) shareLink(dayPayload(d), 'My day on LETSNAVI'); });
+      if (window.NAVI_POSTCARD && NAVI_POSTCARD.plan) {
+        const c = document.createElement('button'); c.type = 'button'; c.className = 'plgo ghost nvm-share'; c.textContent = 'Postcard'; c.setAttribute('aria-label', 'Send this plan as a postcard');
+        c.addEventListener('click', () => { const d = plan && plan.day; if (d && d.stops.length) { const p = dayPayload(d); NAVI_POSTCARD.plan(p, planUrl(p)); } });
+        pb.appendChild(c);
+      } else b.style.gridColumn = '1/-1';
       pb.appendChild(b);
     }
     document.querySelectorAll('.cc-plan .hd:not([data-nvshare])').forEach(hd => {
@@ -443,7 +452,8 @@
     if (!j || j.v !== 1 || !Array.isArray(j.s) || !j.s.length || j.s.length > 12 || typeof j.m !== 'string' || !/^[a-z0-9-]{2,64}$/.test(j.m)) return null;
     const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', num = v => typeof v === 'number' && isFinite(v);
     const s = j.s.map(x => x && typeof x === 'object' ? { n: str(x.n, 120), c: str(x.c, 40), tm: str(x.tm, 20), k: x.k === 'event' ? 'event' : 'place',
-      x: num(x.x) && Math.abs(x.x) <= 180 ? x.x : null, y: num(x.y) && Math.abs(x.y) <= 90 ? x.y : null, i: Number.isInteger(x.i) ? x.i : null, u: typeof x.u === 'string' && UUID.test(x.u) ? x.u : null } : null).filter(x => x && x.n);
+      x: num(x.x) && Math.abs(x.x) <= 180 ? x.x : null, y: num(x.y) && Math.abs(x.y) <= 90 ? x.y : null, i: Number.isInteger(x.i) ? x.i : null, u: typeof x.u === 'string' && UUID.test(x.u) ? x.u : null,
+      a: num(x.a) ? x.a : null, d: num(x.d) ? x.d : null, r: num(x.r) ? x.r : 0, l: ['walk', 'drive', 'transit'].includes(x.l) ? x.l : null, e: str(x.e, 40) } : null).filter(x => x && x.n);
     if (!s.length) return null;
     let o = null;
     if (j.k === 'day' && j.o && typeof j.o === 'object') {
@@ -453,7 +463,7 @@
         o = { m: q.m, ints: q.ints.slice(0, 12).map(x => x.slice(0, 40)), date: q.date, dateLabel: dayLabel(q.date), wd: q.wd | 0, start: q.start, end: q.end, mode: q.mode,
           maxLeg: num(q.maxLeg) ? q.maxLeg : 25, limit: num(q.limit) ? q.limit : 0, origin: q.origin };
     }
-    return { k: o ? 'day' : 'navi', m: j.m, t: str(j.t, 120) || `A plan in ${cityName(j.m)}`, s, o };
+    return { h: Array.isArray(j.h) && j.h.length === 3 && j.h.every(num) ? j.h : null, k: o ? 'day' : 'navi', m: j.m, t: str(j.t, 120) || `A plan in ${cityName(j.m)}`, s, o };
   }
   function openShared(sp) {
     const L = layer('Shared plan');
@@ -474,8 +484,8 @@
     L.body.querySelector('[data-use]').addEventListener('click', async e => {
       const b = e.currentTarget; b.disabled = true; note.hidden = true;
       if (sp.k === 'day' && typeof openSaved === 'function') {
-        const key = sp.o.m + '|' + sp.o.date + '|' + sp.s.map(x => x.i != null ? 'p:' + x.i : x.n).join(',');
-        const entry = { key, title: sp.t, o: sp.o, banned: [], stops: sp.s.length, at: sp.s[0].tm || '' };
+        const key = sp.o.m + '|' + sp.o.date + '|' + sp.s.map(x => x.i != null ? 'p:' + x.i : x.e ? 'e:' + x.n + x.e : x.n).join(',');
+        const entry = { key, title: sp.t, o: sp.o, banned: [], stops: sp.s.length, at: sp.s[0].tm || '', shared: sp.h ? { s: sp.s, h: sp.h } : undefined };
         try { const list = JSON.parse(localStorage.getItem('atlas.plans') || '[]').filter(x => x && x.key !== key); list.unshift(entry); localStorage.setItem('atlas.plans', JSON.stringify(list.slice(0, 20))); } catch (err) {}
         L.close();
         try { await openSaved(entry); } catch (err) {}
@@ -594,5 +604,5 @@
     wait();
   })();
 
-  window.NAVI_MOMENTS_MORE = { gallery, viewer, openMoment, openShared, readShared, shareLink, dayPayload, tollsFor };
+  window.NAVI_MOMENTS_MORE = { gallery, viewer, openMoment, openShared, readShared, shareLink, planUrl, dayPayload, tollsFor };
 })();

@@ -4634,11 +4634,29 @@ function savePlan(day){const list=savedPlans().filter(x=>x.key!==planKey(day));
     day:{stops:day.stops.map(({d,...s})=>s),travel:day.travel,ends:day.ends,spend:day.spend}});
   try{localStorage.setItem('atlas.plans',JSON.stringify(list.slice(0,20)))}catch(e){}
   try{window.NAVI_PLANS&&NAVI_PLANS.bump();}catch(e){}}
+/* A friend's plan, stop for stop: each place and event is found again by its id and name. null when one is gone or the link is an old one. */
+function sharedDay(o,sh,D){
+  const stops=[];
+  for(const x of sh.s){
+    if(x.a==null||x.d==null)return null;
+    const ev=x.k==='event',e=ev?(window.NAVI_EVENTS?window.NAVI_EVENTS.features:[]).find(q=>q.properties.m===o.m&&q.properties.t.slice(0,120)===x.n&&String(q.properties.s)===x.e):null;
+    const same=q=>q.properties.m===o.m&&q.properties.n.slice(0,120)===x.n,all=ev?[]:window.NAVI_PLACES.features;
+    const f=ev?null:all.find(q=>q.properties.i===x.i&&same(q))||all.find(q=>same(q)&&x.x!=null&&KM(q.geometry.coordinates,[x.x,x.y])<0.15);
+    if(!e&&!f)return null;
+    const s={arr:x.a,stay:x.d,tr:x.r,lm:x.l||o.mode,xy:(e||f).geometry.coordinates,from:stops.length?stops[stops.length-1].xy:o.origin};s.km=KM(s.from,s.xy);
+    if(e)Object.assign(s,{kind:'event',e,id:'e:'+e.properties.t+e.properties.s});
+    else{const d=D[f.properties.i]||{};Object.assign(s,{kind:'place',f,d,id:'p:'+f.properties.i,op:openAt(d,x.a<1440?o.wd:(o.wd+1)%7,x.a%1440)});}
+    stops.push(s);
+  }
+  return {o,stops,travel:sh.h[0],ends:sh.h[1],spend:sh.h[2]};
+}
 async function openSaved(x){
   openTab('navi');naviMode('plan');plan.ints=x.o.ints;if(current!==x.o.m)enterCity(x.o.m,{quiet:true});
   const D=await details(x.o.m);await placesFor(x.o.m);plan.banned=new Set();
-  // saved before the stops were kept, or shared by a friend: built again from its options
-  const day=x.day&&x.day.stops&&x.day.stops.length?{o:x.o,...x.day,stops:x.day.stops.map(s=>s.kind==='place'?{...s,d:D[s.f.properties.i]||{}}:s)}:buildDay(x.o,D);
+  const sent=x.shared?sharedDay(x.o,x.shared,D):null;
+  if(x.shared&&!sent)toast('Some of its stops have changed, so this day was built again.');
+  // saved before the stops were kept, or a friend's plan whose stops are gone: built again from its options
+  const day=x.day&&x.day.stops&&x.day.stops.length?{o:x.o,...x.day,stops:x.day.stops.map(s=>s.kind==='place'?{...s,d:D[s.f.properties.i]||{}}:s)}:sent||buildDay(x.o,D);
   plan.day=day;showDay(day);
 }
 
@@ -4788,6 +4806,8 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="door_core.js?v=0a7a0853"></script>
 <script src="door.js?v=20261224-sweep1"></script>
 <script src="account_more.js?v=20261224-sweep1"></script>
+<script src="planet.js?v=20261224-sweep1"></script>
+<script src="postcard.js?v=20261224-sweep1"></script>
 <script src="moments_more.js?v=20261224-sweep1"></script>
 <script src="film.js?v=0a7a0853"></script>
 <!-- scenes.js only says which scene a place gets (sceneOf); its flat drawings stay off. scenes3d.js draws the tour's scene on the map, in 3D. -->

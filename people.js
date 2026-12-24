@@ -18,7 +18,8 @@
     tickets: [[C, -7, 'ticket'], [D, 7, 'cheer']],
     table: [[A, -10, 'down'], [B, 10, 'wave']],
     look: [[D, 0, 'look']],
-    friends: [[A, -7, 'wave2'], [D, 7, 'wave']]
+    friends: [[A, -7, 'wave2'], [D, 7, 'wave']],
+    postcard: [[A, -13, 'map'], [D, -1, 'wave'], [B, 12, 'camera']]
   };
   const f1 = n => Math.round(n * 10) / 10;
   const limb = (d, w = 9) => `<path d="${d}" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
@@ -49,8 +50,8 @@
   }
   const CX = 120, CY = 322, R = 200; // the planet: only its top shows
   const at = (deg, s, inner) => `<g transform="rotate(${deg} ${CX} ${CY}) translate(${CX} ${CY - R}) scale(${s})">${inner}</g>`;
-  function house(i) {
-    const w = 24 + (i * 7) % 12, h = 34 + (i * 23) % 40, c = PASTEL[i % 6]; let win = '';
+  function house(i, floors) { // floors: extra ones, for the little planet
+    const w = 24 + (i * 7) % 12, h = 34 + (i * 23) % 40 + (floors || 0) * 13, c = PASTEL[i % 6]; let win = '';
     for (let y = 9; y < h - 10; y += 13) for (const x of [-w / 4, w / 4]) win += `<rect class="nvp-win" x="${f1(x - 2.6)}" y="${f1(y - h)}" width="5.2" height="6.5" rx="1.6"/>`;
     const top = i % 3 === 1 ? `<path d="M${-w / 2} ${-h}l${w / 2} -13l${w / 2} 13z" fill="${c}"/>` : '';
     return `<g>${top}<rect x="${-w / 2}" y="${-h}" width="${w}" height="${h + 5}" rx="4" fill="${c}"/>${win}</g>`;
@@ -65,10 +66,13 @@
     '<g class="nvp-day"><circle cx="196" cy="24" r="10" fill="#ffd36e"/><path d="M32 34a8 8 0 0 1 15-4 7 7 0 0 1 11 6 5 5 0 0 1-2 9H34a5.6 5.6 0 0 1-2-11z" fill="#dce6f7"/></g>';
   const TABLE = `<path d="M0 0v-34" stroke="${INK}" stroke-width="6"/><rect x="-26" y="-40" width="52" height="8" rx="4" fill="#fff" stroke="${INK}" stroke-width="4"/><path d="M-9 -41v-9h10v9z" fill="#a9c4ff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`;
   let n = 0;
+  const folkOf = who => who.map(([p, d, act]) => at(d, 0.42, `<g class="nvp-halo">${person(p, act)}</g>`)).join('');
+  /* The drawing alone, edge to edge with no fade, for a picture (postcard.js brings the colours). */
+  const scene = name => SKY + `<g class="nvp-city">${city()}</g><circle class="nvp-land" cx="${CX}" cy="${CY}" r="${R}"/>` + folkOf(SCENES[name] || []);
   function html(scene, width) {
     const who = SCENES[scene]; if (!who) return '';
     const w = width || 240, id = 'nvpm' + (++n), walking = scene === 'walk';
-    const folk = who.map(([p, d, act]) => at(d, 0.42, `<g class="nvp-halo">${person(p, act)}</g>`)).join('');
+    const folk = folkOf(who);
     return `<span class="nvp" aria-hidden="true" style="width:${w}px"><svg viewBox="0 0 240 150" width="${w}" height="${f1(w * 0.625)}" focusable="false">` +
       `<defs><linearGradient id="${id}g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000"/><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset=".97" stop-color="#000"/></linearGradient>` +
       `<linearGradient id="${id}v" x1="0" x2="0" y1="0" y2="1"><stop offset=".84" stop-color="#000" stop-opacity="0"/><stop offset=".97" stop-color="#000"/></linearGradient>` +
@@ -76,7 +80,7 @@
       `${SKY}<g mask="url(#${id})"><g class="nvp-city"><g class="${walking ? 'nvp-spin' : ''}">${city(walking)}</g></g><circle class="nvp-land" cx="${CX}" cy="${CY}" r="${R}"/>${scene === 'table' ? at(0, 0.8, TABLE) : ''}</g>${folk}</svg></span>`;
   }
   const empty = (scene, title, line) => html(scene) + (title ? `<b>${title}</b>` : '') + (line || '');
-  root.NAVI_FOLK = { html, empty, scenes: Object.keys(SCENES) };
+  root.NAVI_FOLK = { html, empty, scene, scenes: Object.keys(SCENES), kit: { person, house, cast: [A, B, C, D] } };
   if (!root.document) return;
   const st = document.createElement('style');
   st.textContent = `.nvp{display:block;max-width:100%;margin:0 auto 10px;line-height:0}.nvp svg{display:block;max-width:100%;overflow:visible}

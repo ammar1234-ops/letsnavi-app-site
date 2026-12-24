@@ -387,13 +387,13 @@
       <h3 class="pfsec">Recent</h3>
       ${(p.recent || []).length ? `<div class="pfblock">${p.recent.map(e => `<div class="pfrow"><span>${esc(REASON[e.reason] || 'XP')}<small>${esc([e.place_name, day(e.created_at)].filter(Boolean).join(' · '))}</small></span><span class="v${e.delta < 0 ? ' dim' : ''}">${e.delta > 0 ? '+' : ''}${num(e.delta)}</span></div>`).join('')}</div>`
         : '<div class="nvs-empty"><b>No XP yet</b>Open a place on the map and tap Check in. A first visit earns 50 XP.</div>'}
-      <div class="pfblock rows" style="margin-top:16px"><button type="button" class="pfgo" data-o="board"><span>City leaderboard</span></button><button type="button" class="pfgo" data-o="quests"><span>Quests</span></button>${REWARDS_ON ? '<button type="button" class="pfgo" data-o="rewards"><span>Spend XP on rewards</span></button>' : ''}</div>
+      <div class="pfblock rows" style="margin-top:16px"><button type="button" class="pfgo" data-o="planet"><span>Your little planet</span></button><button type="button" class="pfgo" data-o="board"><span>City leaderboard</span></button><button type="button" class="pfgo" data-o="quests"><span>Quests</span></button>${REWARDS_ON ? '<button type="button" class="pfgo" data-o="rewards"><span>Spend XP on rewards</span></button>' : ''}</div>
       <p class="pfnote">${REWARDS_ON ? 'XP comes from checking in at places and finishing quests. Your rank counts new places you explore, so spending XP never costs you rank.'
         : 'XP is your explorer score, like points in a game. It comes from checking in at places and finishing quests. The city leaderboard ranks the new places you explore.'}</p>`;
     const ptBtn = L.body.querySelector('[data-picktitle]');
     if (ptBtn && window.NAVI_TITLES) ptBtn.addEventListener('click', () => NAVI_TITLES.openPicker(() => { // the new title goes on this page, not on another one over it
       const b = L.body.querySelector('.nvw-tbar .nvt-pill'); if (b) b.outerHTML = NAVI_TITLES.badge({ is_me: true, name: 'you', rank: me ? me.rank : 1, places_explored: p.places_explored }); }));
-    L.body.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => ({ board: openBoard, quests: openQuests, rewards: openRewards })[b.dataset.o]()));
+    L.body.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => ({ planet: () => window.NAVI_PLANET && NAVI_PLANET.open(), board: openBoard, quests: openQuests, rewards: openRewards })[b.dataset.o]()));
   }
 
   /* ================= Leaderboard ================= */
@@ -483,10 +483,12 @@
     const c = res.checkin || {}, pts = +c.points_awarded || 0, q = res.quest, extra = q ? (+q.quest_points || 0) + (+q.chain_bonus || 0) : 0;
     const msg = `${c.is_first_visit ? 'First visit. ' : ''}+${num(pts)} XP${q ? `, and +${num(extra)} XP for the quest` : ''}. You have ${xp(res.balance)}.`;
     if (s && s.live()) {
-      s.body.innerHTML = `<h3>Checked in at ${esc(place.name)}</h3><p>${esc(msg)}</p><button type="button" class="plgo" data-x>Done</button><button type="button" class="nvw-link" data-xp>See my XP</button>`;
+      s.body.innerHTML = `<h3>Checked in at ${esc(place.name)}</h3><div data-planet></div><p>${esc(msg)}</p><button type="button" class="plgo" data-x>Done</button><button type="button" class="nvw-link" data-xp>See my XP</button>`;
       s.body.querySelector('[data-x]').addEventListener('click', s.close);
       s.body.querySelector('[data-xp]').addEventListener('click', () => { s.close(); openXP(); });
+      if (c.is_first_visit && window.NAVI_PLANET) NAVI_PLANET.grew(s.body.querySelector('[data-planet]'), place.name);
     } else said(`Checked in at ${place.name}. ${msg}`);
+    if (window.NAVI_PLANET) NAVI_PLANET.refresh();
   }
   function failed(s, place, text, retry) {
     if (!s || !s.live()) { said(text); return; }
@@ -708,6 +710,6 @@
   /* and in this tab (AT-01, AT-09): a sign in, a sign-out or an expired session redraws Wallet as the account or as a guest */
   window.addEventListener('navi:auth', () => { kept.clear(); refresh(); });
 
-  window.NAVI_WALLET = { rewardsOn: REWARDS_ON, tickets: openTickets, ticket: openTicket, rewards: openRewards, xp: openXP, leaderboard: openBoard, quests: openQuests, checkIn, preload: () => Promise.all([drawWallet(), drawCommunity(), drawProfile()]), refresh: () => { kept.clear(); refresh(); } };
+  window.NAVI_WALLET = { rewardsOn: REWARDS_ON, points: () => get('/api/points'), page: layer, tickets: openTickets, ticket: openTicket, rewards: openRewards, xp: openXP, leaderboard: openBoard, quests: openQuests, checkIn, preload: () => Promise.all([drawWallet(), drawCommunity(), drawProfile()]), refresh: () => { kept.clear(); refresh(); } };
   if (signedIn()) setTimeout(() => { drawWallet(); drawCommunity(); drawProfile(); }, 0);
 })();

@@ -444,13 +444,17 @@
           <button type="button" class="plgo ghost" style="flex:1;min-width:110px" data-ics>Add to calendar</button>
           <button type="button" class="plgo ghost" style="flex:1;min-width:100px" data-rename>Rename</button>
         </div>
+        ${stops.length && window.NAVI_POSTCARD ? '<button type="button" class="plgo ghost" data-card>Send as a postcard</button>' : ''}
         <p class="hint">Saved to your LETSNAVI account, so it is in the app too.</p>
         <button type="button" class="plgo stdanger" data-del>Remove this plan</button>
       </div>`;
-    const makeShareUrl = () => {
+    const makePayload = () => {
       const m = (stops[0] && nearestMarket(+stops[0].latitude, +stops[0].longitude)) || 'houston-tx';
       const payload = { v: 1, k: 'navi', m, t: p.title || 'A plan on LETSNAVI', s: stops.slice(0, 12).map(s => ({ n: String(s.title || '').slice(0, 120), c: '', tm: clock(s.start_local), x: isFinite(+s.longitude) ? Math.round(+s.longitude * 1e5) / 1e5 : null, y: isFinite(+s.latitude) ? Math.round(+s.latitude * 1e5) / 1e5 : null, k: s.kind === 'event' ? 'event' : 'place', i: null, u: s.place_id && UUID.test(s.place_id) ? s.place_id : null })) };
-      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return payload;
+    };
+    const makeShareUrl = () => {
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(makePayload())))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       return `${location.origin}/plan.html#plan=${b64}`;
     };
     const makeIcs = () => {
@@ -475,6 +479,7 @@
         try { await navigator.clipboard.writeText(url); say('Share link copied.'); } catch (er) { window.prompt('Copy your read-only plan link:', url); say('Link ready to copy.'); }
         return;
       }
+      if (e.target.closest('[data-card]')) { NAVI_POSTCARD.plan(makePayload(), makeShareUrl()); return; }
       const ic = e.target.closest('[data-ics]');
       if (ic) {
         try { const blob = new Blob([makeIcs()], { type: 'text/calendar;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${(p.title || 'letsnavi-plan').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.ics`; document.body.appendChild(a); a.click(); a.remove(); say('Calendar file downloaded.'); } catch (er) { say('Could not export calendar file.'); }
