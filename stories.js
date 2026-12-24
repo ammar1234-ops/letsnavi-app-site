@@ -155,11 +155,11 @@
   .ig-tag-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,18,56,.45);background:rgba(255,18,56,.12);color:#fff;font:600 12.5px Inter,system-ui,sans-serif}
   .ig-tag-pill button{border:0;background:none;color:inherit;font:700 14px/1 Inter,system-ui,sans-serif;padding:0 2px;cursor:pointer}
   html[data-theme=light] .ig-tag-pill{color:#111216;background:rgba(255,18,56,.10)}
-  .ig-friend-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 6px;border:0;border-bottom:1px solid var(--line-2,#2a2c33);background:none;color:inherit;text-align:left;cursor:pointer;font:14px Inter,system-ui,sans-serif}
-  .ig-friend-row span{flex:1;min-width:0}
+  .ig-friend-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 6px;border:0;border-bottom:1px solid var(--line-2,#2a2c33);background:none;color:inherit;text-align:left;cursor:pointer;font:14px Inter,system-ui,sans-serif}
+  .ig-friend-row>span:first-child{flex:1;min-width:0}
   .ig-friend-row b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ig-friend-row small{display:block;color:var(--muted,#9b9ba1);font-size:12px}
-  .ig-friend-chk{width:22px;height:22px;border-radius:50%;border:1.5px solid #444752;display:grid;place-items:center;flex:none;font:700 12px/1 Inter,system-ui,sans-serif}
+  .ig-friend-row .ig-friend-chk{width:22px;height:22px;min-width:22px;max-width:22px;border-radius:50%;border:1.5px solid #444752;display:grid;place-items:center;flex:0 0 22px;box-sizing:border-box;font:700 12px/1 Inter,system-ui,sans-serif;transition:background .15s ease,border-color .15s ease}
   .ig-friend-row[aria-pressed=true] .ig-friend-chk{background:var(--red,#ff1238);border-color:var(--red,#ff1238);color:#fff}
   .ig-crop-bar[hidden]{display:none!important}
   .ig-pinch-hint{font:600 11.5px Inter,system-ui,sans-serif;color:var(--muted,#9b9ba1);white-space:nowrap}
@@ -253,7 +253,7 @@
     const mine = me && people.find(g => String(g.author.id) === String(me.id));
     const others = people.filter(g => !me || String(g.author.id) !== String(me.id));
     const unseen = g => g.stories.some(s => !s.seen_by_me);
-    el.innerHTML = `<button type="button" class="nst-b" data-mine><span class="nst-ring${mine && unseen(mine) ? ' new' : ''}"><span class="nst-av">${me ? face(me) : initial({ username: 'You' })}</span><span class="nst-plus">${PLUS}</span></span><span>Your story</span></button>`
+    el.innerHTML = `<button type="button" class="nst-b" data-mine><span class="nst-ring${mine ? ' new' : ''}"><span class="nst-av">${me ? face(me) : initial({ username: 'You' })}</span><span class="nst-plus">${PLUS}</span></span><span>Your story</span></button>`
       + others.map((g, i) => `<button type="button" class="nst-b" data-p="${i}" aria-label="${esc(g.author.username || '')}'s story"><span class="nst-ring${unseen(g) ? ' new' : ''}"><span class="nst-av">${face(g.author)}</span></span><span>${esc(g.author.username || g.author.display_name || '')}</span></button>`).join('');
     el._others = others; el._mine = mine;
   }
@@ -261,6 +261,7 @@
   let pendingDeepStoryId = (() => { try { return new URLSearchParams(location.search).get('story') || ''; } catch (e) { return ''; } })();
   function mergeStory(st) {
     if (!st || !st.id || !st.author || !st.author.id) return;
+    if (!me) me = st.author;
     const aid = String(st.author.id);
     let grp = people.find(g => g && g.author && String(g.author.id) === aid);
     if (!grp) {
@@ -307,7 +308,10 @@
     }
     const [m, f] = await Promise.all([whoAmI(), req('/api/stories/feed')]);
     if (revision !== request) return;
-    me = m; people = f.status === 200 && f.j && Array.isArray(f.j.people) ? f.j.people.filter(g => g && g.author && Array.isArray(g.stories) && g.stories.length) : [];
+    if (m) me = m;
+    if (f.status === 200 && f.j && Array.isArray(f.j.people)) {
+      people = f.j.people.filter(g => g && g.author && Array.isArray(g.stories) && g.stories.length);
+    }
     draw();
     if (pendingDeepStoryId) {
       const sid = pendingDeepStoryId; pendingDeepStoryId = '';
@@ -414,10 +418,10 @@
     bg.innerHTML = `<div class="ig-sheet" role="dialog" aria-label="Create">
       <div class="ig-handle"></div>
       <div class="ig-sheet-title">Create</div>
+      ${extraHtml}
       <button type="button" class="ig-create-row" data-kind="experience">${IG_POST}<span>Post</span></button>
       <button type="button" class="ig-create-row" data-kind="story">${IG_STORY}<span>Story</span></button>
       ${draftRow}
-      ${extraHtml}
     </div>`;
     bg.addEventListener('click', e => {
       if (e.target === bg) { bg.remove(); return; }
@@ -1331,28 +1335,31 @@
       if (!st.seen_by_me) { st.seen_by_me = true; req(`/api/stories/${encodeURIComponent(st.id)}/seen`, { method: 'PUT' }); }
       const spin = v.querySelector('[data-st-spin]');
       const phImg = v.querySelector('.nst-ph img');
+      let mediaDone = false;
+      const startMedia = () => { if (mediaDone) return; mediaDone = true; clearTimeout(loadGuard); if (spin) spin.remove(); runClock(bar); };
       const showLoadErr = () => {
+        if (mediaDone) return; mediaDone = true; clearTimeout(loadGuard);
         if (spin) spin.remove();
         if (phImg) phImg.style.display = 'none';
         if (activeVid) activeVid.style.display = 'none';
         if (ph && !ph.querySelector('.nst-err')) ph.insertAdjacentHTML('beforeend', '<div class="nst-err">Could not load this story. Tap to continue.</div>');
         runClock(bar);
       };
+      const loadGuard = setTimeout(showLoadErr, 8000);
       if (activeVid) {
-        if (activeVid.readyState >= 2) { if (spin) spin.remove(); runClock(bar); }
+        if (activeVid.readyState >= 2) startMedia();
         else {
-          activeVid.addEventListener('canplay', () => { if (spin) spin.remove(); runClock(bar); }, { once: true });
+          activeVid.addEventListener('canplay', startMedia, { once: true });
           activeVid.addEventListener('error', showLoadErr, { once: true });
         }
       } else if (phImg) {
-        if (phImg.complete && phImg.naturalWidth > 0) { if (spin) spin.remove(); runClock(bar); }
+        if (phImg.complete && phImg.naturalWidth > 0) startMedia();
         else {
-          phImg.addEventListener('load', () => { if (spin) spin.remove(); runClock(bar); }, { once: true });
+          phImg.addEventListener('load', startMedia, { once: true });
           phImg.addEventListener('error', showLoadErr, { once: true });
         }
       } else {
-        if (spin) spin.remove();
-        runClock(bar);
+        startMedia();
       }
     }
     show();

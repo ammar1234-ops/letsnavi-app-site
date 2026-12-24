@@ -171,14 +171,14 @@
     font:600 10.5px/1.15 Inter,system-ui,sans-serif;letter-spacing:.01em;vertical-align:middle;overflow:hidden;max-width:100%;flex:none}
   .nvt-pill::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.12) 50%,transparent 75%);
     background-size:220% 100%;animation:nvt-shimmer 4.2s linear infinite;pointer-events:none}
-  .nvt-pill.legend{border-color:rgba(255,18,56,.65);background:linear-gradient(90deg,rgba(255,18,56,.18),rgba(255,122,26,.12));
+  .nvt-pill.nvt-legend{border-color:rgba(255,18,56,.65);background:linear-gradient(90deg,rgba(255,18,56,.18),rgba(255,122,26,.12));
     box-shadow:0 0 14px rgba(255,18,56,.26)}
   .nvt-ic{display:grid;place-items:center;width:13px;height:13px;flex:none;color:var(--nvt-c,#ff1238)}
   .nvt-ic svg{width:13px;height:13px;display:block}
   .nvt-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   html[data-theme=light] .nvt-pill{background:#f3f4f7;border-color:#e1e2e8;color:#191a20}
   html[data-theme=light] .nvt-pill::after{background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.65) 50%,transparent 75%);background-size:220% 100%}
-  html[data-theme=light] .nvt-pill.legend{background:linear-gradient(90deg,rgba(255,18,56,.12),rgba(255,122,26,.08));border-color:rgba(255,18,56,.5)}
+  html[data-theme=light] .nvt-pill.nvt-legend{background:linear-gradient(90deg,rgba(255,18,56,.12),rgba(255,122,26,.08));border-color:rgba(255,18,56,.5)}
 
   @keyframes nvt-shimmer{0%{background-position:150% 0}100%{background-position:-100% 0}}
   @keyframes nvt-pump{0%,100%{transform:scale(1)}40%{transform:scale(1.18) translateY(-1px)}}
@@ -248,7 +248,7 @@
 
   function badge(entry, extraClass = '') {
     const t = resolve(entry);
-    const legend = t.title === 'City Legend' ? ' legend' : '';
+    const legend = t.title === 'City Legend' ? ' nvt-legend' : '';
     return `<span class="nvt-pill nvt-a-${t.anim}${legend}${extraClass ? ' ' + extraClass : ''}" style="--nvt-c:${t.accent}" title="${esc(t.desc)}"><i class="nvt-ic">${t.svg}</i><span class="nvt-t">${esc(t.title)}</span></span>`;
   }
 

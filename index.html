@@ -1759,9 +1759,9 @@ html body #toast{z-index:95}
     <div class="signin" hidden><div><b>Sign in to see your tickets and XP.</b><span>Your wallet keeps what you buy, claim and earn around the city.</span></div><button class="plgo sm" data-signin>Sign in</button></div>
     <div class="wlgrid">
       <article class="wl wide" id="wlBookings"><div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg></span><b>Bookings</b></div><p>Tables you told NAVI you booked, kept in this browser. LETSNAVI does not hold them: the booking is the one you made with the place itself.</p><div id="wlBkList"></div></article>
-      <article class="wl"><div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg></span><b>Tickets</b><span class="more">All tickets</span></div><p>Tickets you buy or claim for events.</p><div class="empty"><b>No tickets yet</b>Tickets you purchase or claim will appear here.</div></article>
-      <article class="wl" data-rewards hidden><div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><b>Discounts &amp; rewards</b><span class="more">All discounts and rewards</span></div><p>Rewards you redeem with your XP.</p><div class="empty"><b>No rewards yet</b>Rewards you redeem with XP will appear here.</div></article>
-      <article class="wl"><div class="wlh"><span class="ic">✦</span><b>XP</b><span class="more">All XP</span></div><p>Earned for checking in at places and finishing quests.</p><div class="xp"><div class="ring"><b>0</b><span>XP</span></div><div><div class="nb">Next badge: <b>First check-in</b></div><div class="bar"><i style="width:0"></i></div><span class="faint">Check in at a place to earn your first XP.</span></div></div></article>
+      <article class="wl"><div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg></span><b>Tickets</b></div><p>Tickets you buy or claim for events.</p><div class="empty"><b>No tickets yet</b>Tickets you purchase or claim will appear here.</div></article>
+      <article class="wl" data-rewards hidden><div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><b>Discounts &amp; rewards</b></div><p>Rewards you redeem with your XP.</p><div class="empty"><b>No rewards yet</b>Rewards you redeem with XP will appear here.</div></article>
+      <article class="wl"><div class="wlh"><span class="ic">✦</span><b>XP</b></div><p>Earned for checking in at places and finishing quests.</p><div class="xp"><div class="ring"><b>0</b><span>XP</span></div><div><div class="nb">Next badge: <b>First check-in</b></div><div class="bar"><i style="width:0"></i></div><span class="faint">Check in at a place to earn your first XP.</span></div></div></article>
       <article class="wl"><div class="wlh"><span class="ic">◎</span><b>Quests</b></div><p>Early access — real city quests are being seeded. No placeholder tasks shown.</p><div id="wlQuests"></div></article>
       <article class="wl wide"><div class="wlh"><span class="ic">▲</span><b>City leaderboard</b></div><p>Shows real verified check-ins in <span class="wlcity">your city</span> only (test-inflated entries excluded).</p></article>
     </div>
@@ -4710,7 +4710,7 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="social.js?v=20261223-vidfix2"></script>
 <script src="profile_social.js?v=20261223-preload1"></script>
 <script src="settings.js?v=20261223-preload1"></script>
-<script src="stories.js?v=20261223-preload1"></script>
+<script src="stories.js?v=20261224-fix1"></script>
 <script src="follows.js?v=20261223-vid1"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
@@ -4720,8 +4720,8 @@ window.NAVI_REWARDS_ON=false;</script>
 <!-- Navi Tickets (4 Dec 2026): tickets_core.js is the pure part; tickets.js is Get tickets on an event, host.js is Settings > Host events,
      door_core.js and door.js are Navi Door, the scanner a host opens from Scan tickets. -->
 <script src="tickets_core.js?v=0a7a0853"></script>
-<script src="titles.js?v=0a7a0853-t1"></script>
-<script src="wallet.js?v=20261223-preload1"></script>
+<script src="titles.js?v=20261224-fix1"></script>
+<script src="wallet.js?v=20261224-fix1"></script>
 <script src="tickets.js?v=0a7a0853"></script>
 <script src="host.js?v=0a7a0853"></script>
 <script src="door_core.js?v=0a7a0853"></script>
