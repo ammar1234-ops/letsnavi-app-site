@@ -387,3 +387,11 @@ test('a failed posts request keeps the posts and the saved copy, and tries again
     assert.match(grid.innerHTML, /No experiences yet/); assert.deepEqual(kept(), []);
   }
 });
+test('Community is drawn as soon as Premium is known, open or not', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'premium.js'), 'utf8');
+  assert.match(src, /if \(me\.premium && \(changed \|\| !document\.querySelector\('#cmBody'\)\.childElementCount \|\| /);
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+  const fn = html.match(/function prewarmTab\(t\)\{[\s\S]*?\n\}/)[0], warm = {}, w = { PAGES: { community() { throw new Error('still loading'); } } };
+  new Function('window', 'PAGES', '_warmAt', fn + ';prewarmTab("community");')(w, w.PAGES, warm);
+  assert.equal(warm.community, undefined, 'a page that failed to draw is not marked as drawn');
+});

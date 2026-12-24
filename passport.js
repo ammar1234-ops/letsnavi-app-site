@@ -1,6 +1,6 @@
 /* City passport (Ammar, 24 Dec 2026: "Build one tap tonight and city passport next"). Each neighborhood a person checks in at earns a
    stamp; nine make a page. No shop, nothing to buy.
-   - The neighborhoods are the city's own (GET /api/plans/areas), nearest the center first.
+   - The neighborhoods are the city's own (GET /api/plans/areas), the ones with the most places first, and the suburbs over 30 km out after them.
    - A stamp comes from a check-in the server counted: the account's latest XP (GET /api/points gives the last 20 rows), each place read
      once (GET /api/places/{id}). Stamps already earned are kept on this phone (atlas.passport), and cleared on sign-out with the rest of
      the account's things (auth_state.js). A new phone therefore starts from the latest check-ins; the page says so. */
@@ -16,11 +16,14 @@
     let best = null, bd = Infinity; for (const a of areas) { const d = km(place.latitude, place.longitude, a.latitude, a.longitude); if (d < bd) { bd = d; best = a; } }
     return best && bd <= (best.kind === 'city' ? 6 : 2.5) ? best : null;
   }
-  const inOrder = (areas, lat, lon) => [...areas].sort((a, b) => km(lat, lon, a.latitude, a.longitude) - km(lat, lon, b.latitude, b.longitude));
-  /* The pages to show: every page with a stamp, and the first one still open. */
+  /* The map data names some neighborhoods twice, or a block inside another ("Audobon Place", "Audubon Place"): of centers under 0.7 km
+     apart only the busiest stays, or a page could never be finished. The server's order is busiest first. */
+  const apart = areas => areas.reduce((kept, a) => (kept.some(k => km(k.latitude, k.longitude, a.latitude, a.longitude) < 0.7) ? kept : [...kept, a]), []);
+  const inOrder = (areas, lat, lon) => { const near = a => km(lat, lon, a.latitude, a.longitude) <= 30, all = apart(areas); return [...all.filter(near), ...all.filter(a => !near(a))]; };
+  /* The pages to show: every page with a stamp, and when none of those is open, the next one. */
   function pagesOf(areas, stamps) {
     const all = []; for (let i = 0; i < areas.length; i += PAGE) { const list = areas.slice(i, i + PAGE), got = list.filter(a => stamps[a.id]).length; all.push({ n: i / PAGE + 1, list, got, full: got === list.length }); }
-    const next = all.find(p => !p.full); return all.filter(p => p.got || p === next);
+    const next = all.some(p => p.got && !p.full) ? null : all.find(p => !p.full); return all.filter(p => p.got || p === next);
   }
   root.NAVI_PASSPORT = { areaOf, inOrder, pagesOf, PAGE };
   if (!root.document) return;

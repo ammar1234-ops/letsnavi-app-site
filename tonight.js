@@ -10,6 +10,7 @@
   const up15 = n => Math.ceil(n / 15) * 15, down15 = n => Math.floor(n / 15) * 15;
   const TABLE = /restaurant|steak|bistro|brasserie|gastropub|trattoria|bar & grill/i, NOT_TABLE = /fast.?food|breakfast|brunch|cafe|coffee|bakery|food.court|wings|sandwich|buffet|donut|ice.cream/i;
   const OUT = /music|comedy|cinema|movie|theat|bowling|arcade|mini.*golf|escape|cocktail|nightclub|lounge|pub\b|\bbar\b|biergarten|beer garden|brewery|amusement center/i, NOT_OUT = /adult|wedding|restaurant|customers/i;
+  const NOT_NAME = /pancake|ihop|denny.?s\b|waffle|breakfast|brunch|hooters|twin peaks/i; // not where a night out starts
   const JUNK = /\b(upgrade|parking|package|add.?on|gift card|early entry|deposit|suite rental)\b/i;
   const LATE = new Set(['Nightlife', 'Music', 'Comedy', 'Entertainment']);
   // the same city and day give the same small nudge, so the evening does not change each time the page is drawn
@@ -19,11 +20,11 @@
   /* x: {o:{m,date,wd,origin,mode,maxLeg}, table, places, events, D, banned, h:{km,leg,open}} -> the two stops, or null */
   function night(x) {
     const { o, D, h } = x, banned = x.banned || new Set(), at = f => f.geometry.coordinates, far = o.maxLeg || 25;
-    const near = f => h.leg(o.origin, at(f), o.mode).min <= far, score = f => { const p = f.properties; return Math.log10((p.r || 0) + 10) + (p.ra || 4) * 0.9 + nudge(o.date + p.n) * 1.2; };
+    const near = f => h.leg(o.origin, at(f), o.mode).min <= far, score = f => { const p = f.properties; return Math.log10((p.r || 0) + 10) + (p.ra || 4) * 0.9 + nudge(o.date + p.n) * 1.2; }, dear = c => (+c.d.pl >= 4 ? 1.5 : 0); // the priciest tables are for a shuffle, not the first pick
     const place = f => ({ f, d: D[f.properties.i] || {}, id: 'p:' + f.properties.i });
     const mine = x.places.filter(f => f.properties.m === o.m && (f.properties.ra || 0) >= 4 && !banned.has('p:' + f.properties.i));
-    const tables = mine.filter(f => f.properties.c === FOOD && (f.properties.r || 0) >= 50).map(place).filter(c => TABLE.test(c.d.pt || '') && !NOT_TABLE.test(c.d.pt || '') && near(c.f))
-      .map(c => ({ ...c, s: score(c.f) })).sort((a, b) => b.s - a.s);
+    const tables = mine.filter(f => f.properties.c === FOOD && (f.properties.r || 0) >= 50 && !NOT_NAME.test(f.properties.n)).map(place).filter(c => TABLE.test(c.d.pt || '') && !NOT_TABLE.test(c.d.pt || '') && near(c.f))
+      .map(c => ({ ...c, s: score(c.f) - dear(c) })).sort((a, b) => b.s - a.s);
     const opens = (d, min) => h.open(d, min < 1440 ? o.wd : (o.wd + 1) % 7, min % 1440);
     const stop = (c, arr, from, stay) => { const xy = at(c.f || c.e), g = h.leg(from, xy, o.mode); return { ...c, xy, from, km: h.km(from, xy), lm: g.mode, tr: g.min, arr, stay }; };
     const done = (a, b) => ({ stops: [a, b], travel: b.tr, ends: b.arr + b.stay, spend: 0 });
@@ -88,18 +89,20 @@
       .then(r => (r.ok ? r.json() : Promise.reject(new Error('events ' + r.status)))).then(j => shows(j.items, m, date)).catch(() => { feed.delete(k); return []; });
     feed.set(k, { at: Date.now(), p }); return p;
   }
+  // the person, when they are in or near this city: looking at another city from home, the evening is that city's own
+  const here = m => { const mk = MARKETS.find(r => r[0] === m); if (!me || !mk) return null; const p = [me.getLngLat().lng, me.getLngLat().lat]; return KM(p, [mk[3], mk[2]]) <= 80 ? p : null; };
   function options() {
-    const m = cityOf(), w = when(localNow(m).min), day = new Date(Date.now() + w.day * 864e5), f = o => day.toLocaleDateString('en-US', { timeZone: TZQ(m), ...o });
+    const m = cityOf(), my = here(m), w = when(localNow(m).min), day = new Date(Date.now() + w.day * 864e5), f = o => day.toLocaleDateString('en-US', { timeZone: TZQ(m), ...o });
     const mk = MARKETS.find(r => r[0] === m), land = LAND[m];
-    return { w, name: f({ weekday: 'long' }), o: { m, ints: [FOOD, 'Nightlife', 'Music'], date: day.toLocaleDateString('en-CA', { timeZone: TZQ(m) }), dateLabel: f({ weekday: 'short', month: 'short', day: 'numeric' }), wd: DAYN.indexOf(f({ weekday: 'long' }).toLowerCase()),
-      mode: TRANSIT_CITIES.has(m) ? 'transit' : 'drive', maxLeg: 25, limit: 0, party: 2, diet: '', origin: me ? [me.getLngLat().lng, me.getLngLat().lat] : land ? [land[0], land[1]] : [mk[3], mk[2]] } };
+    return { w, my, name: f({ weekday: 'long' }), o: { m, ints: [FOOD, 'Nightlife', 'Music'], date: day.toLocaleDateString('en-CA', { timeZone: TZQ(m) }), dateLabel: f({ weekday: 'short', month: 'short', day: 'numeric' }), wd: DAYN.indexOf(f({ weekday: 'long' }).toLowerCase()),
+      mode: TRANSIT_CITIES.has(m) ? 'transit' : 'drive', maxLeg: 25, limit: 0, party: 2, diet: '', origin: my || (land ? [land[0], land[1]] : [mk[3], mk[2]]) } };
   }
   const kind = (p, d) => { const t = String(d.pt || p.c), s = t.includes('.') ? t.split('.').pop() : t; return (s.charAt(0).toUpperCase() + s.slice(1)).replace(/[_-]/g, ' '); };
   const HOLIDAY = /-(12-2[45]|12-31|01-01|07-04)$/;
-  function paint(day, name, w) {
+  function paint(day, name, w, my) {
     const [a, b] = day.stops, p = a.f.properties, q = b.kind === 'event' ? b.e.properties : b.f.properties, cost = NAVI_TOUR.stopCost({ pl: a.d.pl }), wx = window.NAVI_WX && NAVI_WX.at(day.o.date, a.arr, day.o.origin);
     const sure = day.stops.every(s => s.kind === 'event' || s.op === true), way = { walk: 'walk', drive: 'drive', transit: 'transit ride' };
-    const back = me ? legOf(KM(b.xy, day.o.origin), day.o.mode) : null, line = (...t) => esc(t.filter(Boolean).join(' · '));
+    const back = my ? legOf(KM(b.xy, day.o.origin), day.o.mode) : null, line = (...t) => esc(t.filter(Boolean).join(' · '));
     box.className = 'nvto';
     box.innerHTML = `<span class="cclab">${w.day ? 'Tomorrow' : 'Tonight'}</span><h2>Your ${esc(name)} night</h2>
       <p>${wx ? esc(`${wx.sky}, ${wx.t}°. `) : ''}${HOLIDAY.test(day.o.date) ? 'Holiday hours can differ, so call ahead.' : sure ? 'Open when you arrive, by their listed hours.' : 'Check hours before you go.'}</p>
@@ -111,16 +114,20 @@
   }
   async function draw(again) {
     const log = document.getElementById('apLog'); if (!log || log.children.length || document.getElementById('askPanel').hidden) return;
-    const mine = ++run, x = options(), k = x.o.m + '|' + x.o.date + '|' + (me ? 1 : 0); if (k !== key) { banned = new Set(); shown = null; }
+    const mine = ++run, x = options(), k = x.o.m + '|' + x.o.date + '|' + (x.my ? 1 : 0); if (k !== key) { banned = new Set(); shown = null; }
     if (shown && !again && k === key && (x.w.day || shown.stops[0].arr >= x.w.table - 25)) { box.hidden = false; return; }
     key = k; if (!again) { box.className = 'nvto load'; box.innerHTML = `${NAVI_FOLK.html('table')}<p>Putting your evening together…</p>`; box.hidden = false; }
     try {
-      const [D, evs, ok] = await Promise.all([details(x.o.m), eventsOn(x.o.m, x.o.date), placesFor(x.o.m)]); if (mine !== run) return;
-      const go = b => night({ o: x.o, table: x.w.table, places: ok ? window.NAVI_PLACES.features : [], events: evs, D, banned: b, h: H });
+      // most of a city's places come in its second file (moreFor)
+      const [D, evs, ok] = await Promise.all([details(x.o.m), eventsOn(x.o.m, x.o.date), placesFor(x.o.m),
+        Promise.race([moreFor(x.o.m), new Promise(w => setTimeout(w, 4000))])]);
+      if (mine !== run) return; // asked again meanwhile, or another city
+      const go = b => ask(x.o, b) || ask({ ...x.o, maxLeg: 1e9 }, b); // nothing close by: anywhere in the city
+      const ask = (o, b) => night({ o, table: x.w.table, places: ok ? window.NAVI_PLACES.features : [], events: evs, D, banned: b, h: H });
       let r = go(banned); if (!r && banned.size) { banned = new Set(); r = go(banned); }
       if (!r) { shown = null; box.hidden = true; return; } // no whole evening here: the shortcuts under it are the page
       const cost = NAVI_TOUR.stopCost({ pl: r.stops[0].d.pl }) || 0, c2 = r.stops[1].kind === 'event' ? r.stops[1].e.properties.c : r.stops[1].f.properties.c;
-      shown = { ...r, spend: cost, o: { ...x.o, ints: [FOOD, c2], start: r.stops[0].arr, end: Math.max(r.ends, r.stops[0].arr + 120) } }; paint(shown, x.name, x.w);
+      shown = { ...r, spend: cost, o: { ...x.o, ints: [FOOD, c2], start: r.stops[0].arr, end: Math.max(r.ends, r.stops[0].arr + 120) } }; paint(shown, x.name, x.w, x.my);
     } catch (e) { console.error(e); if (mine === run) { shown = null; box.hidden = true; } }
   }
   box.addEventListener('click', e => {

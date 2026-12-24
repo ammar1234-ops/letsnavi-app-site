@@ -36,3 +36,9 @@ test('people.js loads before the scripts that use it, and nothing else sets NAVI
   for (const f of ['social.js', 'profile_social.js', 'follows.js', 'wallet.js', 'bookings_ui.js']) assert.ok(at < page.indexOf(`<script src="${f}`), f);
   for (const f of files) assert.doesNotMatch(read(f), /NAVI_FOLK\s*=[^=]/, f);
 });
+test('the people\'s style names belong to them alone', () => {
+  const names = t => new Set([...t.matchAll(/\.(nv[a-z]*[\w-]*)(?=[^;{}()"'`]*\{)/g)].map(m => m[1])), dir = path.join(__dirname, '..');
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.js')), mine = ['people.js', 'planet.js', 'postcard.js', 'passport.js', 'tonight.js'];
+  const used = new Set(files.filter(f => !mine.includes(f)).flatMap(f => [...names(fs.readFileSync(path.join(dir, f), 'utf8'))]));
+  for (const f of mine) for (const c of names(fs.readFileSync(path.join(dir, f), 'utf8'))) assert.ok(!used.has(c), `${f} shares .${c}`);
+});

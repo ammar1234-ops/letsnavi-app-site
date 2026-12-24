@@ -23,7 +23,7 @@
     return `<g class="${o.walk ? 'nvpl-spin' : ''}"><g>${city}</g><circle class="nvp-land" cx="${C}" cy="${C}" r="${R}"/><g class="nvpl-hill"><circle cx="140" cy="150" r="17"/><circle cx="202" cy="190" r="24"/><circle cx="158" cy="214" r="11"/></g></g>` +
       at(0, 0.4, `<g class="nvp-halo">${K.person(K.cast[2], o.walk ? 'walk' : count(n) ? 'wave' : 'look')}</g>`);
   }
-  const svg = (n, o = {}) => { const w = o.width || 320; return `<span class="nvp nvpl" aria-hidden="true" style="width:${w}px"><svg viewBox="0 0 340 340" width="${w}" height="${w}" focusable="false">${drawing(n, o)}</svg></span>`; };
+  const svg = (n, o = {}) => { const w = o.width || 320; return `<span class="nvfolk nvpl" aria-hidden="true" style="width:${w}px"><svg viewBox="0 0 340 340" width="${w}" height="${w}" focusable="false">${drawing(n, o)}</svg></span>`; };
   const places = n => `${count(n).toLocaleString('en-US')} ${count(n) === 1 ? 'place' : 'places'} explored.`;
   function line(n) {
     const t = count(n), left = SPOTS - t;
@@ -44,9 +44,9 @@
   .pfsplanet{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0 0;padding:10px 16px 10px 10px;border:1px solid #141417;border-radius:16px;background:#09090b;color:inherit;font:inherit;text-align:left;cursor:pointer}
   .pfsplanet[hidden]{display:none}.pfsplanet .nvpl{flex:none;margin:0}.pfsplanet>span:last-child{flex:1;min-width:0}
   .pfsplanet b{display:block;font-size:15px;font-weight:700;color:#fff}.pfsplanet small{display:block;margin-top:4px;font-size:13px;line-height:1.4;color:var(--muted,#9b9ba1)}
-  .nvpl-page{text-align:center;padding-top:8px}.nvpl-page .nvpl{max-width:100%}.nvpl-page h3{margin:14px 0 4px;font-size:20px;font-weight:700;color:#fff}.nvpl-page>p{margin:0;font-size:14px;line-height:1.45;color:var(--muted,#9b9ba1)}
+  .nvpl-page{text-align:center;padding-top:8px}.nvpl-page .nvpl{max-width:100%}.nvpl-page h3:not(.pfsec){margin:14px 0 4px;font-size:20px;font-weight:700;color:#fff}.nvpl-page>p{margin:0;font-size:14px;line-height:1.45;color:var(--muted,#9b9ba1)}
   .nvpl-page .pfsec,.nvpl-page .pfblock{text-align:left}
-  html[data-theme=light] .pfsplanet{background:#fff;border-color:#e4e5ea}html[data-theme=light] .pfsplanet b,html[data-theme=light] .nvpl-page h3{color:#111216}
+  html[data-theme=light] .pfsplanet{background:#fff;border-color:#e4e5ea}html[data-theme=light] .pfsplanet b,html[data-theme=light] .nvpl-page h3:not(.pfsec){color:#111216}
   @media (prefers-reduced-motion:reduce){.nvpl-spin,.nvpl-new{animation:none}}`;
   document.head.appendChild(css);
 

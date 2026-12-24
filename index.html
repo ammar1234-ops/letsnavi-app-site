@@ -2402,7 +2402,7 @@ function prewarmTab(t){
   const now=Date.now();
   if(_warmAt[t]&&now-_warmAt[t]<12000)return;
   _warmAt[t]=now;
-  try{if(window.PAGES&&PAGES[t])PAGES[t]();}catch(e){}
+  try{if(window.PAGES&&PAGES[t])PAGES[t]();}catch(e){delete _warmAt[t];} // not drawn (its scripts were still loading): the tap draws it
 }
 function openTab(t){
   document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});

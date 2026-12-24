@@ -430,7 +430,8 @@
       writePremCache(me.premium);
       const changed = member !== me.premium;
       if (changed) paint(me.premium);
-      if (me.premium && !community.hidden && (changed || !document.querySelector('#cmBody .nvs-feed'))) original();
+      // drawn even while Community is closed: a tap in the 2 s after the first warm-up does not draw it again (openTab), and it stayed blank
+      if (me.premium && (changed || !document.querySelector('#cmBody').childElementCount || (!community.hidden && !document.querySelector('#cmBody .nvs-feed')))) original();
       if (!offer || me.premium || shown || !billing() || !community.hidden || document.hidden ||
           document.querySelector('dialog[open],.nvdemo,.nvs-layer,body.touring,body.askopen,body.pageopen,input:focus,textarea:focus,[aria-modal=true]:not([hidden])')) return;
       const key = 'atlas.offer.v1.' + me.id;

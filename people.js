@@ -74,7 +74,7 @@
     const who = SCENES[scene]; if (!who) return '';
     const w = width || 240, id = 'nvpm' + (++n), walking = scene === 'walk';
     const folk = folkOf(who);
-    return `<span class="nvp" aria-hidden="true" style="width:${w}px"><svg viewBox="0 0 240 150" width="${w}" height="${f1(w * 0.625)}" focusable="false">` +
+    return `<span class="nvfolk" aria-hidden="true" style="width:${w}px"><svg viewBox="0 0 240 150" width="${w}" height="${f1(w * 0.625)}" focusable="false">` +
       `<defs><linearGradient id="${id}g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000"/><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset=".97" stop-color="#000"/></linearGradient>` +
       `<linearGradient id="${id}v" x1="0" x2="0" y1="0" y2="1"><stop offset=".84" stop-color="#000" stop-opacity="0"/><stop offset=".97" stop-color="#000"/></linearGradient>` +
       `<mask id="${id}"><rect width="240" height="150" fill="url(#${id}g)"/><rect width="240" height="150" fill="url(#${id}v)"/></mask></defs>` +
@@ -84,7 +84,7 @@
   root.NAVI_FOLK = { html, empty, scene, scenes: Object.keys(SCENES), kit: { person, house, cast: [A, B, C, D] } };
   if (!root.document) return;
   const st = document.createElement('style');
-  st.textContent = `.nvp{display:block;max-width:100%;margin:0 auto 10px;line-height:0}.nvp svg{display:block;max-width:100%;overflow:visible}
+  st.textContent = `.nvfolk{display:block;max-width:100%;margin:0 auto 10px;line-height:0}.nvfolk svg{display:block;max-width:100%;overflow:visible}
   .nvp-land{fill:#4f8f7a}.nvp-city{opacity:.72}.nvp-win{fill:#fff3c4}.nvp-day{display:none}.nvp-halo{filter:drop-shadow(0 0 1.6px #fff4de) drop-shadow(0 0 1px #fff4de)}
   html[data-theme=light] .nvp-land{fill:#9fe0b4}html[data-theme=light] .nvp-city{opacity:.85}html[data-theme=light] .nvp-win{fill:#fff}html[data-theme=light] .nvp-day{display:inline}
   html[data-theme=light] .nvp-night{display:none}html[data-theme=light] .nvp-halo{filter:none}
@@ -95,6 +95,6 @@
   .nvp-b1,.nvp-b2{animation:nvptalk 3s ease-in-out infinite}.nvp-b2{animation-delay:1.5s}.nvp-pop{animation:nvptalk 2.6s infinite}
   @keyframes nvpstep{from{transform:rotate(26deg)}to{transform:rotate(-26deg)}}@keyframes nvpbob{to{transform:translateY(-5px)}}@keyframes nvpbr{to{transform:scaleY(1.018)}}
   @keyframes nvpwave{to{transform:rotate(16deg)}}@keyframes nvpspin{to{transform:rotate(-360deg)}}@keyframes nvpblink{0%,95%,100%{transform:none}97%{transform:scaleY(.1)}}@keyframes nvptalk{0%,55%,100%{opacity:1}75%{opacity:.35}}
-  @media (prefers-reduced-motion:reduce){.nvp *{animation:none!important}}`;
+  @media (prefers-reduced-motion:reduce){.nvfolk *{animation:none!important}}`;
   document.head.appendChild(st);
 })(typeof window === 'undefined' ? globalThis : window);

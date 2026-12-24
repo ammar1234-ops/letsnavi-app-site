@@ -42,6 +42,9 @@ test('a place with no hours on file is used only when nothing else fits, and is 
   const n = go({ places: bare, D: d }); assert.equal(n.stops[0].op, null);
   assert.equal(go({ places: [...places, ...bare], D: { ...D, ...d } }).stops.every(s => s.op === true), true);
 });
+test('dinner is not a pancake house', () => {
+  const p = [place(30, FOOD, { n: 'Pancake House', r: 90000, ra: 5 }), ...places], n = go({ places: p, D: { ...D, 30: { pt: 'Restaurant', h: EVENING } } }); assert.notEqual(n.stops[0].f.properties.i, 30);
+});
 test('nothing to offer gives null, never half an evening', () => { assert.equal(go({ places: [places[0]] }), null); assert.equal(go({ places: [] }), null); });
 test('the hour decides which evening, and a table can always still be had', () => {
   assert.deepEqual(T.when(9 * 60), { day: 0, table: 1110 }); assert.deepEqual(T.when(19 * 60), { day: 0, table: 1185 }); assert.equal(T.when(21 * 60).day, 1);
@@ -63,8 +66,10 @@ test('a place is stamped for its own neighborhood, else the nearest one, else no
   assert.equal(P.areaOf({ latitude: 29.5518, longitude: -95.0981 }, AREAS), null);
   assert.equal(P.areaOf({ latitude: null, longitude: null }, AREAS), null);
 });
-test('pages go outward from the center, nine to a page', () => {
-  assert.deepEqual(P.inOrder(AREAS, 29.7604, -95.3698).map(a => a.id), ['downtown', 'midtown', 'heights', 'woodlands']);
+test('the busiest neighborhoods in town come first, far suburbs last, nine to a page', () => {
+  assert.deepEqual(P.inOrder(AREAS, 29.7604, -95.3698).map(a => a.id), ['heights', 'downtown', 'midtown', 'woodlands']);
+  assert.deepEqual(P.inOrder([...AREAS, area('typo', 'Down Town', 29.7601, -95.3680)], 29.7604, -95.3698).map(a => a.id), ['heights', 'downtown', 'midtown', 'woodlands']);
+  assert.deepEqual(P.inOrder([AREAS[3], ...AREAS.slice(0, 3)], 29.7604, -95.3698).map(a => a.id), ['heights', 'downtown', 'midtown', 'woodlands']);
   const many = [...Array(20)].map((_, i) => area('a' + i, 'A' + i, 29 + i, -95)), st = ids => Object.fromEntries(ids.map(i => ['a' + i, {}]));
   assert.deepEqual(P.pagesOf(many, {}).map(p => p.n), [1]);
   assert.deepEqual(P.pagesOf(many, st([0, 12])).map(p => [p.n, p.got]), [[1, 1], [2, 1]]);
@@ -76,3 +81,4 @@ test('both load after what they use', () => {
   const html = read('index.html'), i = f => { const n = html.indexOf(`<script src="${f}?`); assert.ok(n > 0, f); return n; };
   assert.ok(i('people.js') < i('tonight.js') && i('weather.js') < i('tonight.js') && i('wallet.js') < i('passport.js'));
 });
+test('an answer that comes late never replaces a newer one', () => assert.match(read('tonight.js'), /^\s*if \(mine !== run\) return;/m));
