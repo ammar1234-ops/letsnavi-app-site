@@ -12,7 +12,7 @@
   const SIGNED = 'atlas.signedin';
   // What this browser keeps for the person signed in. Display choices (theme, map, unit, home city) stay: they are the device's.
   const ACCOUNT_KEYS = ['atlas.saved', 'atlas.saved.account', 'atlas.plans', 'atlas.asks', 'atlas.sessions', 'atlas.naviplans',
-    'atlas.polldrafts', 'atlas.bookings', 'atlas.bookings.pending', 'atlas.bookings.planned', 'atlas.savedOpen'];
+    'atlas.polldrafts', 'atlas.bookings', 'atlas.bookings.pending', 'atlas.bookings.planned', 'atlas.savedOpen', 'atlas.passport'];
   // a 401 from these is about the password typed, not the session
   const NOT_SESSION = /^\/api\/auth\/(login|register|logout|password(\/|$)|account$|referral$|verify\/)/;
   const store = () => { try { return window.localStorage; } catch (e) { return null; } };

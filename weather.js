@@ -110,6 +110,11 @@ window.addEventListener('navi:places',()=>{if(open)render();});
 $('wxX').addEventListener('click',close);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)close();});
 document.addEventListener('pointerdown',e=>{if(open&&!e.target.closest('#wxPanel,#wxChip'))close();});
+/* The sky and temperature at one hour, for NAVI's evening (tonight.js): null when the forecast read is for somewhere else or stops before. */
+window.NAVI_WX={at(date,min,xy){
+  if(!wx||!wx.hourly||Math.abs(wx.latitude-xy[1])>.6||Math.abs(wx.longitude-xy[0])>.6)return null;
+  const i=wx.hourly.time.indexOf(`${date}T${String(Math.floor(min/60)%24).padStart(2,'0')}:00`);
+  return i<0||wx.hourly.temperature_2m[i]==null?null:{t:Math.round(wx.hourly.temperature_2m[i]),sky:SKY(wx.hourly.weather_code[i])};}};
 if(map.loaded())weather();else map.on('load',()=>weather());
 /* Light or dark switched: the UV dot, number and bars take the new greys, without typing the rundown again. */
 addEventListener('navitheme',()=>{pill();$('wxBody').querySelectorAll('[data-uv]').forEach(n=>{const u=UV(+n.dataset.uv);if(n.tagName==='B')n.style.color=u.t||u.c;else n.style.background=u.c;});});

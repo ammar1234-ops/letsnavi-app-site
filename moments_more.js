@@ -408,7 +408,7 @@
     return { v: 1, k: 'day', m: o.m, t: `${dayLabel(o.date) || 'A day'} in ${cityName(o.m)}`, o: keep, h: [day.travel, day.ends, day.spend || 0],
       s: day.stops.map(s => { const ev = s.kind === 'event', p = ev ? s.e.properties : s.f.properties;
         return { n: String(ev ? p.t : p.n).slice(0, 120), c: String(p.c || '').slice(0, 40), tm: clk(s.arr), x: r5(s.xy[0]), y: r5(s.xy[1]), k: ev ? 'event' : 'place', i: ev ? null : p.i, u: !ev && p.id && UUID.test(p.id) ? p.id : null,
-          a: s.arr, d: s.stay, r: Math.round(s.tr || 0), l: s.lm, e: ev ? String(p.s).slice(0, 40) : undefined }; }) };
+          a: s.arr, d: s.stay, r: Math.round(s.tr || 0), l: s.lm, e: ev ? String(p.s).slice(0, 40) : undefined, v: ev && p.v ? String(p.v).slice(0, 80) : undefined }; }) };
   }
   async function naviPayload(box) {
     const stops = [...box.querySelectorAll('.cc-stop')], here = (typeof current !== 'undefined' && current) || '';
@@ -453,7 +453,7 @@
     const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', num = v => typeof v === 'number' && isFinite(v);
     const s = j.s.map(x => x && typeof x === 'object' ? { n: str(x.n, 120), c: str(x.c, 40), tm: str(x.tm, 20), k: x.k === 'event' ? 'event' : 'place',
       x: num(x.x) && Math.abs(x.x) <= 180 ? x.x : null, y: num(x.y) && Math.abs(x.y) <= 90 ? x.y : null, i: Number.isInteger(x.i) ? x.i : null, u: typeof x.u === 'string' && UUID.test(x.u) ? x.u : null,
-      a: num(x.a) ? x.a : null, d: num(x.d) ? x.d : null, r: num(x.r) ? x.r : 0, l: ['walk', 'drive', 'transit'].includes(x.l) ? x.l : null, e: str(x.e, 40) } : null).filter(x => x && x.n);
+      a: num(x.a) ? x.a : null, d: num(x.d) ? x.d : null, r: num(x.r) ? x.r : 0, l: ['walk', 'drive', 'transit'].includes(x.l) ? x.l : null, e: str(x.e, 40), v: str(x.v, 80) } : null).filter(x => x && x.n);
     if (!s.length) return null;
     let o = null;
     if (j.k === 'day' && j.o && typeof j.o === 'object') {

@@ -52,7 +52,7 @@ const link = vm.runInNewContext(`${cut(mm, '  const b64 = s =>', '  const cityNa
   ${cut(mm, '  function readShared', '  function openShared')}
   ({ dayPayload, planUrl, readShared })`, { btoa, atob, escape, unescape, encodeURIComponent, decodeURIComponent, SITE: 'https://x.test/' });
 const place = (i, x) => ({ geometry: { coordinates: [x, 29.76] }, properties: { m: 'houston-tx', i, n: `Place ${i}`, c: 'Shopping' } });
-const show = { geometry: { coordinates: [-95.36, 29.75] }, properties: { m: 'houston-tx', t: 'Late show', s: '2026-12-26T02:00:00Z', c: 'Music' } };
+const show = { geometry: { coordinates: [-95.36, 29.75] }, properties: { m: 'houston-tx', t: 'Late show', s: '2026-12-26T02:00:00Z', c: 'Music', v: 'The Hall' } };
 const places = [place(1, -95.37), place(2, -95.35)], HOME = [-95.51234, 29.61234];
 const o = { m: 'houston-tx', ints: ['Shopping', 'Music'], date: '2026-12-25', wd: 4, start: 600, end: 1320, mode: 'drive', maxLeg: 25, limit: 0, origin: HOME };
 const day = { o, travel: 21, ends: 1310, spend: 40, stops: [
@@ -71,7 +71,10 @@ test('a friend opens the same day, stop for stop and time for time', () => {
 });
 test('a place that is gone sends the plan back to be built again', () => {
   const sp = opened(); assert.equal(rebuild(places.slice(1), [show])(sp.o, sp, {}), null);
-  assert.equal(rebuild(places, [])(sp.o, sp, {}), null);
+});
+test('a show from the live feed travels in the link itself', () => {
+  const sp = opened(), d = rebuild(places, [])(sp.o, sp, {}), e = d.stops[2];
+  assert.equal(e.id, 'e:Late show2026-12-26T02:00:00Z'); assert.equal(e.e.properties.v, 'The Hall'); assert.deepEqual([...e.xy], [-95.36, 29.75]);
 });
 test('a link made before today still opens', () => {
   const p = JSON.parse(JSON.stringify(link.dayPayload(day))); delete p.h; p.s.forEach(x => ['a', 'd', 'r', 'l', 'e'].forEach(k => delete x[k]));

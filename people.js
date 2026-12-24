@@ -19,6 +19,7 @@
     table: [[A, -10, 'down'], [B, 10, 'wave']],
     look: [[D, 0, 'look']],
     friends: [[A, -7, 'wave2'], [D, 7, 'wave']],
+    party: [[C, -15, 'cheer'], [A, -5, 'wave2'], [D, 5, 'cheer'], [B, 15, 'wave']],
     postcard: [[A, -13, 'map'], [D, -1, 'wave'], [B, 12, 'camera']]
   };
   const f1 = n => Math.round(n * 10) / 10;

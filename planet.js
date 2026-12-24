@@ -63,9 +63,10 @@
     const p = r.j, n = p.places_explored, next = (p.badges || []).find(b => !b.earned), left = next ? next.places_required - n : 0, list = latest(p);
     L.body.innerHTML = `<div class="nvpl-page">${svg(n, { walk: true, width: 320 })}<h3>${n ? esc(places(n).slice(0, -1)) : 'Your planet is ready'}</h3>
       <p>${esc(n ? line(n).slice(places(n).length + 1) : line(0))}${next && left > 0 ? ` ${left} more to earn ${esc(next.title)}.` : ''}</p>
-      <button type="button" class="plgo" data-find>Find a new place</button>${n ? '<button type="button" class="plgo ghost" style="margin-top:10px" data-send>Send as a postcard</button>' : ''}
+      <button type="button" class="plgo" data-find>Find a new place</button>${n ? '<button type="button" class="plgo ghost" style="margin-top:10px" data-send>Send as a postcard</button>' : ''}<button type="button" class="plgo ghost" style="margin-top:10px" data-pass>City passport</button>
       ${list.length ? `<h3 class="pfsec">Latest places</h3><div class="pfblock">${list.map(e => `<div class="pfrow"><span>${esc(e.place_name)}</span></div>`).join('')}</div>` : ''}</div>`;
     L.body.querySelector('[data-find]').addEventListener('click', () => { document.querySelectorAll('body>.nvs-layer').forEach(x => { const b = x.querySelector('[data-back]'); if (b) b.click(); }); try { openTab('explore'); } catch (e) {} });
+    L.body.querySelector('[data-pass]').addEventListener('click', () => window.NAVI_PASSPORT && NAVI_PASSPORT.open());
     const send = L.body.querySelector('[data-send]'); if (send) send.addEventListener('click', () => window.NAVI_POSTCARD && NAVI_POSTCARD.planet(n));
   }
   let turn = 0;

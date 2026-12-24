@@ -1841,7 +1841,7 @@ html body #toast{z-index:95}
   </div>
 </div>
 <script src="look/splash.js?v=0a7a0853"></script>
-<script src="auth_state.js?v=0a7a0853"></script>
+<script src="auth_state.js?v=20261224-sweep1"></script>
 <script src="demo.js?v=0a7a0853"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="tour_core.js?v=0a7a0853"></script>
@@ -4639,7 +4639,7 @@ function sharedDay(o,sh,D){
   const stops=[];
   for(const x of sh.s){
     if(x.a==null||x.d==null)return null;
-    const ev=x.k==='event',e=ev?(window.NAVI_EVENTS?window.NAVI_EVENTS.features:[]).find(q=>q.properties.m===o.m&&q.properties.t.slice(0,120)===x.n&&String(q.properties.s)===x.e):null;
+    const ev=x.k==='event',e=ev?(window.NAVI_EVENTS?window.NAVI_EVENTS.features:[]).find(q=>q.properties.m===o.m&&q.properties.t.slice(0,120)===x.n&&String(q.properties.s)===x.e)||(x.e&&x.x!=null?{geometry:{type:'Point',coordinates:[x.x,x.y]},properties:{t:x.n,n:x.n,c:x.c||'Event',m:o.m,s:x.e,v:x.v}}:null):null;
     const same=q=>q.properties.m===o.m&&q.properties.n.slice(0,120)===x.n,all=ev?[]:window.NAVI_PLACES.features;
     const f=ev?null:all.find(q=>q.properties.i===x.i&&same(q))||all.find(q=>same(q)&&x.x!=null&&KM(q.geometry.coordinates,[x.x,x.y])<0.15);
     if(!e&&!f)return null;
@@ -4808,12 +4808,14 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="account_more.js?v=20261224-sweep1"></script>
 <script src="planet.js?v=20261224-sweep1"></script>
 <script src="postcard.js?v=20261224-sweep1"></script>
+<script src="passport.js?v=20261224-sweep1"></script>
 <script src="moments_more.js?v=20261224-sweep1"></script>
 <script src="film.js?v=0a7a0853"></script>
 <!-- scenes.js only says which scene a place gets (sceneOf); its flat drawings stay off. scenes3d.js draws the tour's scene on the map, in 3D. -->
 <script src="scenes.js?v=0a7a0853"></script>
 <script src="scenes3d.js?v=0a7a0853"></script>
-<script src="weather.js?v=0a7a0853"></script>
+<script src="weather.js?v=20261224-sweep1"></script>
+<script src="tonight.js?v=20261224-sweep1"></script>
 <script src="metro.js?v=20261224-sweep1"></script>
 <script src="listing.js?v=20261224-sweep1"></script>
 <script src="cardscene.js?v=0a7a0853"></script>
