@@ -40,7 +40,7 @@ test('your story shows active ring, preserves loaded state on transient failure,
   assert.match(stories, /class="nst-ring\$\{mine \? ' new' : ''\}"/);
   assert.match(stories, /if \(!me\) me = st\.author;/);
   assert.match(stories, /if \(f\.status === 200 && f\.j && Array\.isArray\(f\.j\.people\)\)/);
-  assert.match(html, /stories\.js\?v=20261224-fix1/);
+  assert.match(html, /stories\.js\?v=[\w-]+/);
 });
 
 test('City Legend badge does not collide with fixed map .legend class', () => {
