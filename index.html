@@ -1844,7 +1844,7 @@ html body #toast{z-index:95}
 <script src="auth_state.js?v=20261224-sweep1"></script>
 <script src="demo.js?v=0a7a0853"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="tour_core.js?v=0a7a0853"></script>
+<script src="tour_core.js?v=20261224-errand1"></script>
 <!-- The start city's places, or every city's (see NAVI_START in <head>). Written here so it still runs before the app script, as data.js did. -->
 <script>document.write('<script src="'+window.NAVI_DATA_URL+'"><\/script>');</script>
 <!-- If a city's file did not arrive, every city's places instead, so the map still works. -->
@@ -4177,7 +4177,7 @@ function buildDay(o,D){
       if(tr>o.maxLeg||st<t+tr||st>t+tr+90||st+60>o.end+60||(food&&meals.has(mealOf(st))))continue;
       const sc=6-(st-t-tr)/45;if(sc>bs){bs=sc;best={kind:'event',id,e,tr,arr:st,stay:STAY[p.c]||110,cost};}}
     if(!best)for(const f of feats){const p=f.properties,id='p:'+p.i;if(p.c!==want||used.has(id)||plan.banned.has(id)||(p.ra||0)<4)continue;
-      const d=D[p.i]||{},cost=T.stopCost({pl:d.pl});if(!T.fits(spent,cost,cap)||(food&&!dietOk(o.diet,p,d)))continue;
+      const d=D[p.i]||{},cost=T.stopCost({pl:d.pl});if(T.isErrand(p.n,d.pt)||!T.fits(spent,cost,cap)||(food&&!dietOk(o.diet,p,d)))continue;
       const tr=travel(at,f.geometry.coordinates,o.mode);if(tr>o.maxLeg)continue;
       // never back to where an earlier stop was: the route moves on instead of zigzagging over itself
       if(stops.some((s,j)=>j<stops.length-1&&KM(s.xy,f.geometry.coordinates)<0.15))continue;
@@ -4786,11 +4786,12 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="account_core.js?v=0a7a0853"></script>
 <script src="navi_api.js?v=20261224-sweep1"></script>
 <script src="people.js?v=20261224-sweep1"></script>
-<script src="social.js?v=20261224-sweep1"></script>
-<script src="profile_social.js?v=20261224-sweep1"></script>
+<script src="voice.js?v=20261224-voice1"></script>
+<script src="social.js?v=20261224-orbit1"></script>
+<script src="profile_social.js?v=20261224-orbit1"></script>
 <script src="settings.js?v=20261224-story1"></script>
-<script src="stories.js?v=20261224-story1"></script>
-<script src="follows.js?v=20261224-story1"></script>
+<script src="stories.js?v=20261224-orbit1"></script>
+<script src="follows.js?v=20261224-orbit1"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
 window.NAVI_REWARDS_ON=false;</script>
@@ -4807,7 +4808,7 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="door.js?v=20261224-sweep1"></script>
 <script src="account_more.js?v=20261224-sweep1"></script>
 <script src="planet.js?v=20261224-sweep1"></script>
-<script src="postcard.js?v=20261224-sweep1"></script>
+<script src="postcard.js?v=20261224-card2"></script>
 <script src="passport.js?v=20261224-sweep1"></script>
 <script src="moments_more.js?v=20261224-sweep1"></script>
 <script src="film.js?v=0a7a0853"></script>

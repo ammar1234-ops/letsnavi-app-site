@@ -53,7 +53,7 @@ test('5. Profile grid enforces uniform 3:4 aspect-ratio with absolute object-fit
 
 test('6. Video posting & composer 3:4 locked stage sizing', () => {
   const stories = read('stories.js');
-  assert.match(stories, /accept="image\/\*,video\/mp4,video\/quicktime,video\/webm"/);
+  assert.match(stories, /accept="\$\{orbit && films \? '' : 'image\/\*,'\}video\/mp4,video\/quicktime,video\/webm"/);
   assert.match(stories, /class="ig-stage-vid"/);
   assert.match(stories, /width\s*=\s*`min\(100%, calc\(54vh \* \$\{RATIO_NUM\}\)\)`/);
   assert.match(stories, /MAX_VIDEO_BYTES = 50 \* 1024 \* 1024/);

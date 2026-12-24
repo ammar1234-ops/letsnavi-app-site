@@ -124,6 +124,8 @@
   @media (hover:hover){.ig-create-row:hover{background:#121318}html[data-theme=light] .ig-create-row:hover{background:#f4f4f7}}
   .ig-create-row:active{background:#121318}
   html[data-theme=light] .ig-create-row:active{background:#f4f4f7}
+  .ig-create-row small{display:block;margin-top:4px;color:var(--muted,#9b9ba1);font:500 13px/1.2 Inter,system-ui,sans-serif}
+  .nst-plus::after,.pfscam::after{content:"";position:absolute;inset:-4px}
   .ig-create-row svg{width:22px;height:22px;flex:none;opacity:.92}
   .ig-comp{position:fixed;inset:0;z-index:76;background:var(--ink,#050506);color:#fff;display:flex;flex-direction:column;padding-top:var(--ln-top,env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
   .ig-comp [hidden]{display:none!important}
@@ -134,9 +136,10 @@
   html[data-theme=light] .ig-top-btn{border-color:#e4e5ea;background:#fff}
   .ig-top-title{font:700 16px/1.2 var(--mono,Inter,system-ui,sans-serif)}
   .ig-next{height:38px;padding:0 18px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 14px/1 var(--mono,Inter,system-ui,sans-serif);cursor:pointer}
+  .ig-next[hidden]{display:block!important;visibility:hidden} /* keeps the title in the middle */
   .ig-next:disabled{opacity:.35;cursor:default}
   .ig-stage-wrap{padding:6px 16px 14px;flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
-  .ig-stage{position:relative;align-self:center;width:min(100%,calc(54vh * 0.75));max-width:100%;aspect-ratio:3/4;max-height:54vh;border-radius:22px;border:1.5px solid rgba(255,255,255,.24);background:#09090b;display:grid;place-items:center;overflow:hidden;touch-action:none;transition:width .18s cubic-bezier(.22,1,.36,1),border-color .15s ease,box-shadow .15s ease}
+  .ig-stage{position:relative;flex:none;align-self:center;width:min(100%,calc(54vh * 0.75));max-width:100%;aspect-ratio:3/4;max-height:54vh;border-radius:22px;border:1.5px solid rgba(255,255,255,.24);background:#09090b;display:grid;place-items:center;overflow:hidden;touch-action:none;transition:width .18s cubic-bezier(.22,1,.36,1),border-color .15s ease,box-shadow .15s ease}
   html[data-theme=light] .ig-stage{border-color:rgba(17,18,22,.18);background:#fff}
   .ig-stage.snap-edge{border-color:#00e5ff;box-shadow:0 0 0 1px rgba(0,229,255,.45)}
   .ig-stage img,.ig-stage video{width:100%;height:100%;object-fit:cover;display:block;touch-action:none;cursor:grab;transform-origin:center center;will-change:transform;box-shadow:0 0 0 1px rgba(255,255,255,.38)}
@@ -189,7 +192,7 @@
   .ig-thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:#141417}
   .ig-cap-row textarea{flex:1;min-height:76px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
   .ig-cap-inline{margin-top:12px}
-  .ig-cap-inline textarea{width:100%;box-sizing:border-box;min-height:84px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
+  .ig-cap-inline textarea{width:100%;box-sizing:border-box;min-height:44px;border:0;background:transparent;color:inherit;font:15px/1.45 Inter,system-ui,sans-serif;resize:none;outline:none}
   .ig-aud-card{margin-top:10px;display:flex;flex-direction:column;gap:8px}
   .ig-aud-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 15px Inter,system-ui,sans-serif}
   .ig-aud-pills{display:flex;gap:6px}
@@ -198,7 +201,8 @@
   html[data-theme=light] .ig-aud-pills button{border-color:#d6d7dd;color:#5a5d66}
   html[data-theme=light] .ig-aud-pills button[aria-pressed=true]{color:#111216}
   .ig-aud-note{font:500 12px/1.35 Inter,system-ui,sans-serif;color:var(--muted,#9b9ba1)}
-  .ig-step1-acts{display:flex;gap:10px;margin-top:12px}
+  .ig-step1-acts{display:flex;gap:10px;margin-top:12px;position:sticky;bottom:-14px;z-index:7;margin-left:-16px;margin-right:-16px;padding:12px 16px 14px;background:var(--ink,#050506)}
+  html[data-theme=light] .ig-step1-acts{background:#f6f6f8}
   .ig-prev-btn:disabled{opacity:.4;cursor:default}
   .ig-opt-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:2px 0;border:0;background:transparent;color:inherit;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
   .ig-opt-row small{color:var(--muted,#9b9ba1);font-weight:500;font-size:13px}
@@ -354,6 +358,7 @@
      with a place from LETSNAVI's own places, found by typing its name (GET /api/places/search in the map's city); an experience's
      place can be added or changed later from its menu (PATCH /api/moments/{id}). */
   const IG_POST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>';
+  const IG_ORBIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10.2" ry="4.2" transform="rotate(-32 12 12)"/></svg>';
   const IG_STORY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="3.5 3.5"/><path d="M12 8v8M8 12h8"/></svg>';
   const IG_BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
   const IG_FIT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>';
@@ -421,18 +426,25 @@
     });
     document.body.appendChild(bg);
   }
-  function shareMenu(extra = []) {
+  /* The plus at the top left of Profile and Community: always there, story up or not (Ammar, 24 Dec 2026). "Orbit" is LETSNAVI's own
+     name for a short video: any video post is one. */
+  const create = () => shareMenu([], ['experience', 'orbit', 'story']);
+  function shareMenu(extra = [], order = ['story', 'experience', 'orbit']) {
     if (!signedIn()) { signin(); return; }
     const bg = document.createElement('div');
     bg.className = 'ig-sheet-bg';
     const drafts = readDrafts();
     const draftRow = drafts.length ? `<button type="button" class="ig-create-row" data-drafts>${IG_POST}<span>Drafts (${drafts.length})</span></button>` : '';
     const extraHtml = extra.map((x, i) => `<button type="button" class="ig-create-row" data-extra="${i}">${IG_STORY}<span>${esc(x.label)}</span></button>`).join('');
+    const kinds = {
+      story: `<button type="button" class="ig-create-row" data-kind="story">${IG_STORY}<span>Add to story<small>Up for 24 hours</small></span></button>`,
+      experience: `<button type="button" class="ig-create-row" data-kind="experience">${IG_POST}<span>Make a post<small>A photo on your profile</small></span></button>`,
+      orbit: `<button type="button" class="ig-create-row" data-kind="orbit">${IG_ORBIT}<span>Make an Orbit<small>A short video, up to 60 seconds</small></span></button>`,
+    };
     bg.innerHTML = `<div class="ig-sheet" role="dialog" aria-label="Create">
       <div class="ig-handle"></div>
       <div class="ig-sheet-title">Create</div>
-      <button type="button" class="ig-create-row" data-kind="story">${IG_STORY}<span>Add to story</span></button>
-      <button type="button" class="ig-create-row" data-kind="experience">${IG_POST}<span>Make a post</span></button>
+      ${order.map(k => kinds[k]).join('')}
       ${draftRow}
       ${extraHtml}
     </div>`;
@@ -533,21 +545,23 @@
   }
   function share(kind, initialFile, draft) {
     if (!signedIn()) { signin(); return; }
-    const story = kind === 'story';
+    const story = kind === 'story', orbit = kind === 'orbit';
+    // an iPhone app without microphone permission is closed by iOS when it films, so there the video is filmed first and chosen here (voice.js)
+    const films = !!(window.NAVI_VOICE && NAVI_VOICE.canRecord());
     const fileId = 'igFile_' + Math.random().toString(36).slice(2, 8);
     const comp = document.createElement('div');
     comp.className = 'ig-comp';
     comp.setAttribute('role', 'dialog');
-    comp.setAttribute('aria-label', story ? 'New story' : 'New post');
+    comp.setAttribute('aria-label', story ? 'New story' : orbit ? 'New Orbit' : 'New post');
     comp.innerHTML = `
       <div class="ig-top">
         <button type="button" class="ig-top-btn" data-close aria-label="Close">${X}</button>
-        <span class="ig-top-title">${story ? 'New story' : 'New post'}</span>
+        <span class="ig-top-title">${story ? 'New story' : orbit ? 'New Orbit' : 'New post'}</span>
         <button type="button" class="ig-next" data-next disabled>${story ? 'Share' : 'Next'}</button>
       </div>
       <div class="ig-stage-wrap" data-pane="1">
         <div class="ig-stage" data-stage>
-          <input id="${fileId}" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" class="ig-file">
+          <input id="${fileId}" type="file" accept="${orbit && films ? '' : 'image/*,'}video/mp4,video/quicktime,video/webm" class="ig-file">
           <img alt="" hidden>
           <video class="ig-stage-vid" playsinline webkit-playsinline muted loop hidden></video>
           <span class="ig-vid-dur" data-vid-dur hidden></span>
@@ -557,7 +571,7 @@
             <span class="ig-tick-t"></span><span class="ig-tick-b"></span>
             <span class="ig-tick-l"></span><span class="ig-tick-r"></span>
           </div>
-          <label for="${fileId}" class="ig-stage-empty">${CAM}<span>Tap to choose a photo or video</span></label>
+          <label for="${fileId}" class="ig-stage-empty">${CAM}<span>${orbit ? `${films ? 'Tap to choose or film a video' : 'Tap to choose a video'}<br><small style="font-weight:500">${films ? 'Up to 60 seconds. Upright looks best.' : 'Film it with your Camera first, up to 60 seconds.'}</small>` : 'Tap to choose a photo or video'}</span></label>
           <div class="ig-stage-busy" data-stage-busy hidden><span class="nst-spin"></span><span data-busy-txt>Loading…</span></div>
           <button type="button" class="ig-fit-btn" data-fit hidden aria-pressed="false" aria-label="Toggle fit or full screen">${IG_FIT}</button>
         </div>
@@ -632,6 +646,12 @@
       stage.style.aspectRatio = ratio;
       stage.style.width = `min(100%, calc(54vh * ${RATIO_NUM}))`;
     }
+    // a video's stage takes the video's own shape (between 9:16 and 16:9), so nothing you filmed is cut off; a photo post stays 3:4
+    let vidRatio = 0;
+    const setShape = r => { vidRatio = r; if (story) return; const a = r || RATIO_NUM;
+      stage.style.aspectRatio = r ? String(a.toFixed(4)) : ratio; stage.style.width = `min(100%, calc(54vh * ${a.toFixed(4)}))`; };
+    const heading = () => (story ? 'New story' : isVid || orbit ? 'New Orbit' : 'New post');
+    if (orbit) { setShape(9 / 16); [saveDraft1Btn, saveDraftBtn].forEach(b => { if (b) b.hidden = true; }); } // drafts keep photos only
     const MUTE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>';
     const SOUND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>';
     let file = null, isVid = false, cachedStageW = 0, cachedStageH = 0, place = (draft && draft.place) || null, step = 1, previewUrl = '', previewBlobUrl = '', draftId = (draft && draft.id) || '', visibility = (draft && draft.visibility) || 'public';
@@ -869,6 +889,7 @@
     const setFile = async raw => {
       if (!raw) return;
       note1.hidden = true;
+      if (orbit && !isVideoFile(raw)) { note1.textContent = 'An Orbit is a video. To share a photo, make a post.'; note1.hidden = false; return; }
       if (isVideoFile(raw)) {
         const maxSec = story ? 30 : 60;
         if (raw.size > MAX_VIDEO_BYTES) {
@@ -890,9 +911,10 @@
         }
         if (meta.dur > maxSec + 0.5) {
           URL.revokeObjectURL(probeUrl);
-          note1.textContent = story ? 'Story videos can be up to 30 seconds.' : 'Post videos can be up to 60 seconds.'; note1.hidden = false; return;
+          note1.textContent = story ? 'Story videos can be up to 30 seconds.' : 'Orbits can be up to 60 seconds.'; note1.hidden = false; return;
         }
         isVid = true; file = raw;
+        setShape(meta.w && meta.h ? Math.max(9 / 16, Math.min(16 / 9, meta.w / meta.h)) : 9 / 16); titleEl.textContent = heading();
         if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {}
         previewUrl = probeUrl;
         resetCrop();
@@ -906,7 +928,8 @@
         try {
           const pv = document.createElement('video');
           pv.muted = true; pv.playsInline = true; pv.src = previewUrl;
-          pv.onloadeddata = () => {
+          pv.onloadeddata = () => { pv.currentTime = Math.min(0.5, (meta.dur || 1) / 2); }; // the very first frame is often black
+          pv.onseeked = () => {
             try {
               const c = document.createElement('canvas'); c.width = 160; c.height = 160;
               const cx = c.getContext('2d');
@@ -922,7 +945,7 @@
         if (post1Btn) post1Btn.disabled = false;
         return;
       }
-      isVid = false;
+      isVid = false; setShape(0); titleEl.textContent = heading();
       if (vid) { try { vid.pause(); } catch (e) {} vid.hidden = true; vid.removeAttribute('src'); }
       if (vidDur) vidDur.hidden = true;
       if (vidMute) vidMute.hidden = true;
@@ -1034,7 +1057,7 @@
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (e) {}
         if (draftId) deleteDraft(draftId);
         if (story && r.j) mergeStory(r.j);
-        cleanup(); said(story ? 'Your story is up for 24 hours.' : place ? `Your post at ${place.name} is up.` : 'Your post is up.');
+        cleanup(); said(story ? 'Your story is up for 24 hours.' : isVid ? (place ? `Your Orbit at ${place.name} is up.` : 'Your Orbit is up.') : place ? `Your post at ${place.name} is up.` : 'Your post is up.');
         if (story) load();
         try { window.NAVI_PROFILE && NAVI_PROFILE.reload && NAVI_PROFILE.reload(); } catch (e) {}
         try { const t = document.querySelector('#pgCommunity:not([hidden]) .cmtabs [aria-selected="true"]'); if (t && !story) t.click(); } catch (e) {}
@@ -1074,7 +1097,7 @@
           <span class="nst-av">${face(author)}</span>
           <div><span>${esc(author.username || author.display_name || 'You')}</span>${locHtml}</div>
         </div>
-        <div class="ig-preview-media" style="aspect-ratio:3/4">
+        <div class="ig-preview-media" style="aspect-ratio:${isVid && vidRatio ? vidRatio.toFixed(4) : '3/4'}">
           ${isVid
             ? `<video src="${esc(previewBlobUrl)}" playsinline webkit-playsinline muted loop autoplay controls></video>`
             : `<img src="${esc(previewBlobUrl)}" alt="Post preview">`}
@@ -1090,12 +1113,12 @@
     closeBtn.addEventListener('click', () => {
       if (step === 3) {
         step = 2; pane3.hidden = true; pane2.hidden = false; previewBtn.hidden = false;
-        titleEl.textContent = 'New post'; note3.hidden = true;
+        titleEl.textContent = heading(); note3.hidden = true;
       } else if (step === 2) {
         step = 1; pane1.hidden = false; pane2.hidden = true; foot.hidden = true;
         closeBtn.innerHTML = X; nextBtn.hidden = false;
       } else if (file) {
-        S().menu(isVid ? 'Discard video?' : 'Save draft?', isVid
+        S().menu(isVid ? 'Discard this Orbit?' : 'Save draft?', isVid
           ? [{ label: 'Discard', danger: true, run: cleanup }]
           : [{ label: 'Save draft', run: saveDraft }, { label: 'Discard', danger: true, run: cleanup }]);
       } else cleanup();
@@ -1106,7 +1129,7 @@
       if (stage.clientHeight) cachedStageH = stage.clientHeight;
       step = 2; pane1.hidden = true; pane2.hidden = false; pane3.hidden = true; foot.hidden = false; previewBtn.hidden = false;
       if (saveDraftBtn) saveDraftBtn.hidden = isVid;
-      titleEl.textContent = 'New post';
+      titleEl.textContent = heading();
       closeBtn.innerHTML = IG_BACK; nextBtn.hidden = true;
       setTimeout(() => cap.focus(), 50);
     });
@@ -1149,7 +1172,7 @@
     });
     setTimeout(() => { ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }, 50);
   }
-  window.NAVI_SHARE = { menu: shareMenu, share, pickPlace, editPlace, editCaption };
+  window.NAVI_SHARE = { menu: shareMenu, create, share, pickPlace, editPlace, editCaption };
 
   const ago = t => { const m = Math.max(1, Math.round((Date.now() - new Date(t)) / 60000)); return m < 60 ? m + 'm' : Math.round(m / 60) + 'h'; };
 

@@ -24,6 +24,8 @@
   const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
   const RX_EMOJIS = ['❤️', '😂', '😮', '😢', '👏', '🔥'];
   const I = {
+    orbit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10.2" ry="4.2" transform="rotate(-32 12 12)"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     camera: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     mute: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>',
     sound: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>',
@@ -72,6 +74,12 @@
   .nvs-av img{width:100%;height:100%;object-fit:cover}
   .nvs-ph b{font-size:14px}.nvs-ph small{display:block;color:var(--muted,#9b9ba1);font-size:12px;margin-top:2px}
   .nvs-media{position:relative;width:100%;aspect-ratio:3/4;background:#09090b;overflow:hidden}
+  .nvs-orbit{max-height:calc(100vh - 250px)}
+  .nvs-orbit-tag{position:absolute;left:12px;top:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px 0 8px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;font:600 12px/1 Inter,system-ui,sans-serif;pointer-events:none}
+  .nvs-orbit-tag svg{width:17px;height:17px}
+  /* the city's name needs the room on a phone; the tab below already says Community */
+  @media (max-width:440px){.cmbar .cmeye{display:none}}
+  .nvs-new::after{content:"";position:absolute;inset:-3px}
   .nvs-img,.nvs-vid{display:block;width:100%;height:100%;object-fit:cover;background:var(--fill-2,#15161b)}
   .nvs-vid-mute{position:absolute;right:12px;bottom:12px;width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;cursor:pointer;z-index:2;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .nvs-acts{display:flex;align-items:center;gap:16px;padding:10px 12px 4px}
@@ -125,8 +133,6 @@
   .nvs-b-media img,.nvs-b-media video{display:block;width:100%;max-width:248px;max-height:320px;object-fit:cover;border-radius:16px;background:#09090b}
   .nvs-b-txt{margin-top:6px;white-space:pre-wrap}
   .nvs-b.nvs-imgonly .nvs-b-txt{display:none}
-  .nvs-b-voice{display:inline-flex;align-items:center;gap:8px;font:600 14px/1.2 Inter,system-ui,sans-serif}
-  .nvs-b-voice audio{max-width:196px;height:32px}
   .nvs-rx-chips{position:absolute;bottom:-13px;right:8px;display:flex;gap:4px;z-index:2}
   .nvs-b.me .nvs-rx-chips{right:auto;left:8px}
   .nvs-rx-chip{display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 7px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:#121318;color:#fff;font:600 12px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35)}
@@ -412,12 +418,23 @@
     }
     container.querySelectorAll('.nvs-vid').forEach(v => feedVidIO.observe(v));
   }
+  /* The server keeps no cover picture for a video, so its square in a grid was plain black: a still frame from the video itself, loaded
+     only when the square comes on screen. */
+  function covers(box) {
+    const tiles = [...box.querySelectorAll('[data-cover]')]; if (!tiles.length) return;
+    const put = t => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = t.dataset.cover + '#t=0.5'; v.addEventListener('error', () => v.remove()); t.appendChild(v); };
+    if (!window.IntersectionObserver) return;
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); put(e.target); } }));
+    tiles.forEach(t => io.observe(t));
+  }
+  /* An Orbit (a short video) shows whole, upright or sideways, at the shape it was filmed. */
+  const orbitShape = m => (+m.photo_width > 0 && +m.photo_height > 0 ? ` style="aspect-ratio:${Math.max(9 / 16, Math.min(16 / 9, m.photo_width / m.photo_height)).toFixed(4)}"` : '');
   function card(m) {
     const a = m.author || {}, liked = !!m.liked_by_me;
     const locLabel = (m.place && m.place.name) || (m.location && (m.location.name || m.location.text)) || '';
     const isVid = isVideoUrl(m.photo_url);
     const mediaHtml = isVid
-      ? `<div class="nvs-media"><video class="nvs-vid" src="${esc(m.photo_url)}" playsinline webkit-playsinline muted loop preload="metadata"${m.poster_url ? ` poster="${esc(m.poster_url)}"` : ''}></video><button type="button" class="nvs-vid-mute" data-vmute aria-label="Unmute video">${I.mute}</button></div>`
+      ? `<div class="nvs-media nvs-orbit"${orbitShape(m)}><span class="nvs-orbit-tag">${I.orbit}Orbit</span><video class="nvs-vid" src="${esc(m.photo_url)}" playsinline webkit-playsinline muted loop preload="metadata"${m.poster_url ? ` poster="${esc(m.poster_url)}"` : ''}></video><button type="button" class="nvs-vid-mute" data-vmute aria-label="Unmute video">${I.mute}</button></div>`
       : `<div class="nvs-media"><img class="nvs-img" src="${esc(m.photo_url)}" alt="${esc(m.caption || 'Moment')}" loading="lazy" decoding="async"></div>`;
     return `<article class="nvs-post" data-id="${esc(m.id)}">
       <div class="nvs-ph">${avatar(a)}<div><b>${esc(a.username || '')}</b>${locLabel ? `<small>${esc(locLabel)}</small>` : ''}</div><button type="button" class="nvs-dots" data-menu aria-label="More options for this moment">${I.dots}</button></div>
@@ -528,7 +545,7 @@
     L.body.innerHTML = all.map(n => {
       const who = n.actor ? `<b>${esc(n.actor.username)}</b> ` : '';
       const rawPrev = n.text || n.preview || n.body || n.comment_text || n.snippet || (n.actor && n.title ? n.title : '');
-      const prev = rawPrev && /^\[\[voice:/.test(rawPrev) ? 'Voice note' : rawPrev;
+      const prev = rawPrev && /^\[\[voice:/.test(rawPrev) ? 'Voice message' : rawPrev;
       const what = n.points ? `You earned ${n.points} XP${n.title ? ` at ${esc(n.title)}` : ''}` : n.title && !n.actor ? esc(n.title) : (WHAT[n.kind] || 'sent you an update');
       return `<div class="nvs-row${n.read ? '' : ' unread'}">${n.actor ? avatar(n.actor) : '<span class="nvs-av">✦</span>'}<div class="t">${who}${what}${prev ? `<span style="display:block;color:var(--muted,#9b9ba1);font-size:13px;margin-top:2px">“${esc(String(prev).slice(0, 120))}”</span>` : ''}<small>${ago(n.created_at)}</small></div>${n.read ? '' : '<span class="u"></span>'}</div>`;
     }).join('');
@@ -551,7 +568,7 @@
     const paintInbox = () => {
       L.body.innerHTML = all.map(c => {
         const rawTxt = c.last_text || (c.last_message && c.last_message.text) || c.preview || '';
-        const msgPrev = rawTxt && /^\[\[voice:/.test(rawTxt) ? 'Voice note' : (rawTxt || kinds[c.last_kind] || 'Tap to view messages');
+        const msgPrev = rawTxt && /^\[\[voice:/.test(rawTxt) ? 'Voice message' : (rawTxt || kinds[c.last_kind] || 'Tap to view messages');
         const stInfo = window.NAVI_STORIES && NAVI_STORIES.forUserSync ? NAVI_STORIES.forUserSync(c.person.id) : null;
         const stCls = stInfo && stInfo.has ? (stInfo.unseen ? ' has-story unseen' : ' has-story') : '';
         return `<div class="nvs-row${c.unread ? ' unread' : ''}" data-c="${esc(c.id)}" role="button" tabindex="0"><button type="button" class="nvs-ib-av${stCls}" data-pav="${esc(c.person.id)}" aria-label="${stInfo && stInfo.has ? 'View story' : 'View profile'}">${avatar(c.person)}</button><div class="t"><b>${esc(c.person.display_name || c.person.username)}</b>${c.request ? '<span class="nvs-req">Request</span>' : ''}
@@ -585,15 +602,19 @@
     });
   }
   async function thread(c) {
-    const L = layer(c.person.display_name || c.person.username, paintCounts);
+    let voice = null;
+    const L = layer(c.person.display_name || c.person.username, () => { if (window.NAVI_VOICE) NAVI_VOICE.stopAll(); if (voice) voice.close(); paintCounts(); });
     L.el.querySelector('.nvs-scroll').remove();
     L.el.insertAdjacentHTML('beforeend', `<div class="nvs-msgs"><div class="nvs-empty">Loading…</div></div><div class="nvs-note" hidden></div>
       <div class="nvs-att-prev" hidden><img alt="Photo to send" hidden><video muted playsinline webkit-playsinline hidden></video><span class="nvs-att-dur" hidden></span><button type="button" aria-label="Remove attachment">${I.close}</button></div>
-      <form class="nvs-write" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo or video">${I.camera}</button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message"><button type="submit" disabled>Send</button></form>`);
+      <form class="nvs-write" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo or video">${I.camera}</button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message">${window.NAVI_VOICE && NAVI_VOICE.canRecord() ? `<button type="button" class="nvv-mic" data-mic aria-label="Record a voice message">${NAVI_VOICE.MIC}</button>` : ''}<button type="submit" disabled>Send</button></form>`);
     const box = L.el.querySelector('.nvs-msgs'), form = L.el.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('[type=submit]'), note = L.el.querySelector('.nvs-note');
     const prev = L.el.querySelector('.nvs-att-prev'), prevImg = prev.querySelector('img'), prevVid = prev.querySelector('video'), prevDur = prev.querySelector('.nvs-att-dur');
     let mediaFile = null, mediaIsVid = false, mediaUrl = '', sending = false;
-    const ready = () => { btn.disabled = sending || (!mediaFile && !input.value.trim()); };
+    const mic = form.querySelector('[data-mic]');
+    // the mic sits where Send goes until there is something to send
+    const ready = () => { const has = !!(mediaFile || input.value.trim()); btn.disabled = sending || !has; if (mic) { btn.hidden = !has; mic.hidden = has; } };
+    ready();
     const setMedia = (b, isVid, durSec) => {
       if (mediaUrl) { try { URL.revokeObjectURL(mediaUrl); } catch (e) {} mediaUrl = ''; }
       mediaFile = b || null; mediaIsVid = !!isVid;
@@ -712,7 +733,7 @@
     const bubble = m => {
       const mine = me && m.author && String(m.author.id) === String(me);
       const hasRx = Array.isArray(m.reactions) && m.reactions.length > 0;
-      const vm = !m.photo_url && !m.moment && typeof m.text === 'string' && m.text.match(/^\[\[voice:(\d+):([^\]]+)\]\]$/);
+      const isVoice = !m.photo_url && !m.moment && /^\[\[voice:/.test(m.text || ''), vm = isVoice && window.NAVI_VOICE && NAVI_VOICE.parse(m.text);
       const imgUrl = m.photo_url || (m.moment && m.moment.photo_url) || '';
       const isVid = !!imgUrl && isVideoUrl(imgUrl);
       const imgOnly = !!((m.photo_url || m.moment) && !m.text);
@@ -721,8 +742,8 @@
         inner = `<div class="nvs-b-media">${isVid
           ? `<video src="${esc(imgUrl)}" playsinline webkit-playsinline controls preload="metadata"></video>`
           : `<img src="${esc(imgUrl)}" alt="">`}</div>${m.text ? `<div class="nvs-b-txt">${esc(m.text)}</div>` : ''}`;
-      } else if (vm) {
-        inner = `<div class="nvs-b-voice"><audio controls preload="none" src="${esc(vm[2])}"></audio></div>`;
+      } else if (isVoice) {
+        inner = vm ? NAVI_VOICE.bubble(vm) : 'Voice message';
       } else if (m.place) {
         inner = `Shared a place: ${esc(m.place.name || 'a place')}`;
       } else {
@@ -787,6 +808,7 @@
             const idx = msgs.findIndex(x => String(x.id) === String(m.id));
             if (idx >= 0) msgs.splice(idx, 1);
             const row = el.closest('.nvs-mrow');
+            if (el.querySelector('[data-voice]') && window.NAVI_VOICE) NAVI_VOICE.stopAll();
             if (row) row.remove(); else el.remove();
             said('Message unsent.');
           } else said(errDetail(d.j, 'Could not unsend message.'));
@@ -801,13 +823,14 @@
     let hold = 0, lastTapId = '', lastTapAt = 0;
     box.addEventListener('pointerdown', e => {
       const el = e.target.closest('[data-mid]');
-      if (!el || e.target.closest('[data-rx],video,audio')) return;
+      if (!el || e.target.closest('[data-rx],[data-vplay],video,audio')) return;
       clearTimeout(hold);
       hold = setTimeout(() => { hold = 0; openMsgActions(el); }, 450);
     });
     ['pointerup', 'pointerleave', 'pointercancel', 'scroll'].forEach(t => box.addEventListener(t, () => clearTimeout(hold), { passive: true }));
     box.addEventListener('contextmenu', e => { const el = e.target.closest('[data-mid]'); if (!el) return; e.preventDefault(); clearTimeout(hold); openMsgActions(el); });
     box.addEventListener('click', e => {
+      if (window.NAVI_VOICE && NAVI_VOICE.tapped(e.target, () => said('This voice message could not play. Try again.'))) return;
       if (e.target.closest('[data-msg-prof]')) { openPeerProfile(); return; }
       const chip = e.target.closest('[data-rx]');
       if (chip) {
@@ -836,6 +859,22 @@
     scrollEnd();
     if (!failed(r)) api(`/api/conversations/${encodeURIComponent(c.id)}/read`, { method: 'POST' });
     input.addEventListener('input', ready);
+    if (mic) {
+      voice = NAVI_VOICE.recorder({ form, note, send: async (blob, secs, name) => {
+        const fd = new FormData(); fd.append('audio', blob, name); fd.append('duration', String(secs));
+        let p;
+        try { const r2 = await fetch(`/api/conversations/${encodeURIComponent(c.id)}/voice`, { method: 'POST', body: fd, credentials: 'same-origin' }); p = { status: r2.status, j: await r2.json().catch(() => null) }; }
+        catch (x) { p = { status: 0, j: null }; }
+        if (p.status === 201 && p.j) {
+          if (!msgs.length) box.innerHTML = '';
+          msgs.push(p.j); box.insertAdjacentHTML('beforeend', bubble(p.j)); scrollEnd(); return '';
+        }
+        return p.status === 401 ? 'Sign in again to send this.' : p.status === 413 ? 'That voice message is too long.' : p.status === 429 ? 'Too many messages this hour. Wait and try again.'
+          : p.status === 503 ? 'Voice messages are not available right now. Try again soon.' : p.status === 409 ? errDetail(p.j, 'Choose a username first.') : 'Your voice message did not send. Try again.';
+      } });
+      if (!L.el.isConnected) voice.close(); // closed while it was loading
+      mic.addEventListener('click', () => voice.start());
+    }
     input.addEventListener('focus', () => { setTimeout(() => { box.scrollTop = box.scrollHeight; }, 120); setTimeout(() => { box.scrollTop = box.scrollHeight; }, 350); });
     form.addEventListener('submit', async e => {
       e.preventDefault(); const text = input.value.trim(); if (sending || (!text && !mediaFile)) return; sending = true; btn.disabled = true; note.hidden = true;
@@ -881,7 +920,10 @@
     const bar = document.querySelector('#pgCommunity .cmbar'); if (!bar || bar.querySelector('.nvs-hd')) return;
     bar.style.display = 'flex'; bar.style.alignItems = 'center';
     const hd = document.createElement('div'); hd.className = 'nvs-hd';
-    /* Ammar, 28 Nov 2026: "On community, remove the plus button in the top right. The user pfp plus is the only way for a user to post". */
+    /* Ammar, 24 Dec 2026: with a story up your photo opens the story, so there was no way to post again: "lets add a plus sign in the
+       top left for posts or videos". This replaces his 28 Nov rule that the photo's plus is the only way to post. */
+    bar.insertAdjacentHTML('afterbegin', `<button type="button" class="nvs-ib nvs-new" data-new aria-label="Create">${I.plus}</button>`);
+    bar.querySelector('[data-new]').addEventListener('click', () => window.NAVI_SHARE && NAVI_SHARE.create());
     hd.innerHTML = `<button type="button" class="nvs-ib" data-act aria-label="Activity">${I.bell}<span class="nvs-dot" hidden></span></button>
       <button type="button" class="nvs-ib" data-msg aria-label="Messages">${I.send}<span class="nvs-dot" hidden></span></button>`;
     bar.appendChild(hd);
@@ -965,5 +1007,5 @@
       st.setProperty('--vvt', (on ? Math.max(0, Math.round(vv.offsetTop)) : 0) + 'px');
       if (on) document.documentElement.dataset.kbon = '1'; else delete document.documentElement.dataset.kbon; };
     vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); })();
-  window.NAVI_SOCIAL = { openFeed, comments, activity, messages, thread, compose, feedInto, report, block, menu, sheet, said, shrink, signedIn, needSignIn, icons: I };
+  window.NAVI_SOCIAL = { covers, openFeed, comments, activity, messages, thread, compose, feedInto, report, block, menu, sheet, said, shrink, signedIn, needSignIn, icons: I };
 })();

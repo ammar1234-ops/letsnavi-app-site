@@ -146,7 +146,13 @@
     const i=(at|0)+1;return at>=-1&&i<(total|0)?i:-1;
   }
 
-  const api={spendCap,stopCost,fits,km,homeOk,endView,narrowNote,seenStops,DRAW_WAIT_MS,orbitReady,cardCity,LEVEL_COST,
+  /* An errand is not a day out: Swap a stop offered H-E-B and a nail salon (24 Dec 2026). Markets worth a visit (flea, farmers',
+     seafood) and department stores stay. */
+  const ERRAND_TYPE=/supermarket|grocery|convenience|liquor store|gas station|pharmac|drugstore|laundr|dry clean|(beauty|hair|nail) salon|barber|car (dealer|wash|repair)|storage/i;
+  const ERRAND_NAME=/\bh-?e-?b\b|\bkroger\b|\bwalmart\b|\bcostco\b|sam's club|\baldi\b|\bsafeway\b|\bpublix\b|jewel-osco|\bcvs\b|walgreens|\b7-eleven\b|\bnails?\b/i;
+  function isErrand(name,type){return ERRAND_TYPE.test(type||'')||ERRAND_NAME.test(String(name||'').replace(/\u2019/g,"'"));}
+
+  const api={isErrand,spendCap,stopCost,fits,km,homeOk,endView,narrowNote,seenStops,DRAW_WAIT_MS,orbitReady,cardCity,LEVEL_COST,
     TOUR_WARM_MS,WARM_MIN_MS,tileXY,tileBBox,tileUrl,stopTiles,NEXT_TURN,capped,warmAhead};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.NAVI_TOUR=api;

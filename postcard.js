@@ -18,7 +18,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const said = t => { try { toast(t); } catch (e) {} };
   const css = document.createElement('style');
-  css.textContent = `.nvpc{padding:14px 16px calc(16px + env(safe-area-inset-bottom))}.nvpc-pic{display:block;width:min(100%,42vh);aspect-ratio:4/5;margin:0 auto;border-radius:16px;background:${PAPER}}
+  css.textContent = `.nvpc{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}.nvpc-pic{display:block;width:min(100%,30vh);aspect-ratio:4/5;margin:0 auto;border-radius:16px;background:${PAPER}}
   .nvpc input{display:block;width:100%;box-sizing:border-box;height:46px;margin-top:14px;padding:0 14px;border-radius:12px;border:1px solid #26262b;background:#0d0d10;color:#fff;font:500 16px ${FONT}}
   .nvpc .plgo{margin-top:12px}.nvpc-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nvpc-two.one{grid-template-columns:1fr}.nvpc .plgo:disabled{opacity:.6}
   .nvpc p{margin:12px 0 0;text-align:center;font-size:13px;line-height:1.4;color:var(--muted,#9b9ba1)}

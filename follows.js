@@ -159,7 +159,7 @@
         <div class="pfsname"><h1>${esc(p.display_name || p.username)}</h1><span class="u">@${esc(p.username)}</span></div>
         ${p.relationship === 'friend' ? '<p class="nvf-priv">You are friends.</p>' : ''}
         <div class="pfsact nvf-act"><button type="button" class="plgo ${on}" data-follow>${label}</button><button type="button" class="plgo on" data-msg>Message</button></div></div>
-        ${canSee ? `<div class="nvf-tabs" role="tablist"><button type="button" role="tab" data-t="posts" aria-selected="${tab === 'posts'}">Posts</button><button type="button" role="tab" data-t="tagged" aria-selected="${tab === 'tagged'}">Tagged</button></div><div class="pfsgrid" data-grid><div class="nvs-empty" style="grid-column:1/-1">Loading…</div></div>`
+        ${canSee ? `<div class="nvf-tabs" role="tablist"><button type="button" role="tab" data-t="posts" aria-selected="${tab === 'posts'}">Posts</button><button type="button" role="tab" data-t="orbits" aria-selected="${tab === 'orbits'}">Orbits</button><button type="button" role="tab" data-t="tagged" aria-selected="${tab === 'tagged'}">Tagged</button></div><div class="pfsgrid" data-grid><div class="nvs-empty" style="grid-column:1/-1">Loading…</div></div>`
           : '<div class="nvs-empty"><b>This account is private</b>Follow them to see their posts.</div>'}`;
       L.body.querySelector('[data-follow]').addEventListener('click', e => { e.currentTarget.disabled = true; toggleFollow(p, draw); });
       L.body.querySelector('[data-msg]').addEventListener('click', () => message(p));
@@ -188,19 +188,21 @@
   }
   async function grid(box, p, tab) {
     const r = await api(`/api/people/${encodeURIComponent(p.id)}/${tab === 'tagged' ? 'tagged' : 'moments'}?limit=30`);
-    const list = r.status === 200 && r.j && Array.isArray(r.j.moments) ? r.j.moments : [];
+    let list = r.status === 200 && r.j && Array.isArray(r.j.moments) ? r.j.moments : [];
+    if (tab === 'orbits') list = list.filter(m => /\.(mp4|mov|m4v|webm)(\?|$)|[?&]media=video\b/i.test(m.photo_url || ''));
     if (!box.isConnected) return;
-    if (!list.length) { box.innerHTML = `<div class="nvs-empty" style="grid-column:1/-1">${r.status === 200 ? (tab === 'tagged' ? 'No tagged posts yet.' : 'No posts yet.') : 'Posts did not load. Try again.'}</div>`; return; }
+    if (!list.length) { box.innerHTML = `<div class="nvs-empty" style="grid-column:1/-1">${r.status === 200 ? (tab === 'tagged' ? 'No tagged posts yet.' : tab === 'orbits' ? 'No Orbits yet.' : 'No posts yet.') : 'Posts did not load. Try again.'}</div>`; return; }
     box.innerHTML = list.map((m, i) => {
       const vid = !!(m.photo_url && /\.(mp4|mov|m4v|webm)(\?|$)/i.test(m.photo_url));
       const media = vid
         ? (m.poster_url || m.thumbnail_url
             ? `<img src="${esc(m.poster_url || m.thumbnail_url)}" alt="" loading="lazy" decoding="async"><span class="pfs-vbadge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>`
-            : `<span class="pfs-vtile" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span class="pfs-vbadge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>`)
+            : `<span class="pfs-vtile" data-cover="${esc(m.photo_url)}" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span class="pfs-vbadge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>`)
         : `<img src="${esc(m.photo_url)}" alt="" loading="lazy" decoding="async">`;
-      return `<button type="button" data-i="${i}" aria-label="${esc(m.caption || (vid ? 'Video post' : 'Post'))}">${media}</button>`;
+      return `<button type="button" data-i="${i}" aria-label="${esc(m.caption || (vid ? 'Orbit' : 'Post'))}">${media}</button>`;
     }).join('');
-    box.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b && S().openFeed) S().openFeed(list, +b.dataset.i, tab === 'tagged' ? 'Tagged' : 'Posts'); });
+    if (S().covers) S().covers(box);
+    box.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b && S().openFeed) S().openFeed(list, +b.dataset.i, tab === 'tagged' ? 'Tagged' : tab === 'orbits' ? 'Orbits' : 'Posts'); });
   }
 
   /* ---- a person in a list */
