@@ -89,7 +89,10 @@
   html[data-theme=light] .nvh .pfrow{border-bottom-color:#e4e5ea}
   html[data-theme=light] .nvh .v.dim{color:#6a6c78}
   html[data-theme=light] .nvh-form input,html[data-theme=light] .nvh-form textarea,html[data-theme=light] .nvh-form select{background:#fff;border-color:#d6d7dd;color:#111216}
-  html[data-theme=light] .nvh-tag{background:#e8e8ec;color:#2b2d36}`;
+  html[data-theme=light] .nvh-tag{background:#e8e8ec;color:#2b2d36}
+  html[data-theme=light] .nvh-log .ok{color:#157a4a}html[data-theme=light] .nvh-log .warn{color:#8f5a00}
+  html[data-theme=light] .nvh-live i{background:#157a4a}
+  html[data-theme=light] .nvh-test{color:#8f5a00;border-color:#8f5a00}`;
   document.head.appendChild(css);
 
   function layer(name) {
@@ -289,6 +292,10 @@
       // a form or confirm open on this page is not redrawn under the person's fingers
       if (L.body.querySelector('[data-yes]')) return;
       draw();
+      if (!okS(s.status) || !s.j) { // say so: in place of "Loading sales", or above the older numbers still shown
+        const w = L.body.querySelector('[data-sumwait]') || L.body.querySelector('[data-err]');
+        w.textContent = `${sum ? 'These numbers may be old.' : 'Sales did not load.'} Trying again every 10 seconds.`;
+      }
     }
     draw(); refresh();
     L.every(() => { if (!document.hidden && L.onTop()) refresh(); }, 10000);

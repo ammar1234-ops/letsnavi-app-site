@@ -220,7 +220,12 @@
       tab === 'tagged' ? get('/api/notifications?limit=50') : Promise.resolve(null),
     ]);
     if (seq !== gridSeq) return;
-    items = r.status === 200 && r.j && Array.isArray(r.j.moments) ? r.j.moments : [];
+    if (r.status !== 200) { // keep the posts on screen and the saved copy; try again the next time Profile opens
+      lastLoadAt = 0; renderPendingTags();
+      if (!$('pfsGrid').querySelector('[data-i]')) $('pfsGrid').innerHTML = '<div class="pfsempty"><b>Posts did not load</b>Check your connection and try again.</div>';
+      return;
+    }
+    items = r.j && Array.isArray(r.j.moments) ? r.j.moments : [];
     if (tab === 'tagged') {
       const seen = new Set(items.map(m => String(m.id)));
       const notifs = (nr && nr.status === 200 && nr.j && Array.isArray(nr.j.notifications)) ? nr.j.notifications : [];

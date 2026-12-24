@@ -70,7 +70,7 @@ window.NAVI_CLASSIC='https://classic.letsnavi.com';
      from here but run just before the app script, so the page paints first. MapLibre comes from jsDelivr, which sends it brotli-compressed.
      Local script and data URLs carry ?v=0a7a0853, which the release step swaps for the commit id (RELEASE.md). -->
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="look/tokens.css?v=0a7a0853">
+<link rel="stylesheet" href="look/tokens.css?v=20261224-sweep1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" onerror="this.media='all'" id="gfonts">
 <link rel="preload" href="icons/navi-material.woff2" as="font" type="font/woff2" crossorigin>
@@ -179,8 +179,8 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .wxhours small{font-size:11px;color:#9b9ba1} .wxhours small.wet{color:#9b9ba1} .wxhours i svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:1.8} .wxhours b{font-size:13px}
   .wxuvrow{display:flex;align-items:center;gap:12px} .wxuvrow>b{font-size:34px;font-weight:700} .wxuvrow small{display:block;color:#9b9ba1;font-size:12px}
   .wxuvbars{display:flex;align-items:flex-end;gap:3px;height:46px;margin-top:10px} .wxuvbars span{flex:1;border-radius:3px 3px 0 0;opacity:.9}
-  .wxuvax{display:flex;justify-content:space-between;font-size:11px;color:#6c6c72;margin-top:3px} .wxtip{font-size:13px;color:#ececee;margin:8px 0 0}
-  .wxsrc{font-size:11px;color:#6c6c72;margin:14px 0 0} .wxnone{color:#9b9ba1}
+  .wxuvax{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:3px} .wxtip{font-size:13px;color:#ececee;margin:8px 0 0}
+  .wxsrc{font-size:11px;color:var(--faint);margin:14px 0 0} .wxnone{color:#9b9ba1}
   .wxchip select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
   .wxchip.off b{display:none}
   .mapctl,.filterbtn,.placecard,.filterpanel{transition:bottom .3s ease}
@@ -365,8 +365,8 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   @keyframes apcal{0%{transform:scale(1)}40%{transform:scale(1.25) rotate(-8deg)}100%{transform:scale(1)}}
   @media (prefers-reduced-motion:reduce){#apNew .apbump{animation:none;opacity:0}#apNew.apbumped svg{animation:none}.applans{animation:none}}
   .aphist{margin-top:14px} .aphist button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid #141417;background:transparent;color:#ececee;font-family:var(--mono);font-size:13px;cursor:pointer}
-  .aphist button:hover{background:#222} .aphist .none{color:#6c6c72;font-size:13px;padding:8px 2px}
-.aphist .when{display:block;margin-top:2px;font-size:11px;color:#6c6c72}.aplog .old .nb-btns,.aplog .old .acts{display:none}
+  .aphist button:hover{background:#222} .aphist .none{color:var(--faint);font-size:13px;padding:8px 2px}
+.aphist .when{display:block;margin-top:2px;font-size:11px;color:var(--faint)}.aplog .old .nb-btns,.aplog .old .acts{display:none}
   .aplog{display:flex;flex-direction:column;gap:16px;margin-top:8px;padding-bottom:6px}
   .aplog .me{align-self:flex-end;max-width:85%;padding:12px 18px;border-radius:24px;background:#141417;color:#fff;font-family:var(--mono);font-size:16px;line-height:1.4}
   .aplog .navi{position:relative;padding:20px 20px 12px;border-radius:24px;background:linear-gradient(180deg,rgba(var(--tint),.07),rgba(var(--tint),0) 46%),#09090b;border:1px solid #141417;animation:cardin .35s ease-out both}
@@ -389,7 +389,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .navi .menu{position:absolute;left:180px;bottom:40px;z-index:3;min-width:180px;padding:6px;border-radius:16px;background:#0d0d10;border:1px solid #1a1a1e;box-shadow:0 12px 30px rgba(0,0,0,.5)}
   .navi .menu button{display:block;width:100%;height:auto;padding:10px 12px;border-radius:12px;text-align:left;font-family:var(--mono);font-size:14px;color:#ececee}
   .navi .menu button:hover{background:#141417}
-  .navi .fine{margin:6px 0 4px;font-size:13px;color:#6c6c72;animation:fadein .3s ease 1.3s both}
+  .navi .fine{margin:6px 0 4px;font-size:13px;color:var(--faint);animation:fadein .3s ease 1.3s both}
   .navi .plq{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
   .navi .plq button{padding:9px 14px;border-radius:999px;border:1px solid #1a1a1e;background:#0d0d10;color:#ececee;font-family:var(--mono);font-size:14px;cursor:pointer}
   .navi .plq button[aria-pressed=true]{border-color:var(--red);background:rgba(var(--tint),.14);color:#fff}
@@ -397,7 +397,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .apform{display:flex;align-items:flex-end;gap:10px;margin:8px 10px 12px;padding:16px 12px 12px 20px;min-height:96px;border-radius:24px;background:#0d0d10;border:1px solid #1a1a1e}
   .apform:focus-within{border-color:var(--red)} .apform.ready .go{background:var(--red);box-shadow:0 0 16px rgba(var(--tint),.45)}
   .apform textarea{flex:1;align-self:stretch;resize:none;background:transparent;border:0;outline:0;color:#fff;font-family:var(--mono);font-size:17px;line-height:1.4;max-height:120px}
-  .apform textarea::placeholder{color:#6c6c72}
+  .apform textarea::placeholder{color:var(--faint)}
   /* Idle, the NAVI page's box is one compact line like the map's Ask NAVI bar; it opens up when tapped or typed in (Ammar, 23 Nov 2026:
      "There is an unnecessary chatbar space being used when idle ... keep chatbar compact until used"). */
   .apform:not(:focus-within):not(.ready){min-height:0;align-items:center;padding:6px 6px 6px 20px}
@@ -427,7 +427,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .plchips{display:flex;flex-wrap:wrap;gap:8px}
   .plchips button{padding:9px 14px;border-radius:999px;border:1px solid #141417;background:#0d0d10;color:#ececee;font-family:var(--mono);font-size:14px;cursor:pointer}
   .plchips button[aria-pressed=true]{border-color:var(--red);background:rgba(var(--tint),.14);color:#fff}
-  .plnote{color:#6c6c72;font-size:13px;margin:10px 0 0}
+  .plnote{color:var(--faint);font-size:13px;margin:10px 0 0}
   .plgo{display:block;width:100%;height:50px;margin-top:20px;border:0;border-radius:16px;background:var(--red);color:#fff;font-family:var(--mono);font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 0 22px rgba(var(--tint),.3)}
   .plgo.sm{width:auto;height:40px;margin:0;padding:0 18px;border-radius:999px;font-size:14px;flex:none}
   .plgo.ghost{background:#0d0d10;border:1px solid #1a1a1e;box-shadow:none;color:#ececee}
@@ -437,7 +437,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .plgrid label{display:flex;flex-direction:column;gap:6px;min-width:0;font-family:var(--mono,"Roboto Mono",monospace);font-size:12px;font-weight:600;line-height:1.25;letter-spacing:.02em;color:var(--muted,#9b9ba1)}
   .plgrid label.pl-full{grid-column:1 / -1}
   .plgrid select,.plgrid input{width:100%;height:44px;min-height:44px;box-sizing:border-box;border-radius:12px;border:1px solid #1a1a1e;background:#09090b;color:#fff;font-family:var(--sans,Inter,system-ui,sans-serif);font-size:15px;font-weight:500;padding:0 12px;line-height:1.2;margin:0;align-self:stretch}
-  .plgrid input::placeholder{color:#6c6c72}
+  .plgrid input::placeholder{color:var(--faint)}
   .pfrow select{height:40px;border-radius:12px;border:1px solid #1a1a1e;background:#09090b;color:#fff;font-family:var(--mono);font-size:14px;padding:0 12px;line-height:38px;margin:0;align-self:center;vertical-align:middle}
   html[data-theme=light] .plgrid select,html[data-theme=light] .plgrid input{background:#fff;border-color:#d6d7dd;color:#111216}
   .plseg{display:flex;gap:8px;flex-wrap:nowrap}
@@ -476,7 +476,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .empty{border:1px dashed #1a1a1e;border-radius:16px;padding:16px;color:#9b9ba1;font-size:14px;line-height:1.5;margin-top:10px}
   .empty b{display:block;color:#fff;font-family:var(--mono);font-size:15px;margin-bottom:2px}
   .sechd{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 10px}
-  .sechd b{font-family:var(--mono);font-size:17px;color:#fff} .sechd span{font-family:var(--pixel);font-size:11px;color:#6c6c72;letter-spacing:.06em}
+  .sechd b{font-family:var(--mono);font-size:17px;color:#fff} .sechd span{font-family:var(--pixel);font-size:11px;color:var(--faint);letter-spacing:.06em}
   .evrow{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:#1a1a1e transparent}
   .evc{flex:none;width:210px;border:1px solid #141417;background:#09090b;border-radius:16px;overflow:hidden;cursor:pointer}
   .evc .im{height:110px;background:#0d0d10 center/cover no-repeat;position:relative}
@@ -493,16 +493,16 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .wlgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .wl{border:1px solid #141417;background:#09090b;border-radius:16px;padding:16px} .wl.wide{grid-column:1/-1}
   .wlh{display:flex;align-items:center;gap:10px} .wlh b{font-family:var(--mono);font-size:16px;color:#fff} .wlh .ic{width:30px;height:30px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--tint),.14);color:var(--red);font-size:14px}
-  .wlh .more{margin-left:auto;font-size:12px;color:#6c6c72} .wl p{margin:8px 0 0;color:#9b9ba1;font-size:13px;line-height:1.45}
+  .wlh .more{margin-left:auto;font-size:12px;color:var(--faint)} .wl p{margin:8px 0 0;color:#9b9ba1;font-size:13px;line-height:1.45}
   .xp{display:flex;gap:14px;align-items:center;margin-top:14px} .ring{width:64px;height:64px;border-radius:50%;border:3px solid #1a1a1e;display:grid;place-content:center;text-align:center;flex:none}
-  .ring b{font-family:var(--pixel);font-size:17px;color:#fff;line-height:1} .ring span{font-size:11px;color:#6c6c72;letter-spacing:.1em}
-  .nb{font-size:13px;color:#ececee} .bar{height:6px;border-radius:3px;background:#222;margin:8px 0} .bar i{display:block;height:100%;border-radius:3px;background:var(--red)} .faint{font-size:12px;color:#6c6c72}
+  .ring b{font-family:var(--pixel);font-size:17px;color:#fff;line-height:1} .ring span{font-size:11px;color:var(--faint);letter-spacing:.1em}
+  .nb{font-size:13px;color:#ececee} .bar{height:6px;border-radius:3px;background:#222;margin:8px 0} .bar i{display:block;height:100%;border-radius:3px;background:var(--red)} .faint{font-size:12px;color:var(--faint)}
   .qrow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #222;font-size:14px;color:#ececee} .qrow span{font-family:var(--pixel);font-size:12px;color:var(--red);white-space:nowrap}
   .pfhead{margin-bottom:8px} .av{width:56px;height:56px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-family:var(--mono);font-size:24px;font-weight:700;color:#fff;flex:none;box-shadow:0 0 22px rgba(var(--tint),.4)}
   .pfhead>div:nth-child(2){flex:1;min-width:0} .pfhead h1{font-size:24px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pfhead span{color:#9b9ba1;font-size:14px;overflow-wrap:anywhere}
   /* A long name or email ends in an ellipsis and never pushes the page sideways (Ammar, 27 Nov 2026). */
   .page{overflow-x:hidden}
-  .pfsec{margin:24px 0 8px;font-family:var(--mono,"Roboto Mono",monospace);font-size:11px;font-weight:600;letter-spacing:.12em;color:#6c6c72;text-transform:uppercase}
+  .pfsec{margin:24px 0 8px;font-family:var(--mono,"Roboto Mono",monospace);font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--faint);text-transform:uppercase}
   button.pfsecdrop{display:flex;width:100%;align-items:center;justify-content:space-between;padding:0;border:0;background:transparent;color:inherit;cursor:pointer;text-align:left;box-shadow:none}
   button.pfsecdrop::after{content:"›";font-size:16px;letter-spacing:0;text-transform:none}
   button.pfsecdrop[aria-expanded=true]::after{transform:rotate(90deg)}
@@ -522,7 +522,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   /* ---- Minimal and functional (Ammar, 19 Nov): neutral surfaces, red only for the one primary action, live states and the route. */
   @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
   .askpanel{background:#0d0d0d;border-right-color:#0d0d10;box-shadow:12px 0 40px rgba(0,0,0,.45)}
-  .aptitle .spark{color:var(--red)} .aptitle small{color:#6c6c72}
+  .aptitle .spark{color:var(--red)} .aptitle small{color:var(--faint)}
   .apswitch{background:#09090b;border-color:#141417}
   .apswitch button[aria-selected=true]{background:#141417;color:#fff;box-shadow:none}
   .aphello .hi{background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff}
@@ -539,7 +539,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
     background:conic-gradient(from var(--ang),transparent 0 70%,rgba(var(--tint),.0) 72%,rgba(var(--tint),.9) 86%,rgba(var(--tint),.0) 100%);
     -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:edge var(--motion-edge) linear infinite}
   @keyframes edge{to{--ang:360deg}}
-  .aplog .navi .think{display:none;align-items:center;gap:10px;font-size:14px;color:#6c6c72}
+  .aplog .navi .think{display:none;align-items:center;gap:10px;font-size:14px;color:var(--faint)}
   .aplog .navi.thinking .think{display:flex}
   .aplog .navi.thinking .txt,.aplog .navi.thinking .acts,.aplog .navi.thinking .fine{display:none}
   .aplog .navi .think i{width:64px;height:6px;border-radius:3px;background:linear-gradient(90deg,#222 0%,var(--accent) 45%,#222 90%);background-size:200% 100%;animation:shimmer var(--motion-shimmer) linear infinite}
@@ -555,7 +555,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .navi .plq button[aria-pressed=true]{border-color:#ececee;background:#141417}
   @media (prefers-reduced-motion:reduce){.aplog .navi .txt .w{animation:none;opacity:1}.aplog .navi{animation:none}.aplog .navi.gen::after{display:none}}
   /* planner */
-  .pleye,.pgeye{color:#6c6c72}
+  .pleye,.pgeye{color:var(--faint)}
   .plchips button,.plseg button{background:#09090b;border-color:#141417}
   .plchips button[aria-pressed=true],.plseg button[aria-pressed=true]{border-color:#ececee;background:#141417;color:#fff}
   .plgo{box-shadow:none} .plgo.ghost{background:#0d0d10;border-color:#141417}
@@ -999,9 +999,9 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   html[data-theme=light] .wxhours small.wet{color:#6a6c78}
   html[data-theme=light] .wxhours i svg{stroke:#111216;fill:none}
   html[data-theme=light] .wxuvrow small{color:#6a6c78}
-  html[data-theme=light] .wxuvax{color:#9b9ba1}
+  html[data-theme=light] .wxuvax{color:var(--faint)}
   html[data-theme=light] .wxtip{color:#2b2d36}
-  html[data-theme=light] .wxsrc{color:#9b9ba1}
+  html[data-theme=light] .wxsrc{color:var(--faint)}
   html[data-theme=light] .wxnone{color:#6a6c78}
   html[data-theme=light] .zoomgrp{background:var(--navi-glass);border:1px solid #e4e5ea}
   html[data-theme=light] .zoomgrp button{background:transparent;border:0;color:#2b2d36}
@@ -1115,7 +1115,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   html[data-theme=light] .pllabel{color:#111216}
   html[data-theme=light] .plchips button{border:1px solid #e4e5ea;background:#ffffff;color:#2b2d36}
   html[data-theme=light] .plchips button[aria-pressed=true]{border-color:var(--red);background:rgba(var(--tint),.1);color:#111216}
-  html[data-theme=light] .plnote{color:#9b9ba1}
+  html[data-theme=light] .plnote{color:var(--faint)}
   html[data-theme=light] .plgo{border:0;background:var(--red);color:#fff;box-shadow:0 0 22px rgba(var(--tint),.15)}
   html[data-theme=light] .plgo.ghost{background:#ffffff;border:1px solid #d6d7dd;box-shadow:none;color:#2b2d36}
   html[data-theme=light] .pllink{border:0;background:transparent;color:#6a6c78}
@@ -1151,7 +1151,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   html[data-theme=light] .empty{border:1px dashed #d6d7dd;color:#6a6c78}
   html[data-theme=light] .empty b{color:#111216}
   html[data-theme=light] .sechd b{color:#111216}
-  html[data-theme=light] .sechd span{color:#9b9ba1}
+  html[data-theme=light] .sechd span{color:var(--faint)}
   html[data-theme=light] .evrow{scrollbar-color:#d6d7dd transparent}
   html[data-theme=light] .evc{border:1px solid #e4e5ea;background:#ffffff}
   html[data-theme=light] .evc .im{background:#f0f0f3 center/cover no-repeat}
@@ -1177,11 +1177,11 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   html[data-theme=light] .wl p{color:#6a6c78}
   html[data-theme=light] .ring{border:3px solid #d6d7dd}
   html[data-theme=light] .ring b{color:#111216}
-  html[data-theme=light] .ring span{color:#9b9ba1}
+  html[data-theme=light] .ring span{color:var(--faint)}
   html[data-theme=light] .nb{color:#2b2d36}
   html[data-theme=light] .bar{background:#f0f0f3}
   html[data-theme=light] .bar i{background:var(--red)}
-  html[data-theme=light] .faint{color:#9b9ba1}
+  html[data-theme=light] .faint{color:var(--faint)}
   html[data-theme=light] .qrow{border-bottom:1px solid #e4e5ea;color:#2b2d36}
   html[data-theme=light] .qrow span{color:var(--red-text)}
   html[data-theme=light] .av{background:var(--red);color:#fff;box-shadow:0 0 22px rgba(var(--tint),.2)}
@@ -1224,7 +1224,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   html[data-theme=light] .aplog .navi .txt b{color:#111216}
   html[data-theme=light] .aplog .navi li .i{background:#e8e8ec;color:#2b2d36}
   html[data-theme=light] .navi .plq button[aria-pressed=true]{border-color:#2b2d36;background:#e8e8ec}
-  html[data-theme=light] .pleye,html[data-theme=light] .pgeye{color:#9b9ba1}
+  html[data-theme=light] .pleye,html[data-theme=light] .pgeye{color:var(--faint)}
   html[data-theme=light] .plchips button,html[data-theme=light] .plseg button{background:#ffffff;border-color:#e4e5ea}
   html[data-theme=light] .plchips button[aria-pressed=true],html[data-theme=light] .plseg button[aria-pressed=true]{border-color:#2b2d36;background:#e8e8ec;color:#111216}
   html[data-theme=light] .plgo{box-shadow:none}
@@ -1564,6 +1564,12 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   html:not([data-theme=light]) .askpanel .plgo,html:not([data-theme=light]) .askpanel .go{
     background:transparent !important;color:#fff !important;border:1px solid #2a2a2a !important;
     box-shadow:none !important}
+  /* The main button on a full page or sheet keeps its red edge. */
+  html[data-theme] .nvs-layer .plgo:not(.ghost):not(.on),html[data-theme] .nvs-sheet .plgo:not(.ghost):not(.on){border:1.5px solid var(--brand) !important}
+  /* Small close buttons look the same but take a 44px touch. */
+  .cbx,.nvs-replying button,#wxX,#filterX,#listX{position:relative}
+  .cbx::after,.nvs-replying button::after,.nvs-sheet header .nvs-ib::after,#wxX::after,#filterX::after,#listX::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+  .nvs-replying[hidden]{display:none !important}
   body.askopen .askbar,body.pageopen .askbar,body.askopen .askbar.hasmsg{
     background:#050506 !important;box-shadow:none !important;opacity:1 !important;
     backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
@@ -3077,6 +3083,7 @@ function askFromPanel(q,opts={}){
   try{window.NAVI_HAPTIC&&window.NAVI_HAPTIC.impact('light');}catch(e){}
   // "Plan my day" typed is the planner, as the chip is (the concierge test, 27 Nov 2026)
   if(/^(?:please\s+)?(?:plan|build|make)\s+(?:me\s+)?(?:my|a)\s+day[.!?]*$/i.test(q)&&typeof naviMode==='function'){if($('askPanel').hidden)openAsk();naviMode('plan');return;}
+  if(window.NAVI_CC&&NAVI_CC.setActiveMode)NAVI_CC.setActiveMode(null); // a new question: the shortcut picked before no longer applies
   if(ready){if($('answer').classList.contains('show'))closeAnswer();stopTour();}
   placeAsk=opts.explore&&openPlace?openPlace.name:null;
   askHist=[q,...askHist.filter(x=>x!==q)].slice(0,12);try{if(localStorage.getItem('atlas.keephist')!=='0')localStorage.setItem('atlas.asks',JSON.stringify(askHist))}catch(e){}
@@ -3685,6 +3692,8 @@ document.addEventListener('keydown',e=>{
    map (a sheet, a page layer, a place's details, the place card, NAVI, Community, Wallet or Profile), one history entry is held for
    it, and Back closes the top one instead of leaving app.letsnavi.com. With nothing open, Back leaves as before. */
 const backTop=()=>{
+  // History's drawer and the Share, Friends and Poll sheets (concierge_controls.js) sit over everything else
+  const nc=[...document.querySelectorAll('.nvc-sheet,.nvc-drawer:not(.out)')].pop();if(nc)return ()=>{const x=nc.querySelector('[data-back]')||nc.querySelector('[data-x]');if(x)x.click();};
   const sh=[...document.querySelectorAll('.nvs-sheet')].pop();if(sh)return ()=>{const x=sh.querySelector('[data-x]');if(x)x.click();else sh.remove();};
   const ly=[...document.querySelectorAll('body>.nvs-layer')].pop();if(ly)return ()=>{const b=ly.querySelector('[data-back]');if(b)b.click();else ly.remove();};
   if(document.body.classList.contains('pfopen')&&typeof closeProfile==='function')return ()=>closeProfile();
@@ -4092,8 +4101,16 @@ function planStep(n){
   if(n===3&&!$('plWalk').firstChild)$('plWalk').innerHTML=NAVI_FOLK.html('walk');
   $('planBody').scrollTop=0;
 }
+const todayIn=m=>new Date().toLocaleDateString('en-CA',{timeZone:TZQ(m)});
+/* A plan for today starts from now: never at an hour that has already passed. */
+function fromNow(o){
+  if(o.date!==todayIn(o.m))return o;
+  const start=Math.max(o.start,Math.ceil((localNow(o.m).min+15)/15)*15);
+  return start===o.start?o:{...o,start,end:Math.max(o.end,start+120)};
+}
 function fillTimes(){
-  const m=cityOf();if($('plDate').dataset.m===m)return;$('plDate').dataset.m=m;
+  // filled again for another city, and on a new day, so yesterday is never offered as Today
+  const m=cityOf(),key0=m+'|'+todayIn(m);if($('plDate').dataset.m===key0)return;$('plDate').dataset.m=key0;
   const now=Date.now(),opts=[],here=localNow(m),late=here.h>=18;
   for(let k=0;k<7;k++){const d=new Date(now+k*864e5),key=d.toLocaleDateString('en-CA',{timeZone:TZQ(m)});
     const wd=d.toLocaleDateString('en-US',{timeZone:TZQ(m),weekday:'long'}).toLowerCase();
@@ -4115,17 +4132,18 @@ const segVal=id=>($(id).querySelector('[aria-pressed=true]')||{}).dataset?.v;
 $('plBuild').addEventListener('click',()=>{plan.banned=new Set();Promise.resolve().then(buildAndShow).catch(e=>{try{console.error(e);}catch(x){}planStep(2);toast('Your day could not be built just now. Try again.');});});
 
 function planOptions(){
-  const m=cityOf(),dsel=$('plDate').selectedOptions[0];
+  const m=cityOf();if($('plDate').value<todayIn(m))fillTimes();
+  const dsel=$('plDate').selectedOptions[0];
   const start=+$('plStart').value,end=Math.max(+$('plEnd').value,start+120);
   const mk=MARKETS.find(r=>r[0]===m),land=LAND[m];
   const rawCustom=$('plLimitCustom')?$('plLimitCustom').value.trim():'';
   const customLimit=rawCustom!==''&&isFinite(+rawCustom)&&+rawCustom>=0?+rawCustom:null;
   const party=$('plParty')?+$('plParty').value:2;
   const diet=$('plDiet')?$('plDiet').value:'';
-  return {m,ints:plan.ints,date:$('plDate').value,dateLabel:dsel?dsel.textContent:'',wd:dsel?+dsel.dataset.wd:5,start,end,
+  return fromNow({m,ints:plan.ints,date:$('plDate').value,dateLabel:dsel?dsel.textContent:'',wd:dsel?+dsel.dataset.wd:5,start,end,
     mode:segVal('plMode')||'drive',maxLeg:+(segVal('plLeg')||25),limit:customLimit!==null?customLimit:+$('plLimit').value,
     party,diet,
-    origin:me?[me.getLngLat().lng,me.getLngLat().lat]:land?[land[0],land[1]]:[mk[3],mk[2]]};
+    origin:me?[me.getLngLat().lng,me.getLngLat().lat]:land?[land[0],land[1]]:[mk[3],mk[2]]});
 }
 function openAt(d,wd,min){
   if(!d||!d.h||!d.h.length)return null;
@@ -4134,45 +4152,67 @@ function openAt(d,wd,min){
     if(r[0]===(wd+6)%7&&close>1440&&min+30<=close-1440)return true;}
   return false;
 }
+/* Meals: a plan holds one food stop for each meal, and never two food stops in a row. */
+const FOOD='Food and Drink',mealOf=min=>min<660?'breakfast':min<960?'lunch':'dinner';
+const DAY_OUT=['Outdoor','Arts and Culture','Shopping','Entertainment'];
+const DIET={halal:/halal/,vegan:/vegan/,vegetarian:/vegetarian|vegan/,gluten_free:/gluten.?free/};
+/* What the place's own type, name, listing and reviews say about a diet. */
+const dietOk=(diet,p,d)=>!DIET[diet]||DIET[diet].test([d.pt,p.n,...(d.fe||[]),...(d.f||[]).map(x=>x[0])].join(' ').toLowerCase());
+const stopCat=s=>(s.kind==='event'?s.e:s.f).properties.c;
 function buildDay(o,D){
   const feats=window.NAVI_PLACES.features.filter(f=>f.properties.m===o.m);
-  const evs=(window.NAVI_EVENTS?window.NAVI_EVENTS.features:[]).filter(e=>e.properties.m===o.m&&o.ints.includes(e.properties.c)&&dateKey(e.properties.s,o.m)===o.date);
+  // when the picked kinds run out (food alone cannot fill a day), up to two other kinds fill the gaps; showDay says so
+  let ints=o.ints,more=ints.includes(FOOD)?cityInts(o.m).filter(c=>DAY_OUT.includes(c)&&!ints.includes(c)).slice(0,2):[];
+  const evs=(window.NAVI_EVENTS?window.NAVI_EVENTS.features:[]).filter(e=>e.properties.m===o.m&&(o.ints.includes(e.properties.c)||more.includes(e.properties.c))&&dateKey(e.properties.s,o.m)===o.date);
   const n=Math.max(2,Math.min(5,Math.round((o.end-o.start)/120)));
   // the spending limit is for the whole day, per person: each stop's estimated cost is added up (tour_core.js)
   const T=window.NAVI_TOUR,cap=T.spendCap(o.limit);let spent=0;
-  const stops=[],used=new Set();let t=o.start,at=o.origin,k=0;
-  while(stops.length<n&&t<o.end-40&&k<o.ints.length*4+n){
-    const want=o.ints[k%o.ints.length];k++;let best=null,bs=-1e9;
-    for(const e of evs){const p=e.properties,id='e:'+p.t+p.s;if(p.c!==want||used.has(id)||plan.banned.has(id))continue;
+  const stops=[],used=new Set();let t=o.start,at=o.origin,k=0,miss=0,lastFood=false;const meals=new Set();
+  while(stops.length<n&&t<o.end-40&&k<ints.length*4+n){
+    const want=ints[k%ints.length],food=want===FOOD;k++;let best=null,bs=-1e9;
+    if(!(food&&lastFood)){
+    for(const e of evs){const p=e.properties,id='e:'+p.t+p.s;if(p.c!==want||used.has(id)||plan.banned.has(id)||(food&&o.diet))continue;
       const cost=T.stopCost({price:p.p});if(!T.fits(spent,cost,cap))continue;
       const tr=travel(at,e.geometry.coordinates,o.mode),st=minOf(p.s,o.m);
-      if(tr>o.maxLeg||st<t+tr||st>t+tr+90||st+60>o.end+60)continue;
+      if(tr>o.maxLeg||st<t+tr||st>t+tr+90||st+60>o.end+60||(food&&meals.has(mealOf(st))))continue;
       const sc=6-(st-t-tr)/45;if(sc>bs){bs=sc;best={kind:'event',id,e,tr,arr:st,stay:STAY[p.c]||110,cost};}}
     if(!best)for(const f of feats){const p=f.properties,id='p:'+p.i;if(p.c!==want||used.has(id)||plan.banned.has(id)||(p.ra||0)<4)continue;
-      const d=D[p.i]||{},cost=T.stopCost({pl:d.pl});if(!T.fits(spent,cost,cap))continue;
+      const d=D[p.i]||{},cost=T.stopCost({pl:d.pl});if(!T.fits(spent,cost,cap)||(food&&!dietOk(o.diet,p,d)))continue;
       const tr=travel(at,f.geometry.coordinates,o.mode);if(tr>o.maxLeg)continue;
       // never back to where an earlier stop was: the route moves on instead of zigzagging over itself
       if(stops.some((s,j)=>j<stops.length-1&&KM(s.xy,f.geometry.coordinates)<0.15))continue;
-      const arr=Math.ceil((t+tr)/5)*5,op=openAt(d,o.wd,arr%1440);if(op===false)continue;
+      const arr=Math.ceil((t+tr)/5)*5;if(food&&meals.has(mealOf(arr)))continue;
+      const op=openAt(d,arr<1440?o.wd:(o.wd+1)%7,arr%1440);if(op===false)continue;
       const sc=Math.log10(p.r+10)*1.1+(p.ra||4)*0.8-tr/o.maxLeg*1.6+(op?0.35:0);
       if(sc>bs){bs=sc;best={kind:'place',id,f,d,tr,arr,op,stay:stayOf(p,d),cost};}}
-    if(!best)continue;
+    }
+    if(!best){if(++miss>=ints.length&&more.length){ints=[...ints,...more];more=[];miss=0;}continue;}
+    miss=0;lastFood=food;if(food)meals.add(mealOf(best.arr));
     used.add(best.id);const xy=best.kind==='event'?best.e.geometry.coordinates:best.f.geometry.coordinates;
     best.km=KM(at,xy);best.lm=legOf(best.km,o.mode).mode;best.xy=xy;best.from=at;stops.push(best);t=best.arr+best.stay;at=xy;spent+=best.cost||0;
   }
   const trv=stops.reduce((a,s,i)=>a+(i?s.tr:0),0);
   return {o,stops,travel:trv,ends:t,spend:spent};
 }
-async function buildAndShow(){
-  const o=planOptions();planStep(3);
+/* base: the options of the plan on screen (Swap stop, Build again); without it, the form's. */
+async function buildAndShow(base){
+  const o=base&&base.m?fromNow(base):planOptions();planStep(3);
   if(current!==o.m)enterCity(o.m,{quiet:true});
   const D=await details(o.m);await placesFor(o.m);
   typeInto($('plType'),`Checking opening hours, show times and every journey in <b>${esc(title(nice(o.m)))}</b>…<br>${o.ints.map(esc).join(' · ')}<br>Keeping every leg under <b>${o.maxLeg} min</b>.`,REDUCED?0:12);
   setTimeout(()=>{const day=buildDay(o,D);plan.day=day;showDay(day);},REDUCED?0:1700);
 }
+/* What the plan has to say about itself: a diet that was checked or could not be met, kinds of stop nobody picked, a day of one stop. */
+function dayNotes(day){
+  const o=day.o,out=[],diet=DIET[o.diet]?o.diet.replace('_','-'):'';
+  if(diet&&o.ints.includes(FOOD))out.push(day.stops.some(s=>stopCat(s)===FOOD)?`The ${diet} match is from reviews and listings. Check with the place.`:`No ${diet} place we can confirm fits this day.`);
+  if(day.stops.some(s=>!o.ints.includes(stopCat(s))))out.push('Your picks did not fill the day, so we added other kinds of stops.');
+  if(day.stops.length===1)out.push('Only one stop fits these choices. Try a longer travel limit or other interests.');
+  return out;
+}
 function showDay(day){
-  const o=day.o,el=$('plResult');planStep(4);
-  if(!day.stops.length){el.innerHTML=`<div class="pleye">NOTHING TO PLAN HERE YET.</div><p class="plsub">No stop fits these choices on ${esc(o.dateLabel)}. Try a longer travel limit or other interests.</p><button class="plgo" id="plChange">Change my choices</button>`;
+  const o=day.o,el=$('plResult'),notes=dayNotes(day),one=day.stops.length===1;planStep(4);
+  if(!day.stops.length){el.innerHTML=`<div class="pleye">NOTHING TO PLAN HERE YET.</div><p class="plsub">No stop fits these choices on ${esc(o.dateLabel)}. Try a longer travel limit or other interests.${notes.length?' '+esc(notes.join(' ')):''}</p><button class="plgo" id="plChange">Change my choices</button>`;
     $('plChange').onclick=()=>planStep(1);clearPlanMap();return;}
   const MODE={walk:'walk',drive:'drive',transit:'transit ride'};
   const rows=day.stops.map((s,i)=>{const lm=s.lm||o.mode;
@@ -4188,9 +4228,10 @@ function showDay(day){
       <div class="acts"><button data-swap="${i}">Swap stop ↻</button></div></div></div>`;
   }).join('');
   const saved=savedPlans().some(x=>x.key===planKey(day));
-  el.innerHTML=`<div class="plday"><div class="pleye">YOUR DAY, CONNECTED.</div><h2>${esc(o.dateLabel)} in ${esc(title(nice(o.m)))}</h2>
-    <div class="sum">${day.stops.length} stops · ${clock(day.stops[0].arr%1440)} to ${clock(day.ends%1440)} · about ${day.travel} min of travel${day.spend?` · about $${Math.round(day.spend)} each`:''}</div>
-    <div class="route">One connected route</div>${rows}
+  el.innerHTML=`<div class="plday"><div class="pleye">${one?'ONE STOP FITS.':'YOUR DAY, CONNECTED.'}</div><h2>${esc(o.dateLabel)} in ${esc(title(nice(o.m)))}</h2>
+    <div class="sum">${day.stops.length} stop${one?'':'s'} · ${clock(day.stops[0].arr%1440)} to ${clock(day.ends%1440)} · about ${day.travel} min of travel${day.spend?` · about $${Math.round(day.spend)} each`:''}</div>
+    ${one?'':'<div class="route">One connected route</div>'}${rows}
+    ${notes.map(x=>`<p class="plnote">${esc(x)}</p>`).join('')}
     <p class="plnote">Some travel times are estimated from distance. Opening hours are checked where LETSNAVI has them.</p>
     <div class="plbtns"><button class="plgo" id="plSave">${saved?'Saved in this session ✓':'Save this plan'}</button><button class="plgo ghost" id="plAgain">Build again</button></div>
     <button class="pllink" id="plChange">Change my choices</button></div>`;
@@ -4206,9 +4247,9 @@ function showDay(day){
       clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('on'),6000);
     }else{toast('Saved to your plans. Find it on Profile.');}
   };
-  $('plAgain').onclick=()=>{plan.banned=new Set(day.stops.map(s=>s.id));buildAndShow();};
+  $('plAgain').onclick=()=>{plan.banned=new Set(day.stops.map(s=>s.id));buildAndShow(day.o);};
   $('plChange').onclick=()=>planStep(1);
-  el.querySelectorAll('[data-swap]').forEach(b=>b.onclick=e=>{e.stopPropagation();plan.banned.add(day.stops[+b.dataset.swap].id);buildAndShow();});
+  el.querySelectorAll('[data-swap]').forEach(b=>b.onclick=e=>{e.stopPropagation();plan.banned.add(day.stops[+b.dataset.swap].id);buildAndShow(day.o);});
   el.querySelectorAll('.stop').forEach(r=>r.onclick=()=>focusStop(+r.dataset.i));
   drawPlan(day);
 }
@@ -4267,8 +4308,19 @@ window.planFromText=planFromText;
 /* ------------------------------------------------------------ the answer card's actions */
 $('apInput').addEventListener('input',()=>$('apForm').classList.toggle('ready',!!$('apInput').value.trim()));
 function newConversation(){window.NAVI_API&&NAVI_API.reset();sessionId=null;$('apLog').innerHTML='';$('apHist').hidden=true;$('apHello').hidden=false;$('apCards').hidden=false;
+  // nothing carries over from the last conversation, except an allergy the person stated
+  if(window.NAVI_CC&&NAVI_CC.clearActiveMode)NAVI_CC.clearActiveMode();
+  const cs=window._naviChipStore;if(cs)['budget','time','area','party','language',...(cs.getState().dietaryLocked?[]:['dietary'])].forEach(k=>cs.removeChip(k));
   naviMode('ask');typeInto($('apSub'),greetLine(),18);$('apInput').focus();}
 function answerText(box){return [box.querySelector('.txt').innerText.trim(),...[...box.querySelectorAll('ol li')].map(li=>'• '+li.querySelector('.n').textContent)].join('\n');}
+/* An answer's places on the map. Opened from History, the answer has only its HTML: its points are kept on it (data-pts, concierge.js),
+   else read from its cards. On a phone NAVI's page covers the map, so Explore opens first. */
+function showAnswer(box){
+  let pts=box._pts;
+  if(!pts||!pts.length){try{pts=JSON.parse(box.dataset.pts||'[]');}catch(e){pts=[];}}
+  if(!pts.length)pts=[...box.querySelectorAll('[data-xy]')].map(n=>n.dataset.xy.split(',').map(Number)).filter(v=>v.length===2&&v.every(isFinite));
+  if(pts.length&&innerWidth<=820){openTab('explore');setTimeout(()=>showPts(pts),60);}else showPts(pts);
+}
 function showPts(pts){
   if(!pts||!pts.length){toast('Nothing to show on the map for this answer.');return;}
   const b=new maplibregl.LngLatBounds();pts.forEach(x=>b.extend(x));
@@ -4285,7 +4337,7 @@ $('apLog').addEventListener('click',async e=>{
   else if((act==='share'||act==='plus')&&window.NAVI_CTRL){NAVI_CTRL[act](box,b);}
   else if(act==='share'){const url=location.origin+location.pathname+'?q='+encodeURIComponent(q);
     if(navigator.share){try{await navigator.share({title:'NAVI',text:q,url});}catch(x){}}else{try{await navigator.clipboard.writeText(url);toast('Link copied. It opens this question on the map.');}catch(x){toast(url);}}}
-  else if(act==='map'){showPts(box._pts);}
+  else if(act==='map'){showAnswer(box);}
   // the three dots (More, with Ask again) became + (Ammar's order of 29 Nov 2026); kept conversations get + too (concierge_controls.js)
 });
 
@@ -4542,7 +4594,8 @@ showDay=function(day){
   if(sum){sum.insertAdjacentHTML('afterend',`<div class="plmap" id="plMap" aria-label="Your day on the map"></div><button class="plgo ghost plwatch" id="plWatch"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M7 5v14l12-7z"/></svg>Watch my day</button>`);
     $('plWatch').onclick=()=>watchDay(day);requestAnimationFrame(()=>drawMini(day));}
   const first=day.stops[0],name=s=>esc(s.kind==='place'?s.f.properties.n:s.e.properties.t);
-  plSay(`Here’s your day: <b>${day.stops.length} stops</b>, starting at <b>${name(first)}</b> at ${clock(first.arr%1440)}, about ${day.travel} min of travel in all. Tap Watch my day and I’ll take you through it on the map.`);
+  if(day.stops.length===1)plSay(`One stop fits: <b>${name(first)}</b> at ${clock(first.arr%1440)}. Change your choices for a fuller day.`);
+  else plSay(`Here’s your day: <b>${day.stops.length} stops</b>, starting at <b>${name(first)}</b> at ${clock(first.arr%1440)}, about ${day.travel} min of travel in all. Tap Watch my day and I’ll take you through it on the map.`);
   // The tour starts only when the person taps Watch my day (critic review, 24 Nov 2026: it started on its own about 5 s after the button showed).
   clearTimeout(plan._tour);
 };
@@ -4576,12 +4629,17 @@ window.NAVI_PLANS={
 };
 function savedPlans(){try{return JSON.parse(localStorage.getItem('atlas.plans')||'[]')}catch(e){return []}}
 function savePlan(day){const list=savedPlans().filter(x=>x.key!==planKey(day));
-  list.unshift({key:planKey(day),title:`${day.o.dateLabel} in ${title(nice(day.o.m))}`,o:{...day.o,ints:day.o.ints},banned:[],stops:day.stops.length,at:clock(day.stops[0].arr%1440)});
+  list.unshift({key:planKey(day),title:`${day.o.dateLabel} in ${title(nice(day.o.m))}`,o:{...day.o,ints:day.o.ints},banned:[],stops:day.stops.length,at:clock(day.stops[0].arr%1440),
+    // the stops themselves, so it opens as it was saved; each place's details are left out (openSaved puts them back)
+    day:{stops:day.stops.map(({d,...s})=>s),travel:day.travel,ends:day.ends,spend:day.spend}});
   try{localStorage.setItem('atlas.plans',JSON.stringify(list.slice(0,20)))}catch(e){}
   try{window.NAVI_PLANS&&NAVI_PLANS.bump();}catch(e){}}
 async function openSaved(x){
   openTab('navi');naviMode('plan');plan.ints=x.o.ints;if(current!==x.o.m)enterCity(x.o.m,{quiet:true});
-  const D=await details(x.o.m);await placesFor(x.o.m);const day=buildDay(x.o,D);plan.day=day;showDay(day);
+  const D=await details(x.o.m);await placesFor(x.o.m);plan.banned=new Set();
+  // saved before the stops were kept, or shared by a friend: built again from its options
+  const day=x.day&&x.day.stops&&x.day.stops.length?{o:x.o,...x.day,stops:x.day.stops.map(s=>s.kind==='place'?{...s,d:D[s.f.properties.i]||{}}:s)}:buildDay(x.o,D);
+  plan.day=day;showDay(day);
 }
 
 /* ------------------------------------------------------------ Pages */
@@ -4594,10 +4652,10 @@ const PEOPLE_ADD='<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.4"/><path
 PAGES.community=()=>{
   const m=cityOf(),C=esc(title(nice(m))),body=$('cmBody');$('cmCityName').textContent=title(nice(m));
   if(cmTab==='foryou'){body.innerHTML=`<div class="cmsec"><div class="e">FOR YOU</div><div class="c">Public moments on LETSNAVI in ${C}.</div></div>
-    <div class="cmempty"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3 3-4.6 6-4.6s5.4 1.6 6 4.6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.4.2 4.3 1.6 5 4.4"/></svg></div><h4>No posts for you yet</h4><p>Moments people share around ${C} will show up here.</p></div>`;cmFeed(body,'foryou',m);return;}
+    <div class="cmempty">${NAVI_FOLK.html('photos')}<h4>No posts for you yet</h4><p>Moments people share around ${C} will show up here.</p></div>`;cmFeed(body,'foryou',m);return;}
   if(cmTab==='following'){body.innerHTML=`<div class="cmsec"><div class="e">FOLLOWING</div><div class="c">Moments from people you follow</div></div>
-    <div class="cmcard"><h4>No moments yet</h4><p>Moments from people you follow show up here.</p></div>`;cmFeed(body,'following',m);return;}
-  body.innerHTML=cmCenter?`<div class="cmempty" style="margin-top:16px"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></div><h4>Nothing nearby yet</h4><p>Public posts within five miles of your center will show up here.</p></div>`
+    <div class="cmempty">${NAVI_FOLK.html('friends')}<h4>No moments yet</h4><p>Moments from people you follow show up here.</p></div>`;cmFeed(body,'following',m);return;}
+  body.innerHTML=cmCenter?`<div class="cmempty" style="margin-top:16px">${NAVI_FOLK.html('look')}<h4>Nothing nearby yet</h4><p>Public posts within five miles of your center will show up here.</p></div>`
     :`<div style="padding:24px 0"><h4 style="margin:0;font-family:var(--mono);font-size:17px;font-weight:600;color:#fff">Choose a center</h4><p style="margin:6px 0 14px;font-size:14px;color:#9b9ba1;line-height:1.45">Nearby is five miles from a point you pick. It is not the city centre unless you choose that.</p><button class="cmgo" id="cmUseMap">Use this map</button></div>`;
   if($('cmUseMap'))$('cmUseMap').onclick=()=>{const c=map.getCenter();cmCenter=[c.lng,c.lat];PAGES.community();toast('Center set to where the map is pointing.');};
   if(cmCenter)cmFeed(body,'nearby',m,cmCenter);
@@ -4706,38 +4764,38 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 
 </script>
 <script src="concierge_core.js?v=0a7a0853"></script>
-<script src="navi_brain.js?v=0a7a0853"></script>
+<script src="navi_brain.js?v=20261224-sweep1"></script>
 <script src="account_core.js?v=0a7a0853"></script>
-<script src="navi_api.js?v=0a7a0853"></script>
-<script src="people.js?v=20261224-folk1"></script>
-<script src="social.js?v=20261223-vidfix2"></script>
-<script src="profile_social.js?v=20261223-preload1"></script>
-<script src="settings.js?v=20261223-preload1"></script>
-<script src="stories.js?v=20261224-fix1"></script>
-<script src="follows.js?v=20261223-vid1"></script>
+<script src="navi_api.js?v=20261224-sweep1"></script>
+<script src="people.js?v=20261224-sweep1"></script>
+<script src="social.js?v=20261224-sweep1"></script>
+<script src="profile_social.js?v=20261224-sweep1"></script>
+<script src="settings.js?v=20261224-sweep1"></script>
+<script src="stories.js?v=20261224-sweep1"></script>
+<script src="follows.js?v=20261224-sweep1"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
 window.NAVI_REWARDS_ON=false;</script>
-<script src="premium.js?v=20261223-preload1"></script>
-<script src="referral_ask.js?v=0a7a0853"></script>
+<script src="premium.js?v=20261224-sweep1"></script>
+<script src="referral_ask.js?v=20261224-sweep1"></script>
 <!-- Navi Tickets (4 Dec 2026): tickets_core.js is the pure part; tickets.js is Get tickets on an event, host.js is Settings > Host events,
      door_core.js and door.js are Navi Door, the scanner a host opens from Scan tickets. -->
 <script src="tickets_core.js?v=0a7a0853"></script>
-<script src="titles.js?v=20261224-fix1"></script>
-<script src="wallet.js?v=20261224-fix1"></script>
-<script src="tickets.js?v=0a7a0853"></script>
-<script src="host.js?v=0a7a0853"></script>
+<script src="titles.js?v=20261224-sweep1"></script>
+<script src="wallet.js?v=20261224-sweep1"></script>
+<script src="tickets.js?v=20261224-sweep1"></script>
+<script src="host.js?v=20261224-sweep1"></script>
 <script src="door_core.js?v=0a7a0853"></script>
-<script src="door.js?v=0a7a0853"></script>
-<script src="account_more.js?v=0a7a0853-ln4"></script>
-<script src="moments_more.js?v=0a7a0853-ln4"></script>
+<script src="door.js?v=20261224-sweep1"></script>
+<script src="account_more.js?v=20261224-sweep1"></script>
+<script src="moments_more.js?v=20261224-sweep1"></script>
 <script src="film.js?v=0a7a0853"></script>
 <!-- scenes.js only says which scene a place gets (sceneOf); its flat drawings stay off. scenes3d.js draws the tour's scene on the map, in 3D. -->
 <script src="scenes.js?v=0a7a0853"></script>
 <script src="scenes3d.js?v=0a7a0853"></script>
 <script src="weather.js?v=0a7a0853"></script>
-<script src="metro.js?v=0a7a0853-m1"></script>
-<script src="listing.js?v=0a7a0853"></script>
+<script src="metro.js?v=20261224-sweep1"></script>
+<script src="listing.js?v=20261224-sweep1"></script>
 <script src="cardscene.js?v=0a7a0853"></script>
 <script src="tiers.js?v=0a7a0853"></script>
 <script src="pin_look_core.js?v=0a7a0853"></script>
@@ -4746,14 +4804,14 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="dbpins.js?v=0a7a0853"></script>
 <script src="satellite.js?v=0a7a0853"></script>
 <script src="sun.js?v=0a7a0853"></script>
-<script src="concierge.js?v=20261223-mode3"></script>
+<script src="concierge.js?v=20261224-sweep1"></script>
 <script src="concierge_controls_core.js?v=0a7a0853"></script>
-<script src="concierge_controls.js?v=0a7a0853"></script>
-<script src="constraint_chips.js?v=20261223-mode1"></script>
+<script src="concierge_controls.js?v=20261224-sweep1"></script>
+<script src="constraint_chips.js?v=20261224-sweep1"></script>
 <script src="explore_filters.js?v=0a7a0853-ln4"></script>
 <script src="freshness_core.js?v=0a7a0853-ln5"></script>
 <script>try{if(window.NAVI_CHIPS)window._naviChipStore=window.NAVI_CHIPS.mountUI(document.getElementById('apForm'));}catch(e){}</script>
-<script src="bookings_ui.js?v=0a7a0853"></script>
+<script src="bookings_ui.js?v=20261224-sweep1"></script>
 <script>new ResizeObserver(()=>document.documentElement.style.setProperty('--wxw',document.getElementById('wxChip').offsetWidth+'px')).observe(document.getElementById('wxChip'));
 new ResizeObserver(()=>document.documentElement.style.setProperty('--fbw',document.getElementById('filterBtn').offsetWidth+'px')).observe(document.getElementById('filterBtn'));</script>
 <script>/* No page zoom anywhere (Safari ignores user-scalable=no): pinch and double-tap zoom stop here. The map reads its own

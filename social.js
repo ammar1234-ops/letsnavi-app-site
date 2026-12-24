@@ -177,6 +177,8 @@
       return { status: r.status, j };
     } catch (e) { return { status: 0, j: null }; }
   }
+  const failed = r => r.status !== 200 || !r.j;
+  const LOAD_ERR = '<div class="nvs-empty"><b>Did not load</b>Check your connection and try again.</div>';
   const avatar = p => { const n = (p && (p.display_name || p.username)) || '?';
     const ch = esc(n.charAt(0).toUpperCase());
     return `<span class="nvs-av">${p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" data-fb="${ch}" onerror="this.parentNode.textContent=this.dataset.fb||'?'">` : ch}</span>`; };
@@ -195,11 +197,11 @@
     el.querySelector('[data-back]').addEventListener('click', close); document.addEventListener('keydown', key);
     document.body.appendChild(el); return { el, body: el.querySelector('.nvs-scroll'), close };
   }
-  function sheet(title) {
+  function sheet(title, onClose) {
     const scrim = document.createElement('div'); scrim.className = 'nvs-scrim';
     const el = document.createElement('div'); el.className = 'nvs-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
     el.innerHTML = `<header>${esc(title)}<button type="button" class="nvs-ib" data-x aria-label="Close">${I.close}</button></header>`;
-    const close = () => { scrim.remove(); el.remove(); document.removeEventListener('keydown', key); };
+    const close = () => { scrim.remove(); el.remove(); document.removeEventListener('keydown', key); if (onClose) { const f = onClose; onClose = null; f(); } };
     const key = e => { if (e.key === 'Escape') close(); };
     scrim.addEventListener('click', close); el.querySelector('[data-x]').addEventListener('click', close); document.addEventListener('keydown', key);
     document.body.appendChild(scrim); document.body.appendChild(el); return { el, close };
@@ -222,14 +224,16 @@
     try { if (typeof toast === 'function') { toast(text); return; } } catch (e) {}
     const s = sheet('LETSNAVI'); s.el.insertAdjacentHTML('beforeend', `<div class="nvs-empty">${esc(text)}</div>`); setTimeout(s.close, 2400);
   }
-  function menu(title, items) {
-    const s = sheet(title);
+  /* opts.onClose: called when the menu closes with nothing chosen */
+  function menu(title, items, opts = {}) {
+    let chose = false;
+    const s = sheet(title, () => { if (!chose && opts.onClose) opts.onClose(); });
     s.el.insertAdjacentHTML('beforeend', `<div class="nvs-menu">${items.map((it, i) => `<button type="button" data-i="${i}"${it.danger ? ' class="danger"' : ''}>${esc(it.label)}</button>`).join('')}</div>`);
-    s.el.querySelector('.nvs-menu').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; s.close(); items[+b.dataset.i].run(); });
+    s.el.querySelector('.nvs-menu').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; chose = true; s.close(); items[+b.dataset.i].run(); });
   }
-  function report(path, what) {
+  function report(path, what, onClose) {
     if (!signedIn()) { needSignIn(); return; }
-    const s = sheet(`Report ${what}`);
+    const s = sheet(`Report ${what}`, onClose);
     s.el.insertAdjacentHTML('beforeend', `<div class="nvs-menu"><p class="nvs-why">Why are you reporting ${esc(what)}? Our team reviews every report within 24 hours.</p>${REASONS.map(([k, l]) => `<button type="button" data-r="${k}">${l}</button>`).join('')}</div>`);
     s.el.querySelector('.nvs-menu').addEventListener('click', async e => {
       const b = e.target.closest('[data-r]'); if (!b) return;
@@ -238,9 +242,9 @@
       said(ok(r.status) ? 'Thanks for telling us. Our team will review it within 24 hours.' : r.status === 401 ? 'Sign in to report.' : 'Your report did not send. Try again.');
     });
   }
-  function block(person, onBlocked) {
+  function block(person, onBlocked, onClose) {
     if (!signedIn()) { needSignIn(); return; }
-    const u = person.username || person.display_name || 'this person', s = sheet(`Block @${u}?`);
+    const u = person.username || person.display_name || 'this person', s = sheet(`Block @${u}?`, onClose);
     s.el.insertAdjacentHTML('beforeend', `<div class="nvs-menu"><p class="nvs-why">You stop seeing each other's posts, comments and messages.</p>
       <button type="button" data-yes class="danger">Block @${esc(u)}</button><button type="button" data-no>Cancel</button></div>`);
     s.el.querySelector('[data-no]').addEventListener('click', s.close);
@@ -321,6 +325,7 @@
     const r = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`);
     const all = r.status === 200 && r.j && Array.isArray(r.j.comments) ? r.j.comments : [];
     if (r.status === 401) { list.innerHTML = '<div class="nvs-empty"><b>Sign in to see comments</b>Comments are for people with a LETSNAVI account.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; list.querySelector('[data-nvsin]').addEventListener('click', () => { s.close(); needSignIn(); }); }
+    else if (failed(r)) list.innerHTML = LOAD_ERR;
     else renderList(all);
     list.addEventListener('click', async e => {
       const rb = e.target.closest('[data-reply]');
@@ -517,7 +522,8 @@
     if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Your activity lives here</b>Likes, comments, follows and the XP you earn. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
     L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
     const r = await api('/api/notifications?limit=50');
-    const all = r.status === 200 && r.j && Array.isArray(r.j.notifications) ? r.j.notifications : [];
+    if (failed(r)) { L.body.innerHTML = LOAD_ERR; return; }
+    const all = Array.isArray(r.j.notifications) ? r.j.notifications : [];
     if (!all.length) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Nothing yet</b>When people like, comment or follow, it shows here.</div>'; return; }
     L.body.innerHTML = all.map(n => {
       const who = n.actor ? `<b>${esc(n.actor.username)}</b> ` : '';
@@ -535,7 +541,8 @@
     if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('messages') + '<b>Your messages live here</b>Talk with friends about where to go. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
     L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
     const r = await api('/api/conversations');
-    const all = r.status === 200 && r.j && Array.isArray(r.j.conversations) ? r.j.conversations : [];
+    if (failed(r)) { L.body.innerHTML = LOAD_ERR; return; }
+    const all = Array.isArray(r.j.conversations) ? r.j.conversations : [];
     if (!all.length) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('messages') + '<b>No messages yet</b>Open someone’s profile and tap Message to start a conversation.</div>'; return; }
     const kinds = { photo: 'Photo', post: 'Shared a post', place: 'Shared a place', profile: 'Shared a profile' };
     /* Message requests (28 Nov 2026): someone who is not a friend wrote first. Requests come first, marked; answering one makes it
@@ -585,8 +592,8 @@
       <form class="nvs-write" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo or video">${I.camera}</button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message"><button type="submit" disabled>Send</button></form>`);
     const box = L.el.querySelector('.nvs-msgs'), form = L.el.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('[type=submit]'), note = L.el.querySelector('.nvs-note');
     const prev = L.el.querySelector('.nvs-att-prev'), prevImg = prev.querySelector('img'), prevVid = prev.querySelector('video'), prevDur = prev.querySelector('.nvs-att-dur');
-    let mediaFile = null, mediaIsVid = false, mediaUrl = '';
-    const ready = () => { btn.disabled = !mediaFile && !input.value.trim(); };
+    let mediaFile = null, mediaIsVid = false, mediaUrl = '', sending = false;
+    const ready = () => { btn.disabled = sending || (!mediaFile && !input.value.trim()); };
     const setMedia = (b, isVid, durSec) => {
       if (mediaUrl) { try { URL.revokeObjectURL(mediaUrl); } catch (e) {} mediaUrl = ''; }
       mediaFile = b || null; mediaIsVid = !!isVid;
@@ -821,46 +828,50 @@
     const r = await api(`/api/conversations/${encodeURIComponent(c.id)}/messages?limit=50`);
     const msgs = r.status === 200 && r.j && Array.isArray(r.j.messages) ? r.j.messages.slice() : [];
     if (msgs.length > 1 && new Date(msgs[0].created_at) > new Date(msgs[msgs.length - 1].created_at)) msgs.reverse();
-    box.innerHTML = msgs.length ? msgs.map(bubble).join('') : '<div class="nvs-empty">Say hello.</div>';
+    box.innerHTML = msgs.length ? msgs.map(bubble).join('') : failed(r) ? LOAD_ERR : '<div class="nvs-empty">Say hello.</div>';
     box.querySelectorAll('img,video').forEach(el => {
       el.addEventListener('load', scrollEnd, { once: true });
       el.addEventListener('loadedmetadata', scrollEnd, { once: true });
     });
     scrollEnd();
-    api(`/api/conversations/${encodeURIComponent(c.id)}/read`, { method: 'POST' });
+    if (!failed(r)) api(`/api/conversations/${encodeURIComponent(c.id)}/read`, { method: 'POST' });
     input.addEventListener('input', ready);
     input.addEventListener('focus', () => { setTimeout(() => { box.scrollTop = box.scrollHeight; }, 120); setTimeout(() => { box.scrollTop = box.scrollHeight; }, 350); });
     form.addEventListener('submit', async e => {
-      e.preventDefault(); const text = input.value.trim(); if (!text && !mediaFile) return; btn.disabled = true; note.hidden = true;
+      e.preventDefault(); const text = input.value.trim(); if (sending || (!text && !mediaFile)) return; sending = true; btn.disabled = true; note.hidden = true;
+      const sent = mediaFile, sentVid = mediaIsVid; // a photo picked while this one uploads is kept
       try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('light'); } catch (err) {}
       let p;
-      if (mediaFile) {
+      if (sent) {
         const fd = new FormData();
-        fd.append('photo', mediaFile, mediaIsVid ? (mediaFile.name || 'video.mp4') : 'photo.jpg');
+        fd.append('photo', sent, sentVid ? (sent.name || 'video.mp4') : 'photo.jpg');
         if (text) fd.append('text', text);
         try { const r2 = await fetch(`/api/conversations/${encodeURIComponent(c.id)}/photos`, { method: 'POST', body: fd, credentials: 'same-origin' }); p = { status: r2.status, j: await r2.json().catch(() => null) }; }
         catch (x) { p = { status: 0, j: null }; }
+        sending = false;
         if (p.status === 413 || p.status === 415 || p.status === 422) {
           try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {}
           note.hidden = false;
-          note.textContent = p.status === 413 ? (mediaIsVid ? 'That video is too big (50 MB max).' : 'That photo is too big.')
-            : p.status === 415 ? (mediaIsVid ? 'Choose an MP4, MOV, or WebM video.' : 'That file is not a photo.')
+          note.textContent = p.status === 413 ? (sentVid ? 'That video is too big (50 MB max).' : 'That photo is too big.')
+            : p.status === 415 ? (sentVid ? 'Choose an MP4, MOV, or WebM video.' : 'That file is not a photo.')
             : errDetail(p.j, 'Could not send that attachment.');
           ready(); return;
         }
       } else p = await api(`/api/conversations/${encodeURIComponent(c.id)}/messages`, { method: 'POST', body: JSON.stringify({ text }) });
+      sending = false;
       if (p.status === 201 && p.j) {
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {}
         if (!msgs.length) box.innerHTML = '';
         msgs.push(p.j); box.insertAdjacentHTML('beforeend', bubble(p.j));
         const lastMedia = box.lastElementChild && box.lastElementChild.querySelector('img,video');
         if (lastMedia) { lastMedia.addEventListener('load', scrollEnd, { once: true }); lastMedia.addEventListener('loadedmetadata', scrollEnd, { once: true }); }
-        scrollEnd(); input.value = ''; setMedia(null, false, 0);
+        scrollEnd(); if (input.value.trim() === text) input.value = '';
+        if (mediaFile === sent) setMedia(null, false, 0); else ready();
       } else {
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {}
         note.hidden = false;
         note.textContent = p.status === 422 ? errDetail(p.j, 'That message cannot be sent.') : p.status === 429 ? 'Too many messages this hour. Wait and try again.' : 'Your message did not send. Try again.';
-        btn.disabled = false;
+        ready();
       }
     });
   }

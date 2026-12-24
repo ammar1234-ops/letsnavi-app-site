@@ -344,11 +344,8 @@
   const DRAFT_STORE = 'atlas.postDrafts.v1';
   const readDrafts = () => { try { const x = JSON.parse(localStorage.getItem(DRAFT_STORE) || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } };
   const writeDrafts = list => {
-    try { localStorage.setItem(DRAFT_STORE, JSON.stringify(list.slice(0, 10))); return true; }
-    catch (e) {
-      try { localStorage.setItem(DRAFT_STORE, JSON.stringify(list.slice(0, 3))); return true; }
-      catch (e2) { return false; }
-    }
+    if (list.length > 10) return false; // never drop an older draft to make room
+    try { localStorage.setItem(DRAFT_STORE, JSON.stringify(list)); return true; } catch (e) { return false; }
   };
   const deleteDraft = id => { if (!id) return; writeDrafts(readDrafts().filter(d => d.id !== id)); };
   const dataUrlToBlob = async url => {
@@ -845,7 +842,9 @@
       NAVI_PEOPLE.attachMentions(cap, { onPick: addMention });
       if (capInline) NAVI_PEOPLE.attachMentions(capInline, { onPick: addMention });
     }
+    const ctl = new AbortController(); let gone = false;
     const cleanup = () => {
+      gone = true; ctl.abort(); // closing while it uploads stops the upload
       if (vid) { try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {} }
       if (previewBlobUrl && previewBlobUrl !== previewUrl) try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {}
       if (previewUrl) try { URL.revokeObjectURL(previewUrl); } catch (e) {}
@@ -953,6 +952,7 @@
       const cropped = await exportCropped();
       const dataUrl = await blobToDraftDataUrl(cropped || file);
       saveDraftBtn.disabled = false;
+      if (gone) return; // posted or discarded meanwhile
       if (!dataUrl) { said('Could not save draft.'); return; }
       const entry = {
         id: draftId || ('dr_' + Date.now()),
@@ -970,6 +970,7 @@
       list.unshift(entry);
       if (!writeDrafts(list)) { try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (e) {} said('Storage full — delete an old draft first.'); return; }
       try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (e) {}
+      draftId = entry.id;
       cleanup();
       said('Draft saved.');
     };
@@ -978,7 +979,7 @@
     const submit = async () => {
       if (!file) return;
       try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('medium'); } catch (e) {}
-      nextBtn.disabled = true; shareBtn.disabled = true;
+      nextBtn.disabled = true; shareBtn.disabled = true; saveDraftBtn.disabled = true;
       if (post1Btn) post1Btn.disabled = true;
       if (saveDraft1Btn) saveDraft1Btn.disabled = true;
       const prevShare = shareBtn.textContent;
@@ -1009,7 +1010,9 @@
         fd.append('on_profile', 'true');
         if (taggedPeople.size) fd.append('tagged', Array.from(taggedPeople.keys()).join(','));
       }
-      const r = await req(story ? '/api/stories' : '/api/moments', { method: 'POST', body: fd });
+      if (gone) return;
+      const r = await req(story ? '/api/stories' : '/api/moments', { method: 'POST', body: fd, signal: ctl.signal });
+      if (gone && r.status !== 201) return;
       setBusy(false);
       if (r.status === 201) {
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (e) {}
@@ -1021,14 +1024,18 @@
         try { const t = document.querySelector('#pgCommunity:not([hidden]) .cmtabs [aria-selected="true"]'); if (t && !story) t.click(); } catch (e) {}
         return;
       }
-      if (r.status === 409) { cleanup(); said('Choose a username first.'); window.NAVI_SETTINGS && NAVI_SETTINGS.username(); return; }
+      if (r.status === 409) {
+        if (!isVid) await saveDraft();
+        if (isVid || !comp.isConnected) { cleanup(); said(isVid ? 'Choose a username first.' : 'Choose a username first. Your photo is saved in Drafts.'); window.NAVI_SETTINGS && NAVI_SETTINGS.username(); return; }
+      }
       try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (e) {}
-      nextBtn.disabled = false; shareBtn.disabled = false;
+      nextBtn.disabled = false; shareBtn.disabled = false; saveDraftBtn.disabled = false;
       if (post1Btn) { post1Btn.disabled = false; post1Btn.textContent = 'Post'; }
       if (saveDraft1Btn) saveDraft1Btn.disabled = isVid;
       if (story) nextBtn.textContent = 'Share'; else shareBtn.textContent = prevShare;
       const errMsg = r.status === 413 ? (isVid ? 'That video is too big (50 MB max).' : 'That photo is too big.')
         : r.status === 415 ? (isVid ? 'Choose an MP4, MOV, or WebM video.' : 'Choose a JPEG, PNG, WebP or HEIC photo.')
+        : r.status === 409 ? 'Choose a username first. This did not save to Drafts, so it is still here.'
         : r.status === 429 ? 'You have shared a lot today. Try again later.'
         : r.status === 422 ? errDetail(r.j, isVid ? 'Video is too long or could not be processed.' : 'That place is not on LETSNAVI.')
         : r.status === 503 ? errDetail(r.j, 'Upload service is temporarily unavailable. Try again.')
@@ -1144,13 +1151,13 @@
     if (!groups || !groups[gi] || !groups[gi].stories || !groups[gi].stories.length) return;
     const v = document.createElement('div'); v.className = 'nst-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Story');
     document.body.appendChild(v);
-    let g = gi, s = Math.max(0, Math.min(si || 0, groups[gi].stories.length - 1)), timer = 0, raf = 0, tapTimer = 0, paused = false, elapsed = 0, startedAt = 0, lastTap = 0, downAt = 0, suppressTap = false, activeVid = null;
+    let g = gi, s = Math.max(0, Math.min(si || 0, groups[gi].stories.length - 1)), timer = 0, raf = 0, tapTimer = 0, paused = false, elapsed = 0, startedAt = 0, lastTap = 0, downAt = 0, suppressTap = false, activeVid = null, showSeq = 0, ready = false;
     const DUR = 5000;
     const MUTE_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>';
     const SOUND_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>';
     const stopClock = () => { clearTimeout(timer); timer = 0; clearTimeout(tapTimer); tapTimer = 0; cancelAnimationFrame(raf); raf = 0; };
     const close = () => {
-      stopClock();
+      showSeq++; stopClock();
       if (activeVid) { try { activeVid.pause(); activeVid.removeAttribute('src'); } catch (e) {} activeVid = null; }
       v.remove(); document.removeEventListener('keydown', key); draw();
     };
@@ -1159,6 +1166,7 @@
     function next() { const st = groups[g].stories; if (s < st.length - 1) { s++; show(); } else if (g < groups.length - 1 && !mine) { g++; s = 0; show(); } else close(); }
     function prev() { if (s > 0) { s--; show(); } else if (g > 0 && !mine) { g--; s = groups[g].stories.length - 1; show(); } else show(); }
     function runClock(bar) {
+      if (!v.isConnected) return;
       stopClock();
       if (activeVid) {
         activeVid.play().catch(() => {});
@@ -1189,14 +1197,14 @@
       if (paused) return;
       paused = true;
       if (activeVid) { try { activeVid.pause(); } catch (e) {} }
-      else { elapsed = Math.min(DUR, elapsed + (Date.now() - startedAt)); }
+      else { elapsed = Math.min(DUR, elapsed + (startedAt ? Date.now() - startedAt : 0)); }
       stopClock();
       if (!activeVid && bar) bar.style.width = Math.min(100, (elapsed / DUR) * 100) + '%';
     }
     function resume(bar) {
       if (!paused) return;
       paused = false;
-      runClock(bar);
+      if (ready) runClock(bar); else if (activeVid) activeVid.play().catch(() => {});
     }
     function toggleLike(st, btn, burst, forceOn) {
       try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact(forceOn ? 'medium' : 'light'); } catch (e) {}
@@ -1217,7 +1225,8 @@
       else { said('Share link ready: ' + url); resume(bar); }
     }
     function show() {
-      stopClock(); paused = false; elapsed = 0; activeVid = null;
+      const seq = ++showSeq; // what an earlier story left loading must not touch this one
+      stopClock(); paused = false; elapsed = 0; startedAt = 0; ready = false; activeVid = null;
       const grp = groups[g], st = grp.stories[s], a = grp.author;
       const liked = !!(st.liked_by_me || readLikes()[st.id]);
       const stVid = isVideoUrl(st.photo_url);
@@ -1277,21 +1286,24 @@
           if (e.key !== 'Enter') return;
           const text = msgIn.value.trim(); if (!text) return;
           try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('light'); } catch (err) {}
-          msgIn.value = ''; msgIn.blur();
+          if (msgIn.readOnly) return; msgIn.readOnly = true; // the text stays until it is sent
           try {
             const r = await req(`/api/stories/${encodeURIComponent(st.id)}/reply`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ text })
             });
+            msgIn.readOnly = false;
             if (r.status === 200 || r.status === 201) {
               try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {}
+              msgIn.value = ''; msgIn.blur();
               said('Message sent.');
             } else {
               try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('error'); } catch (err) {}
               said(errDetail(r.j, 'Could not send message.'));
             }
           } catch (err) {
+            msgIn.readOnly = false;
             said('Could not send message.');
           }
         });
@@ -1328,22 +1340,23 @@
           return;
         }
         S().menu('Story', [
-          { label: 'Report this story', danger: true, run: () => S().report(`/api/stories/${encodeURIComponent(st.id)}/reports`, 'this story') },
-          { label: `Block @${a.username || ''}`, danger: true, run: () => S().block(a, () => { close(); load(); }) }
+          { label: 'Report this story', danger: true, run: () => S().report(`/api/stories/${encodeURIComponent(st.id)}/reports`, 'this story', () => resume(bar)) },
+          { label: `Block @${a.username || ''}`, danger: true, run: () => S().block(a, () => { close(); load(); }, () => resume(bar)) }
         ], { onClose: () => resume(bar) });
       };
       if (!st.seen_by_me) { st.seen_by_me = true; req(`/api/stories/${encodeURIComponent(st.id)}/seen`, { method: 'PUT' }); }
       const spin = v.querySelector('[data-st-spin]');
       const phImg = v.querySelector('.nst-ph img');
       let mediaDone = false;
-      const startMedia = () => { if (mediaDone) return; mediaDone = true; clearTimeout(loadGuard); if (spin) spin.remove(); runClock(bar); };
+      const startMedia = () => { if (seq !== showSeq) { clearTimeout(loadGuard); return; } if (mediaDone) return; mediaDone = true; ready = true; clearTimeout(loadGuard); if (spin) spin.remove(); if (!paused) runClock(bar); };
       const showLoadErr = () => {
-        if (mediaDone) return; mediaDone = true; clearTimeout(loadGuard);
+        if (seq !== showSeq) { clearTimeout(loadGuard); return; }
+        if (mediaDone) return; mediaDone = true; ready = true; clearTimeout(loadGuard);
         if (spin) spin.remove();
         if (phImg) phImg.style.display = 'none';
         if (activeVid) activeVid.style.display = 'none';
         if (ph && !ph.querySelector('.nst-err')) ph.insertAdjacentHTML('beforeend', '<div class="nst-err">Could not load this story. Tap to continue.</div>');
-        runClock(bar);
+        if (!paused) runClock(bar);
       };
       const loadGuard = setTimeout(showLoadErr, 8000);
       if (activeVid) {

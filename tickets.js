@@ -63,7 +63,7 @@
   .nvt-test span{display:block;font-weight:400;color:#d9d9de;margin-top:3px}
   .nvt-hold{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding:10px 14px;border-radius:12px;background:rgba(255,18,56,.1);color:#ececee;font-size:14px}
   .nvt-hold b{font-family:var(--pixel);font-size:15px;color:var(--red,#ff1238)}
-  .nvt-card{margin-top:14px;padding:14px;border-radius:16px;background:#fff;min-height:120px}
+  .nvt .nvt-card{margin-top:14px;padding:14px;border-radius:16px;background:#fff;min-height:120px}
   .nvt-done{text-align:center;padding:28px 8px 6px}
   .nvt-done i{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 14px;border-radius:50%;background:var(--red,#ff1238);color:#fff}
   .nvt-done i.no{background:#2a2c33}

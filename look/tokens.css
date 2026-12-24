@@ -181,6 +181,7 @@
   --font-mono: var(--nv-font-mono);
   --mono: var(--nv-font-sans);
   --pixel: var(--nv-font-sans);
+  --sans: var(--nv-font-sans);
   --space-1: var(--nv-space-1);
   --space-2: var(--nv-space-2);
   --space-3: var(--nv-space-3);
@@ -227,7 +228,7 @@ html[data-theme="light"] {
   --nv-text-body: #2b2d36;
   --nv-text-secondary: #6a6c78;
   --nv-text-tab: #6a6c78;
-  --nv-text-faint: #9b9ba1;
+  --nv-text-faint: #6a6c78;
   --nv-placeholder: #6b6b70;
   --nv-accent-text: #d60f2f;
   --nv-focus: #111216;
@@ -524,3 +525,6 @@ html.nv-continuing .nv-splash-mark,
   .navi-screen .btn:active,
   #navi-header .nvh-nav a.nvh-open:active { transform: none; }
 }
+
+/* Changing digits keep their width now that every number is in Inter. */
+.nvt-hold b, .nvt-step output, .nvt-total b, .nvw-code, .nvw-stats b, .nvh-stats b, .ndoor-count b, .wxuv, .stop .tm { font-variant-numeric: tabular-nums; }

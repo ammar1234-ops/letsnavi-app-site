@@ -258,6 +258,10 @@ function signedIn(box,f,u,said){
 /* Sign in from anywhere (Profile, Wallet): the NAVI page opens with the sign in form, Create a new account under it. Ammar, 26 Nov 2026:
    "users are not able to sign in"; the buttons only said sign in was in the app. The app calls this same function (injected_js signIn). */
 function signinPanel(){
+  // full-screen pages and sheets sit over NAVI's page: each closes by its own button, then any its close drew again is removed
+  [...document.querySelectorAll('.nvs-sheet,body>.nvs-layer')].reverse().forEach(n=>{const b=n.isConnected&&n.querySelector('[data-x],[data-back]');if(b)try{b.click();}catch(e){console.error(e);}});
+  document.querySelectorAll('.nvs-sheet,.nvs-scrim,body>.nvs-layer').forEach(n=>n.remove());
+  try{if(window.NAVI_LISTING&&NAVI_LISTING.closeProfile)NAVI_LISTING.closeProfile();}catch(e){}
   css();if(typeof openAsk==='function')openAsk();
   try{if(typeof naviMode==='function')naviMode('ask');}catch(e){}
   ['apHello','apCards','apHist'].forEach(id=>{const n=document.getElementById(id);if(n)n.hidden=true;});
@@ -445,7 +449,7 @@ function render(box,j,stops,nearSent){
   // a plan is drawn as a timeline; any other answer as the map's cards, three in full and the rest as rows (concierge.js)
   const os=window.NAVI_CC?stops.map(s=>ccOf(s,nearSent,box._D)):null,m=stops.length?stops[0].f.properties.m:null;
   const cards=os?(j.kind==='itinerary'&&os.length>1?NAVI_CC.plan(os,j.reply,m):NAVI_CC.list(os)):stops.map((s,i)=>card(s,i+1,nearSent)).join('');
-  box.querySelector('.acts').insertAdjacentHTML('beforebegin',`<div class="nv-out">${notes.length?`<div class="nb-notes">${notes.map(x=>`<div class="nb-note">${esc(x)}</div>`).join('')}</div>`:''}${here}${cards}${next.length?`<div class="plq nv-next">${next.map(t=>`<button data-nq="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}${left}</div>`);
+  box.querySelector('.acts').insertAdjacentHTML('beforebegin',`<div class="nv-out">${notes.length?`<div class="nb-notes">${notes.map(x=>`<div class="nb-note">${esc(x)}</div>`).join('')}</div>`:''}${here}${cards}${next.length?`<div class="plq nv-next">${next.map(t=>`<button data-nq="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}${box._unread?`<div class="nb-btns"><button class="nb-btn" data-nv="local">Answer from the map’s data instead</button></div>`:''}${left}</div>`);
   setTimeout(()=>{$('apBody').scrollTop=box.offsetTop-12;},200);
 }
 /* Every answer with places can end in a tour that moves the map (Ammar, 19 Nov). On the NAVI page it waits for "Show these on the map"
@@ -500,6 +504,8 @@ function show(box,j,m,opts,nearSent){
   box.classList.add('nb');box._pts=stops.map(s=>s.xy);
   // NAVI read nothing (a code-only answer with no places, "I didn't understand that one"): concierge.js adds no booking card under it (AT-14)
   box._unread=j.kind==='degraded'&&!(j.items||[]).length;
+  // the server's sentence stays (it may be Spanish, or say it is down), and there is always something to tap under it
+  if(box._unread&&!(j.next_steps||[]).length&&!(j.clarification_options||[]).length)j.next_steps=['What’s good tonight?','Where should I eat right now?','Things to do this weekend'];
   // the stops' details and first photos load while the reply is typed and the camera flies, so the first card lands with its photo
   if(stops.length&&typeof tourPrefetch==='function')tourPrefetch(stops.map(s=>s.f));
   const meta=box.querySelector('.meta');if(meta)meta.textContent=`${cityName(m).toUpperCase()} \u00b7 NAVI 1.0`;
@@ -526,7 +532,8 @@ $('apLog').addEventListener('click',e=>{
     map.flyTo({center:f.geometry.coordinates,zoom:16.2,pitch:60,bearing:map.getBearing(),padding:phone?{bottom:Math.round(innerHeight*0.35)}:{left:460},speed:0.9,essential:true});
     showCard(f.properties,f.geometry.coordinates);return;}
   const b=e.target.closest('[data-nv]');if(!b)return;const act=b.dataset.nv,box=b.closest('.navi');
-  if(act==='local'){offline((box._nv&&box._nv.q)||box.dataset.q||'',box,{},true);return;}
+  if(act==='local'){const out=b.closest('.nv-out');if(out){out.remove();box._unread=false;} // the unread answer's buttons give way to the new answer
+    offline((box._nv&&box._nv.q)||box.dataset.q||'',box,{},true);return;}
   const c=b.closest('.nb-card');if(!c)return;const xy=c.dataset.xy.split(',').map(Number),name=c.dataset.name;
   if(act==='dir')window.open('https://www.google.com/maps/dir/?api=1&destination='+xy[1]+','+xy[0],'_blank','noopener');
   else if(act==='save'){
@@ -562,7 +569,9 @@ $('apLog').addEventListener('click',async e=>{
   const r=b.closest('.nv-refuse'),f=r&&r.querySelector('form');
   if(b.hasAttribute('data-nvmode')){setMode(f,f.dataset.mode!=='up');return;}
   if(b.hasAttribute('data-nvclose')){r.remove();return;}
-  b.disabled=true;try{await post(LOGOUT,{});}catch(x){} // signed out here either way
+  b.disabled=true;let o=null;try{o=await post(LOGOUT,{});}catch(x){}
+  // 401: the session had already ended. Anything else that is not a success leaves the person signed in, and says so.
+  if(!o||!(o.status>=200&&o.status<300||o.status===401)){b.disabled=false;toast('Sign out did not go through. You are still signed in. Try again.');return;}
   signedOut(b,'Signed out.','signout');
 });
 

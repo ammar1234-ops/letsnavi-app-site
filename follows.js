@@ -133,6 +133,7 @@
     let id = who && typeof who === 'object' ? String(who.id) : String(who || '');
     if (id && !/^[0-9a-f-]{32,36}$/i.test(id)) id = await idFor(id);
     if (!id) { said('That profile is not available.'); return; }
+    document.querySelector('.nvs-sheet [data-x]')?.click(); // a sheet (Comments) sits above this page and would hide it
     const L = layer('Profile'); L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
     const r = await api(`/api/people/${encodeURIComponent(id)}`);
     if (r.status !== 200 || !r.j) { L.body.innerHTML = `<div class="nvs-empty"><b>Profile not available</b>${r.status === 404 ? 'This person is not on LETSNAVI or you cannot see them.' : 'Check your connection and try again.'}</div>`; return; }

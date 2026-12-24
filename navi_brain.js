@@ -390,7 +390,8 @@ function solve(it,D){
     const kind=part.kind,nextIsEvent=parts[i+1]&&parts[i+1].type==='event'&&anchor;
     let min=part.time!=null?part.time:kind.t,near=null,why='';
     if(part.time==null&&nextIsEvent){min=Math.min(kind.w[1],r15(anchor.x.st-15-20-kind.stay));near=anchor.x.xy;}
-    else if(part.time==null&&prevEnd!=null){min=c15(prevEnd+15);near=prevXY;}
+    // after another stop, but not before its own hours: dinner waits for dinner time
+    else if(part.time==null&&prevEnd!=null){min=Math.max(kind.food?kind.t:kind.w[0],c15(prevEnd+15));near=prevXY;}
     if(isToday&&i===0&&min<now.min+15){min=c15(now.min+15);}
     const P=pickPlaces(it,part,ctx,{min,near},4);
     res.notes.push(...P.notes);
@@ -429,12 +430,12 @@ function solve(it,D){
 }
 function afterStop(sec,x,g,ctx){
   const end=x.st+(EV_STAY[g.k]||120),kind=sec.part.kind;let best=null;
-  for(const c of sec.pool.slice(0,60)){const tr=travel(x.xy,c.xy,ctx.mode),arr=c15(end+tr);const op=openFor(c.d,ctx.wd,arr,kind.need);if(op.ok===false)continue;
+  for(const c of sec.pool.slice(0,60)){const tr=travel(x.xy,c.xy,ctx.mode),arr=Math.max(kind.w[0],c15(end+tr));const op=openFor(c.d,ctx.wd,arr,kind.need);if(op.ok===false)continue;
     if(sec.part.budget&&['over'].includes(c.fit))continue;
     const sc=c.s-tr/5+(op.ok?0.6:0);if(!best||sc>best.sc)best={sc,c,tr,arr,op};}
   if(!best)return null;
   sec.list=[best.c,...sec.list.filter(c=>c!==best.c)].slice(0,4);
-  sec.list.forEach(c=>{c.trFrom=travel(x.xy,c.xy,ctx.mode);c.at=c15(end+c.trFrom);c.op=openFor(c.d,ctx.wd,c.at,kind.need);});
+  sec.list.forEach(c=>{c.trFrom=travel(x.xy,c.xy,ctx.mode);c.at=Math.max(kind.w[0],c15(end+c.trFrom));c.op=openFor(c.d,ctx.wd,c.at,kind.need);});
   best.c.at=best.arr;best.c.op=best.op;best.c.trFrom=best.tr;sec.min=best.arr;sec.afterOf=g;
   return {kind:'place',c:best.c,arr:best.arr,stay:kind.stay,tr:best.tr,op:best.op};
 }

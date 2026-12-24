@@ -48,7 +48,7 @@
   css.textContent = `
   .nvr-back{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;
     animation:nvrFade .2s ease-out}
-  .nvr{width:min(420px,100%);margin:0 10px calc(10px + env(safe-area-inset-bottom));background:var(--panel,#16161a);color:var(--ink,#f4f4f5);
+  .nvr{width:min(420px,100%);margin:0 10px calc(10px + env(safe-area-inset-bottom));background:var(--panel,#16161a);color:var(--text,#f4f4f5);
     border-radius:22px;padding:20px 18px 16px;box-shadow:0 18px 50px rgba(0,0,0,.45);font:15px/1.45 Inter,system-ui,sans-serif;position:relative;
     animation:nvrUp .28s cubic-bezier(.2,.9,.3,1.1)}
   .nvr h3{margin:0 34px 6px 0;font:700 20px/1.25 Inter,system-ui,sans-serif}

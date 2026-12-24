@@ -221,7 +221,7 @@
     const L = layer('Tickets');
     const r = await get('/api/tickets'); if (!L.live()) return;
     if (r.status === 401) { signedOutPage(L, 'your tickets'); return; }
-    if (!okS(r.status)) { L.body.innerHTML = `<div class="nvs-empty">${esc(detail(r, 'Your tickets did not load. Try again.'))}</div>`; return; }
+    if (!okS(r.status) || !r.j) { L.body.innerHTML = `<div class="nvs-empty">${esc(detail(r, 'Your tickets did not load. Try again.'))}</div>`; return; }
     const all = (r.j && r.j.items) || [], soon = all.filter(upcoming), past = all.filter(t => !upcoming(t));
     const row = t => `<button type="button" class="pfgo" data-t="${esc(t.id)}"><span><b>${esc(t.event_title)}</b><small>${esc([when(t.event_start_at), t.venue_name].filter(Boolean).join(' · '))}</small><small>${esc(t.ticket_type_name)}</small></span><span class="v${t.status === 'valid' ? '' : ' dim'}">${esc(TSTATUS[t.status] || t.status)}</span></button>`;
     L.body.innerHTML = !all.length
@@ -267,8 +267,10 @@
       const box = L.body.querySelector('[data-qr]'), code = L.body.querySelector('[data-code]'), left = L.body.querySelector('[data-left]'), wrap = L.body.querySelector('.nvw-qrwrap');
       if (!box || !code || !left) return;
       if (!okS(r.status) || !r.j) {
-        if (r.status === 0 && clock) { L.el._t = setTimeout(draw, 3000); left.textContent = 'Offline. Trying again…'; return; } // a blip: keep trying
-        (wrap || box).outerHTML = `<p class="nvw-err">${esc(detail(r, 'The code did not load. Try again.'))}</p>`; code.textContent = ''; left.textContent = ''; gone(); return;
+        // a blip (no connection, too many asks, the server down): keep what is shown and keep trying
+        if (r.status === 0 || r.status === 429 || r.status >= 500) { L.el._t = setTimeout(draw, r.status === 429 ? 15000 : 3000); left.textContent = r.status === 0 ? 'Offline. Trying again…' : 'Trying again…'; return; }
+        (wrap || box).outerHTML = `<p class="nvw-err">${esc(detail(r, 'The code did not load. Try again.'))}</p><button type="button" class="plgo" data-again>Try again</button>`; code.textContent = ''; left.textContent = ''; gone();
+        const again = L.body.querySelector('[data-again]'); if (again) again.addEventListener('click', () => { L.close(); openTicket(t); }); return;
       }
       clock = TC ? TC.codeClock(r.j, Date.now()) : null;
       code.textContent = r.j.code || '';
@@ -389,7 +391,8 @@
       <p class="pfnote">${REWARDS_ON ? 'XP comes from checking in at places and finishing quests. Your rank counts new places you explore, so spending XP never costs you rank.'
         : 'XP is your explorer score, like points in a game. It comes from checking in at places and finishing quests. The city leaderboard ranks the new places you explore.'}</p>`;
     const ptBtn = L.body.querySelector('[data-picktitle]');
-    if (ptBtn && window.NAVI_TITLES) ptBtn.addEventListener('click', () => NAVI_TITLES.openPicker(() => openXP()));
+    if (ptBtn && window.NAVI_TITLES) ptBtn.addEventListener('click', () => NAVI_TITLES.openPicker(() => { // the new title goes on this page, not on another one over it
+      const b = L.body.querySelector('.nvw-tbar .nvt-pill'); if (b) b.outerHTML = NAVI_TITLES.badge({ is_me: true, name: 'you', rank: me ? me.rank : 1, places_explored: p.places_explored }); }));
     L.body.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => ({ board: openBoard, quests: openQuests, rewards: openRewards })[b.dataset.o]()));
   }
 
@@ -620,9 +623,10 @@
       get(`/api/quests?market=${encodeURIComponent(m)}`), get(`/api/leaderboard?market=${encodeURIComponent(m)}&season=current`), inn ? get('/api/leaderboard/me') : null]);
     if (!live()) return;
     // Tickets: the next three coming up
-    if (T) { const s = slot(T), items = tk && okS(tk.status) && tk.j ? (tk.j.items || []).filter(upcoming) : [];
+    if (T) { const s = slot(T), bad = tk && tk.status !== 401 && !(okS(tk.status) && tk.j), items = tk && okS(tk.status) && tk.j ? (tk.j.items || []).filter(upcoming) : [];
       s.innerHTML = items.slice(0, 3).map(t => `<button type="button" class="wlrow" data-t="${esc(t.id)}" data-ln-native="tickets"><span>${esc(t.event_title)}<small>${esc(when(t.event_start_at))}</small></span><span class="v">View</span></button>`).join('');
-      showEmpty(T, !items.length);
+      if (bad) s.innerHTML = '<span class="faint">Your tickets did not load. Tap to try again.</span>';
+      showEmpty(T, !bad && !items.length);
       s.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { if (!nativeTickets()) openTicket(items.find(t => String(t.id) === b.dataset.t)); })); }
     // Rewards: codes ready to use, else what XP can buy here
     if (R) { const s = slot(R), codes = rd && okS(rd.status) && rd.j ? (rd.j.items || []).filter(x => x.status === 'issued') : [], cat = rw && okS(rw.status) && rw.j ? rw.j.items || [] : [];

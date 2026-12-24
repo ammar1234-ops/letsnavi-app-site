@@ -356,15 +356,15 @@ async function onClick(e){
   if(intent){
     const mode=intent.dataset.intent;
     if(activeMode===mode&&intent.closest('#ccQuick'))return;
-    setActiveMode(mode);
-    if(mode==='plan'&&typeof naviMode==='function'){naviMode('plan');return;}
-    const it=INTENTS.find(x=>x[0]===mode);if(it)askFromPanel(it[4]);return;
+    if(mode==='plan'&&typeof naviMode==='function'){setActiveMode(null);naviMode('plan');return;}
+    // the question clears the last shortcut (askFromPanel), so this one is set after it
+    const it=INTENTS.find(x=>x[0]===mode);if(it)askFromPanel(it[4]);setActiveMode(mode);return;
   }
   if(t.closest('[data-ccwallet]')){openTab('wallet');setTimeout(()=>{const w=$('wlBookings');w&&w.scrollIntoView({block:'start'});},80);return;}
   const bk=t.closest('[data-bk]');if(bk){openBooking(bk.dataset.bk);return;}
   const a=t.closest('[data-cc]');if(!a)return;
   const act=a.dataset.cc,box=a.closest('.navi');
-  if(act==='tour'){if(box&&box._tour)box._tour();else if(box)showPts(box._pts);return;}
+  if(act==='tour'){if(box&&box._tour)box._tour();else if(box)showAnswer(box);return;}
   if(act==='prem'){store.setItem(PREM,'1');a.closest('.cc-prem').remove();return;}
   if(act==='notnow'){const w=a.closest('.cc-propw');if(w&&w._prop){w._prop.at++;suggest(w);}return;}
   if(act==='booked'||act==='notbooked'){answerBooked(a,act==='booked');return;}
@@ -378,9 +378,15 @@ async function onClick(e){
 
 /* ---------------------------------------------------------------- a booking question */
 const DAYW=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
-/* The day a booking question is about, in the city's own calendar: tonight, tomorrow or a named day. */
+/* The day a booking question is about, in the city's own calendar: tonight, tomorrow, a named day or a date. null: a day that has passed. */
 function dayOf(q,m){
   const l=q.toLowerCase(),base=new Date();let add=0;
+  const u=window.NAVI_BRAIN?NAVI_BRAIN.understand(q):null;
+  if(u&&u.dateSaid){
+    if(!(u.offset>=0))return null;
+    const d=new Date(base.getTime()+u.offset*864e5);
+    return {at:d,day:u.date,said:u.offset===0?'tonight':u.offset===1?'tomorrow':d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:TZQ(m)})};
+  }
   if(/\btomorrow\b/.test(l))add=1;
   else{const i=DAYW.findIndex(w=>new RegExp('\\b'+w+'\\b').test(l));
     if(i>=0){const now=DAYW.indexOf(base.toLocaleDateString('en-US',{weekday:'long',timeZone:TZQ(m)}).toLowerCase());add=(i-now+7)%7;}}
@@ -490,9 +496,11 @@ function settled(e){
   bookings();
 }
 async function booking(box,q){
-  const m=cityM(),{at,day,said}=dayOf(q,m),pr={list:[],at:0,party:C.partyOf(q),day,said,m};
-  const w=document.createElement('div');w.className='cc-propw';w._prop=pr;
+  const m=cityM(),on=dayOf(q,m),party=C.partyOf(q);
+  const w=document.createElement('div');w.className='cc-propw';
   const after=box.querySelector('.nv-out,.nb-out')||box.querySelector('.txt');after.after(w);
+  if(!on){w.innerHTML=`<p class="cc-said">That day has passed. Which day would you like the table?</p><div class="cc-ask">${['tonight','tomorrow','Saturday'].map(x=>`<button class="cc-btn" data-nq="Book a table for ${party} ${x}">${E(capKind(x))}</button>`).join('')}</div>`;return;}
+  const {at,day,said}=on,pr={list:[],at:0,party,day,said,m};w._prop=pr;
   w.innerHTML=`<p class="cc-find">Finding a place you can book…</p>`;
   try{pr.list=await candidates(box,q,m,at);}catch(e){console.error(e);}
   if(!w.isConnected)return;
@@ -539,6 +547,7 @@ function finish(box){
     const label=box.querySelector('.cc-plan')?'Show this plan on the map':'Show these on the map',b=acts.querySelector('.cctour span');
     if(!b)acts.insertAdjacentHTML('afterbegin',`<button class="cctour" data-cc="tour">${I.map}<span>${label}</span></button>`);
     else if(b.textContent!==label)b.textContent=label;
+    if(box._pts&&box._pts.length)box.dataset.pts=JSON.stringify(box._pts); // History keeps the HTML only
   }
   // AT-14 (5 Dec 2026, N03): no booking card under an answer NAVI did not read; it would contradict "I didn't understand that one"
   if(!box._ccBook&&!box._unread&&C.intentOf(q)==='book'){box._ccBook=1;booking(box,q);premium(box);}

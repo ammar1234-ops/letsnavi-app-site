@@ -101,6 +101,9 @@
   const aboutEl = box.querySelector('.pfabout');
   if (aboutEl) aboutEl.insertAdjacentElement('beforebegin', foot); else box.appendChild(foot);
   let acct = null, person = null, memory = null, usage = null, prefs = null, board = null;
+  // what did not load is never edited: saving a blank form would overwrite the real values
+  let personOk = false, prefsOk = false, boardOk = false, failed = false;
+  const loaded = (ok, what) => { if (!ok) { say(`Your ${what} did not load. Try again in a moment.`); load(); } return ok; };
 
   const keepHist = () => { try { return localStorage.getItem(HIST) !== '0'; } catch (e) { return true; } };
   function histRows() {
@@ -111,7 +114,7 @@
   function draw() {
     if (!acct) {
       if (isSignedInFlag()) {
-        top.innerHTML = '';
+        top.innerHTML = failed ? '<div class="pfblock"><div class="signin" style="margin:0"><div><b>Your account did not load.</b><span>Check your connection and try again.</span></div><button type="button" class="plgo sm" data-act="reload">Try again</button></div></div>' : '';
         foot.innerHTML = '';
         compactStaticSections();
         return;
@@ -188,11 +191,14 @@
     // a guest is checked once per visit (auth_state.js check), not on every open (AT-18)
     if (window.NAVI_AUTH && !NAVI_AUTH.signedIn() && !(await NAVI_AUTH.check())) { acct = person = memory = usage = prefs = board = null; draw(); return; }
     const me = await api('/api/auth/me');
+    failed = me.status !== 401 && (me.status !== 200 || !me.j || !me.j.id);
+    if (failed && acct) return; // a failed refresh keeps the account already on screen
     if (me.status !== 200 || !me.j || !me.j.id) { acct = person = memory = usage = prefs = board = null; draw(); return; }
     acct = me.j;
     const [p, m, u, pr, b] = await Promise.all([api('/api/people/me'), api('/api/auth/me/memory'), api('/api/concierge/usage'), api('/api/auth/preferences'), api('/api/leaderboard/me')]);
     person = p.status === 200 ? p.j : null; memory = m.status === 200 ? m.j : null; usage = u.status === 200 ? u.j : null;
     prefs = pr.status === 200 ? pr.j : null; board = b.status === 200 ? b.j : null;
+    personOk = !!person || p.status === 404; prefsOk = !!prefs; boardOk = !!board; // 404: no profile yet
     draw();
   }
 
@@ -210,13 +216,15 @@
     }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act;
+    if (act === 'reload') { b.disabled = true; load(); return; }
     if (act === 'clearhist') {
       if (!confirm('Clear your recent questions and saved NAVI conversations from this browser?')) return;
       try { localStorage.removeItem('atlas.asks'); localStorage.removeItem('atlas.sessions'); } catch (x) {}
       say('Your NAVI history is cleared from this browser.'); return;
     }
     if (act === 'signout') {
-      b.disabled = true; await api('/api/auth/logout', 'POST', {});
+      b.disabled = true; const r = await api('/api/auth/logout', 'POST', {});
+      if (!okS(r.status) && r.status !== 401) { b.disabled = false; say('That didn’t work. You are still signed in. Try again.'); return; }
       signOut('signout');
       say('Signed out.'); load(); try { window.NAVI_PROFILE && NAVI_PROFILE.reload(); } catch (x) {} return;
     }
@@ -228,6 +236,7 @@
   // ---- the pages
   const PAGESET = {
     profile() {
+      if (!loaded(personOk, 'profile')) return;
       const L = layer('Username and profile'), p = person || {};
       L.body.innerHTML = `<form class="stf">
         <label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" value="${esc(p.username || '')}" placeholder="yourname" required></label>
@@ -278,6 +287,7 @@
         <p class="hint">Premium gives NAVI without a monthly question limit. It is managed where you started it.</p></div>`;
     },
     async board() {
+      if (!loaded(boardOk, 'leaderboard settings')) return;
       const L = layer('Leaderboard'), b = board || {};
       L.body.innerHTML = `<form class="stf"><label>Name on the leaderboard<input name="n" maxlength="24" value="${esc(b.name || '')}" placeholder="${esc(b.display_name || 'Your handle')}"></label>
         <p class="hint">Leave it empty to use your generated handle. 3 to 24 characters.</p>
@@ -358,6 +368,7 @@
       });
     },
     prefs() {
+      if (!loaded(prefsOk, 'preferences')) return;
       const L = layer('Interests and budget'), p = prefs || { interests: [], accessibility: [] };
       const chosen = new Set((p.interests || []).map(x => CATS.find(c => c.toLowerCase() === String(x).toLowerCase()) || x));
       const dollars = c => c == null ? '' : String(Math.round(c / 100));
@@ -392,7 +403,7 @@
   window.addEventListener('storage', ev => { if (ev.key === 'atlas.signedin' && !box.hidden) load(); });
   // and in this same tab (AT-01): signing in from the Settings card shows the account without a reload
   window.addEventListener('navi:auth', () => { load(); });
-  window.NAVI_SETTINGS = { reload: load, preload: () => (isSignedInFlag() ? load() : Promise.resolve()), profile: () => window.NAVI_SETTINGS.username(), username: () => { const go = () => (acct ? PAGESET.profile() : (window.NAVI_API && NAVI_API.signin && NAVI_API.signin())); if (acct) go(); else load().then(go); } };
+  window.NAVI_SETTINGS = { reload: load, preload: () => (isSignedInFlag() ? load() : Promise.resolve()), profile: () => window.NAVI_SETTINGS.username(), username: () => { const go = () => (acct ? PAGESET.profile() : failed ? say('Your account did not load. Try again in a moment.') : (window.NAVI_API && NAVI_API.signin && NAVI_API.signin())); if (acct) go(); else load().then(go); } };
   draw();
   if (isSignedInFlag()) setTimeout(load, 0);
 })();

@@ -126,7 +126,12 @@
     const L = layer('LETSNAVI Premium'); L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
     const [me, pl] = await Promise.all([api('/api/auth/me'), api('/api/billing/premium/plans')]);
     if (me.status === 401) { L.close(); needSignIn(); return; }
-    const on = !!(me.j && me.j.premium);
+    // no answer is not "no Premium": never show the plans to someone who may already pay
+    if (me.status !== 200 || !me.j) {
+      L.body.innerHTML = '<div class="nvp"><p class="lead">Your membership did not load.</p><button type="button" class="nvp-go alt" data-again>Try again</button></div>';
+      L.body.querySelector('[data-again]').addEventListener('click', () => open()); return;
+    }
+    const on = !!me.j.premium;
     const perks = '<ul><li>Ask NAVI as much as you like, with no monthly limit</li><li>Plan full days and tours with NAVI</li><li>Support LETSNAVI as it grows to more cities</li></ul>';
     if (on) { drawOn(L, perks); addOwnReferral(L); return; }
     if (inApp()) {
@@ -325,8 +330,12 @@
   try {
     const q = new URLSearchParams(location.search);
     if (q.get('premium') === 'done') {
+      const failed = q.get('redirect_status') === 'failed'; // Stripe's word for a bank check that did not pass
       history.replaceState(null, '', location.pathname + location.hash);
-      window.addEventListener('load', () => setTimeout(async () => { if (await waitForPremium(20)) said('Premium is on.'); }, 1500));
+      window.addEventListener('load', () => setTimeout(async () => {
+        if (failed) { said('Your card was not accepted. Premium is not on.'); open(); return; }
+        said(await waitForPremium(20) ? 'Premium is on.' : 'Premium is not on yet. It turns on when Stripe confirms it. Check Settings in a minute.');
+      }, 1500));
     }
   } catch (e) {}
 
@@ -394,9 +403,11 @@
     feed.inert = feed.hidden;
     community.dispatchEvent(new Event("membershipchange"));
     lock.hidden = !feed.hidden;
-    action.hidden = state !== false;
+    const guest = !window.NAVI_AUTH?.signedIn();
+    action.hidden = state !== false && !guest;
+    action.textContent = guest ? 'Sign in' : 'View Premium';
     message.textContent = state === false ? 'Unlock friends, stories and local posts with Premium.' :
-      state === null ? 'Checking membership…' : 'Membership unavailable. Sign in or try again.';
+      state === null ? 'Checking membership…' : guest ? 'Sign in to see Community.' : 'Your membership did not load. Try again.';
     wallet.querySelector('[data-upgrade]').textContent = state === true ? 'Manage membership' : state === false ? 'Explore Premium' : 'Membership options';
   };
   // Paint cached membership immediately so signed-in Premium users never see a lock/loading flash.

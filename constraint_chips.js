@@ -35,6 +35,9 @@
   const REFERS_BACK = /\b(?:cheaper|pricier|instead|another|others|else|same|those|these|them|that one|this one|make it|is it|what about|how about|from earlier|you suggested|again|swap|later|sooner|closer|nearer|quieter|louder|nicer|fancier|more options|more results|who has|any with|any under \$?\d+|within \d+\s*(?:mi|miles?|km|blocks?))\b/i;
   const START_OVER = /\b(?:start over|reset|clear all|empecemos de nuevo|nueva b[uú]squeda)\b/i;
   const PERSONAL_ALLERGY = /\b(?:celiac|cel[ií]ac[oa]?|allerg\w*|al[eé]rg\w*|intoleran\w*|my\s+(?:son|daughter|kid|wife|husband|partner)\s+has)\b/i;
+  // A message that names its own time replaces the kept one ("this weekend", "Friday", "Jan 3", "right now").
+  const OWN_TIME = /\b(?:(?:next |this )?week(?:end)?|(?:mon|tues|wednes|thurs|fri|satur|sun)day|today|now|fin de semana|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|(?:0?[1-9]|1[0-2])\/\d{1,2}|\d{1,2}(?:st|nd|rd|th))\b/i;
+  const ADDS_DETAIL = /^(?:and|also|but|with|without|near|in|for|only|just)\b/i;
   const SPANISH_HINT = /\b(?:baratos?|abiertos?|abiertas?|tarde|comida|vegan[oa]s?|d[oó]nde|qu[eé]|cerca de|esta noche|sin cover|menos de|bajo \$|gratis|en\s+(?:el|la)?\s*(?:montrose|midtown|heights|downtown|eado|galleria|katy|bellaire))\b/i;
 
   function emptyState() {
@@ -143,6 +146,10 @@
           state.dietary = null;
         }
       }
+
+      // The bar never draws a 'Tonight' chip, so it is kept only for a follow-up or an added detail.
+      const unseen = String(state.time || '').toLowerCase() === 'tonight' && !isFollowUp && !ADDS_DETAIL.test(msg);
+      if (unseen || OWN_TIME.test(msg)) state.time = null;
 
       // Apply explicit values from the new message (replacement semantics).
       Object.keys(parsed).forEach(k => {
