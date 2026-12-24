@@ -225,7 +225,7 @@
     const all = (r.j && r.j.items) || [], soon = all.filter(upcoming), past = all.filter(t => !upcoming(t));
     const row = t => `<button type="button" class="pfgo" data-t="${esc(t.id)}"><span><b>${esc(t.event_title)}</b><small>${esc([when(t.event_start_at), t.venue_name].filter(Boolean).join(' · '))}</small><small>${esc(t.ticket_type_name)}</small></span><span class="v${t.status === 'valid' ? '' : ' dim'}">${esc(TSTATUS[t.status] || t.status)}</span></button>`;
     L.body.innerHTML = !all.length
-      ? '<div class="nvs-empty"><b>No tickets yet</b>Tickets you buy or claim for events will appear here. Find events on the map and tap Get tickets.</div>'
+      ? '<div class="nvs-empty">' + NAVI_FOLK.html('tickets') + '<b>No tickets yet</b>Tickets you buy or claim for events will appear here. Find events on the map and tap Get tickets.</div>'
       : `${soon.length ? `<h3 class="pfsec">Coming up</h3><div class="pfblock rows">${soon.map(row).join('')}</div>` : ''}
          ${past.length ? `<h3 class="pfsec">Past and used</h3><div class="pfblock rows">${past.map(row).join('')}</div>` : ''}
          <p class="pfnote">Show the code at the door. It changes every 30 seconds, so a screenshot will not work.</p>`;

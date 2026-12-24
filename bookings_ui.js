@@ -201,7 +201,7 @@ function renderWallet(el,m){
   const S=store(),ok=BS.storageOk(S),today=todayIn(m),up=ok?BS.upcoming(S,today):[];
   const head=`<div class="wlh"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg></span><b>Bookings</b></div><p>Tables you told NAVI you booked, kept in this browser, soonest first. LETSNAVI does not hold them: the booking is the one you made with the place itself.</p>`;
   if(!ok){el.innerHTML=head+`<div class="empty"><b>This browser is not keeping bookings</b>A private window or blocked site data keeps nothing. Bookings you save here will not stay.</div>`;return;}
-  if(!up.length){el.innerHTML=head+`<div class="empty"><b>No bookings yet</b>Tap Book on a place, or ask NAVI for a table. When you book it on the place’s own page and say so, it shows here.</div>`;return;}
+  if(!up.length){el.innerHTML=head+`<div class="empty folk">${NAVI_FOLK.html('table')}<b>No bookings yet</b>Tap Book on a place, or ask NAVI for a table. When you book it on the place’s own page and say so, it shows here.</div>`;return;}
   el.innerHTML=head+`<div class="bklist">${up.map((b,i)=>`<div class="bkitem" data-bk="${i}">
       <button class="bkn" data-a="place" type="button" aria-label="Show ${escH(b.name)} on the map">${escH(b.name)}${b.status==='planned'?'<span class="bktag">NOT CONFIRMED</span>':''}</button>
       <div class="bkw">${escH(whenLine(b,today))}${b.provider&&b.provider!=='venue'&&b.provider!=='phone'&&BC.NAMES[b.provider]?' · '+escH(BC.NAMES[b.provider]):''}${b.m&&b.m!==m?' · '+escH(cityName(b.m)):''}</div>

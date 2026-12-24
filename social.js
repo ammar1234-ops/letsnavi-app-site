@@ -514,11 +514,11 @@
     message: 'sent you a message', dm: 'sent you a message', message_request: 'sent you a message request', badge: 'earned a new badge' };
   async function activity() {
     const L = layer('Activity', paintCounts);
-    if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty"><b>Your activity lives here</b>Likes, comments, follows and the XP you earn. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
+    if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Your activity lives here</b>Likes, comments, follows and the XP you earn. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
     L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
     const r = await api('/api/notifications?limit=50');
     const all = r.status === 200 && r.j && Array.isArray(r.j.notifications) ? r.j.notifications : [];
-    if (!all.length) { L.body.innerHTML = '<div class="nvs-empty"><b>Nothing yet</b>When people like, comment or follow, it shows here.</div>'; return; }
+    if (!all.length) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Nothing yet</b>When people like, comment or follow, it shows here.</div>'; return; }
     L.body.innerHTML = all.map(n => {
       const who = n.actor ? `<b>${esc(n.actor.username)}</b> ` : '';
       const rawPrev = n.text || n.preview || n.body || n.comment_text || n.snippet || (n.actor && n.title ? n.title : '');
@@ -532,11 +532,11 @@
   /* ---- Messages */
   async function messages() {
     const L = layer('Messages', paintCounts);
-    if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty"><b>Your messages live here</b>Talk with friends about where to go. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
+    if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('messages') + '<b>Your messages live here</b>Talk with friends about where to go. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
     L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
     const r = await api('/api/conversations');
     const all = r.status === 200 && r.j && Array.isArray(r.j.conversations) ? r.j.conversations : [];
-    if (!all.length) { L.body.innerHTML = '<div class="nvs-empty"><b>No messages yet</b>Open someone’s profile and tap Message to start a conversation.</div>'; return; }
+    if (!all.length) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('messages') + '<b>No messages yet</b>Open someone’s profile and tap Message to start a conversation.</div>'; return; }
     const kinds = { photo: 'Photo', post: 'Shared a post', place: 'Shared a place', profile: 'Shared a profile' };
     /* Message requests (28 Nov 2026): someone who is not a friend wrote first. Requests come first, marked; answering one makes it
        an ordinary thread. */

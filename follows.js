@@ -369,7 +369,7 @@
       let html = '';
       if (incoming.length) html += `<div class="nvf-sec">Follow requests</div>` + incoming.map(p => personRow(p, '<button type="button" class="nvf-btn" data-accept>Accept</button>')).join('');
       if (friends.length) html += `<div class="nvf-sec">Friends</div>` + friends.map(p => personRow(p, right(opts.forMessage ? 'Message' : 'View'))).join('');
-      body.innerHTML = html || `<div class="nvs-empty"><b>${opts.forMessage ? 'Who do you want to message?' : 'Find people you know'}</b>Search for a username above.</div>`;
+      body.innerHTML = html || `<div class="nvs-empty">${NAVI_FOLK.html('friends')}<b>${opts.forMessage ? 'Who do you want to message?' : 'Find people you know'}</b>Search for a username above.</div>`;
     };
     let t = 0, seq = 0;
     input.addEventListener('input', () => {
@@ -417,7 +417,7 @@
         top.querySelector('[data-newmsg]').addEventListener('click', () => find({ forMessage: true }));
       }
       const empty = l.querySelector('.nvs-empty');
-      if (empty && /LETSNAVI app/.test(empty.textContent)) empty.innerHTML = '<b>No messages yet</b>Tap the plus to message a friend.';
+      if (empty && /LETSNAVI app/.test(empty.textContent)) empty.innerHTML = NAVI_FOLK.html('messages') + '<b>No messages yet</b>Tap the plus to message a friend.';
     });
   };
   let queued = false;

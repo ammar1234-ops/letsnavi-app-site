@@ -147,7 +147,7 @@
     ['pfsPosts', 'pfsFollowers', 'pfsFollowing'].forEach(id => { $(id).textContent = '0'; });
     social.querySelector('[data-topedit]').hidden = true;
     $('pfsAct').innerHTML = '<button type="button" class="plgo" data-signin>Sign in</button>';
-    $('pfsGrid').innerHTML = '<div class="pfsempty"><b>Your moments live here</b>Share what you find around the city: a photo, a place, a line. Your friends see it on their map.</div>';
+    $('pfsGrid').innerHTML = '<div class="pfsempty">' + NAVI_FOLK.html('photos') + '<b>Your moments live here</b>Share what you find around the city: a photo, a place, a line. Your friends see it on their map.</div>';
   }
   const isVidUrl = u => !!(u && /\.(mp4|mov|m4v|webm)(\?|$)/i.test(u));
   const PLAY_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
@@ -197,8 +197,8 @@
     if (!items.length) {
       if (tab === 'tagged' && pendingTags.length) { g.innerHTML = ''; return; }
       g.innerHTML = tab === 'moments'
-        ? '<div class="pfsempty"><b>No experiences yet</b>Tap the plus on your photo to share one.</div>'
-        : '<div class="pfsempty"><b>Nothing tagged yet</b>When friends tag you in a moment, it shows here.</div>';
+        ? '<div class="pfsempty">' + NAVI_FOLK.html('photos') + '<b>No experiences yet</b>Tap the plus on your photo to share one.</div>'
+        : '<div class="pfsempty">' + NAVI_FOLK.html('friends') + '<b>Nothing tagged yet</b>When friends tag you in a moment, it shows here.</div>';
       return;
     }
     g.innerHTML = items.map((m, i) => {

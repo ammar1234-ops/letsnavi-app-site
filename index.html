@@ -354,6 +354,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .applans [data-plan]:hover{background:rgba(255,18,56,.08)}
   .applans [data-plan] b{display:block;font-size:14.5px;font-weight:600}
   .applans [data-plan] small{display:block;margin-top:4px;color:var(--cc-mu,#a3a5ae);font-size:12.5px}
+  .empty.folk,.applans .apfolk,#plBuilding{text-align:center}
   .applans .apnone{margin:4px 10px 10px;color:var(--cc-mu,#a3a5ae);font-size:14px;line-height:1.45}
   @keyframes apin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
   #apNew{position:relative;overflow:visible}
@@ -1712,7 +1713,7 @@ html body #toast{z-index:95}
       <p class="plnote">Your travel limits are rules, not suggestions.</p>
       <button class="plgo" id="plBuild">Build my day</button>
     </div>
-    <div id="plBuilding" hidden><div class="pleye">BUILDING YOUR DAY</div><div class="pltype" id="plType"></div></div>
+    <div id="plBuilding" hidden><div id="plWalk"></div><div class="pleye">BUILDING YOUR DAY</div><div class="pltype" id="plType"></div></div>
     <div id="plResult" hidden></div>
   </div>
   <div class="apbody" id="apBody">
@@ -4088,6 +4089,7 @@ function planStep(n){
     if(!placesReady(m))placesFor(m).then(ok=>{if(ok&&!$('plStep1').hidden&&!$('plInts').children.length)planStep(1);});
     $('plInts').innerHTML=ints.map(c=>`<button data-c="${esc(c)}" aria-pressed="${on.has(c)}">${esc(c)}</button>`).join('');}
   if(n===2)fillTimes();
+  if(n===3&&!$('plWalk').firstChild)$('plWalk').innerHTML=NAVI_FOLK.html('walk');
   $('planBody').scrollTop=0;
 }
 function fillTimes(){
@@ -4569,7 +4571,7 @@ window.NAVI_PLANS={
     const list=savedPlans();
     p.innerHTML=`<div class="aphd"><b>My plans</b><button type="button" class="iconbtn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`+
       (list.length?list.map(x=>`<button type="button" data-plan="${esc(x.key)}"><b>${esc(x.title)}</b><small>${x.stops} stops · starts ${esc(x.at)}</small></button>`).join('')
-       :`<p class="apnone">No plans yet. Plan my day builds one, and saving it puts it here.</p>`);
+       :`<div class="apnone apfolk">${NAVI_FOLK.html('plans')}No plans yet. Plan my day builds one, and saving it puts it here.</div>`);
     p.hidden=false;}
 };
 function savedPlans(){try{return JSON.parse(localStorage.getItem('atlas.plans')||'[]')}catch(e){return []}}
@@ -4643,7 +4645,7 @@ async function openSavedPlace(x){
 const SAVED_FEW=5,SAVED_FIND=8;let savedAll=false,savedQ='';
 function drawSaved(places){
   const box=$('pfSaved');if(!box)return;
-  if(!places.length){box.innerHTML=`<div class="empty" style="margin:12px"><b>No saved places yet</b>Tap the bookmark on any place to keep it here.</div>`;return;}
+  if(!places.length){box.innerHTML=`<div class="empty folk" style="margin:12px">${NAVI_FOLK.html('look')}<b>No saved places yet</b>Tap the bookmark on any place to keep it here.</div>`;return;}
   const sub=x=>[x.c,x.m?title(nice(x.m)):''].filter(Boolean).join(' · ')||'Saved place';
   const q=savedQ.trim().toLowerCase();
   const hits=places.map((x,i)=>[x,i]).filter(([x])=>!q||(x.name+' '+sub(x)).toLowerCase().includes(q));
@@ -4672,7 +4674,7 @@ PAGES.profile=()=>{
   const list=savedPlans(),plab=$('pfPlansLabel');
   if(plab)plab.textContent='Your plans ('+list.length+')';
   $('pfPlans').innerHTML=list.length?list.map((x,i)=>`<button class="pfplan" data-p="${i}"><span><b>${esc(x.title)}</b><small>${x.stops} stops · starts ${esc(x.at)}</small></span><span>›</span></button>`).join('')
-    :`<div class="empty" style="margin:12px"><b>No plans yet</b>Ask NAVI to build a city plan, then save it.</div><button class="plgo" style="margin:0 12px 12px;width:calc(100% - 24px)" id="pfMake">Plan my day</button>`;
+    :`<div class="empty folk" style="margin:12px">${NAVI_FOLK.html('plans')}<b>No plans yet</b>Ask NAVI to build a city plan, then save it.</div><button class="plgo" style="margin:0 12px 12px;width:calc(100% - 24px)" id="pfMake">Plan my day</button>`;
   $('pfPlans').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openSaved(list[+b.dataset.p]));
   if($('pfMake'))$('pfMake').onclick=()=>{openTab('navi');naviMode('plan');};
   const seg=(id,v)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
@@ -4707,6 +4709,7 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="navi_brain.js?v=0a7a0853"></script>
 <script src="account_core.js?v=0a7a0853"></script>
 <script src="navi_api.js?v=0a7a0853"></script>
+<script src="people.js?v=20261224-folk1"></script>
 <script src="social.js?v=20261223-vidfix2"></script>
 <script src="profile_social.js?v=20261223-preload1"></script>
 <script src="settings.js?v=20261223-preload1"></script>
