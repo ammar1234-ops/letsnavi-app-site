@@ -1,7 +1,8 @@
 /* Stories and the profile photo (Ammar, 27 Nov 2026: "Where is profile picture and profile edit? Story post?").
    Community: a row of stories under its header. "Your story" adds one (POST /api/stories, a photo, gone after a day); each person
    with stories opens them full screen, one after another, red ring until seen (PUT /api/stories/{id}/seen). Someone else's story
-   can be reported. Profile: tapping the photo adds, changes or removes it (PUT and DELETE /api/people/me/avatar). */
+   can be reported. Profile: tapping your photo plays your story; with none up it offers Add to story or Make a post, and so does its
+   plus at any time (Ammar, 24 Dec 2026). The photo itself changes there or in Profile & privacy (PUT and DELETE /api/people/me/avatar). */
 (() => {
   const S = () => window.NAVI_SOCIAL;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -107,6 +108,10 @@
   .pfsav.mine img{border-radius:50%}
   .pfsav .pfscam{position:absolute;right:-3px;bottom:-3px;width:24px;height:24px;border-radius:50%;background:var(--red,#ff1238);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 3px var(--ink,#050506)}
   html[data-theme=light] .pfsav .pfscam{box-shadow:0 0 0 3px #ffffff}
+  .pfsav.has-story{cursor:pointer;box-shadow:0 0 0 3px var(--ink,#050506),0 0 0 6px var(--red,#ff1238)}
+  .pfsav.has-story.seen{box-shadow:0 0 0 3px var(--ink,#050506),0 0 0 6px var(--line-2,#2a2c33)}
+  html[data-theme=light] .pfsav.has-story{box-shadow:0 0 0 3px #ffffff,0 0 0 6px var(--red,#ff1238)}
+  html[data-theme=light] .pfsav.has-story.seen{box-shadow:0 0 0 3px #ffffff,0 0 0 6px var(--line-2,#d9dbe1)}
   /* Instagram-style Create sheet & 2-step composer in LETSNAVI glass/card design */
   .ig-sheet-bg{position:fixed;inset:0;z-index:74;background:rgba(0,0,0,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;padding:0 8px calc(8px + env(safe-area-inset-bottom,0px))}
   .ig-sheet{width:min(480px,100%);background:#09090b;color:#fff;border-radius:22px;padding:10px 8px 8px;border:1px solid #141417;box-shadow:0 20px 50px rgba(0,0,0,.55)}
@@ -248,16 +253,25 @@
     if (!el) { const bar = pg.querySelector('.cmbar'); if (!bar) return null; el = document.createElement('div'); el.className = 'nst-row'; el.setAttribute('aria-label', 'Stories'); bar.after(el); el.addEventListener('click', tap); }
     return el;
   }
+  const myGroup = () => (me && people.find(g => String(g.author.id) === String(me.id) && g.stories.length)) || null;
+  /* The ring round your photo on Profile, there while your story is up. */
+  function paintMyPhoto() {
+    const av = document.getElementById('pfsAv'); if (!av) return;
+    const isMine = av.classList.contains('mine'), has = isMine && !!myGroup();
+    av.classList.toggle('has-story', has);
+    if (isMine) av.setAttribute('aria-label', has ? 'See your story' : 'Add to your story or make a post');
+  }
   function draw() {
+    paintMyPhoto();
     const el = row(); if (!el) return;
-    const mine = me && people.find(g => String(g.author.id) === String(me.id));
+    const mine = myGroup();
     const others = people.filter(g => !me || String(g.author.id) !== String(me.id));
     const unseen = g => g.stories.some(s => !s.seen_by_me);
     el.innerHTML = `<button type="button" class="nst-b" data-mine><span class="nst-ring${mine ? ' new' : ''}"><span class="nst-av">${me ? face(me) : initial({ username: 'You' })}</span><span class="nst-plus">${PLUS}</span></span><span>Your story</span></button>`
       + others.map((g, i) => `<button type="button" class="nst-b" data-p="${i}" aria-label="${esc(g.author.username || '')}'s story"><span class="nst-ring${unseen(g) ? ' new' : ''}"><span class="nst-av">${face(g.author)}</span></span><span>${esc(g.author.username || g.author.display_name || '')}</span></button>`).join('');
     el._others = others; el._mine = mine;
   }
-  let revision = 0;
+  let revision = 0, loadedAt = 0;
   let pendingDeepStoryId = (() => { try { return new URLSearchParams(location.search).get('story') || ''; } catch (e) { return ''; } })();
   function mergeStory(st) {
     if (!st || !st.id || !st.author || !st.author.id) return;
@@ -302,7 +316,7 @@
   async function load() {
     const request = ++revision;
     if (!signedIn()) {
-      me = null; people = []; draw();
+      me = null; people = []; loadedAt = 0; draw();
       if (pendingDeepStoryId) { const sid = pendingDeepStoryId; pendingDeepStoryId = ''; said('Sign in to view this story.'); }
       return;
     }
@@ -310,6 +324,7 @@
     if (revision !== request) return;
     if (m) me = m;
     if (f.status === 200 && f.j && Array.isArray(f.j.people)) {
+      loadedAt = Date.now();
       people = f.j.people.filter(g => g && g.author && Array.isArray(g.stories) && g.stories.length);
     }
     draw();
@@ -326,7 +341,8 @@
     const el = e.currentTarget, b = e.target.closest('.nst-b'); if (!b) return;
     if (b.hasAttribute('data-mine')) {
       if (!signedIn()) { signin(); return; }
-      shareMenu(el._mine ? [{ label: 'See your story', run: () => view([el._mine], 0, true) }] : []); return;
+      if (el._mine && !e.target.closest('.nst-plus')) view([el._mine], 0, true); else shareMenu();
+      return;
     }
     view(el._others, +b.dataset.p, false);
   }
@@ -415,10 +431,10 @@
     bg.innerHTML = `<div class="ig-sheet" role="dialog" aria-label="Create">
       <div class="ig-handle"></div>
       <div class="ig-sheet-title">Create</div>
-      ${extraHtml}
-      <button type="button" class="ig-create-row" data-kind="experience">${IG_POST}<span>Post</span></button>
-      <button type="button" class="ig-create-row" data-kind="story">${IG_STORY}<span>Story</span></button>
+      <button type="button" class="ig-create-row" data-kind="story">${IG_STORY}<span>Add to story</span></button>
+      <button type="button" class="ig-create-row" data-kind="experience">${IG_POST}<span>Make a post</span></button>
       ${draftRow}
+      ${extraHtml}
     </div>`;
     bg.addEventListener('click', e => {
       if (e.target === bg) { bg.remove(); return; }
@@ -1146,16 +1162,18 @@
   window.addEventListener('navi:auth', () => { load(); });
 
   /* ---- The viewer: Instagram-exact bar (Send message..., Heart, Comment, Share, + Highlight on mine),
-     completion timer (5s each), hold to pause, tap right/left, double-tap heart burst. */
+     completion timer (5s each), hold to pause, tap right/left. Swipe down closes it, sideways goes to the next or last person, up
+     starts a reply (Ammar, 24 Dec 2026). A tap moves on at once: it used to wait for a second tap, and two quick taps liked the story. */
   function view(groups, gi, mine, si) {
     if (!groups || !groups[gi] || !groups[gi].stories || !groups[gi].stories.length) return;
     const v = document.createElement('div'); v.className = 'nst-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Story');
     document.body.appendChild(v);
-    let g = gi, s = Math.max(0, Math.min(si || 0, groups[gi].stories.length - 1)), timer = 0, raf = 0, tapTimer = 0, paused = false, elapsed = 0, startedAt = 0, lastTap = 0, downAt = 0, suppressTap = false, activeVid = null, showSeq = 0, ready = false;
+    const firstNew = grp => Math.max(0, grp.stories.findIndex(x => !x.seen_by_me)); // where you left off, or the start
+    let g = gi, s = Math.max(0, Math.min(si == null ? firstNew(groups[gi]) : si, groups[gi].stories.length - 1)), timer = 0, raf = 0, paused = false, elapsed = 0, startedAt = 0, downAt = 0, drag = null, barNow = null, suppressTap = false, activeVid = null, showSeq = 0, ready = false;
     const DUR = 5000;
     const MUTE_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>';
     const SOUND_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>';
-    const stopClock = () => { clearTimeout(timer); timer = 0; clearTimeout(tapTimer); tapTimer = 0; cancelAnimationFrame(raf); raf = 0; };
+    const stopClock = () => { clearTimeout(timer); timer = 0; cancelAnimationFrame(raf); raf = 0; };
     const close = () => {
       showSeq++; stopClock();
       if (activeVid) { try { activeVid.pause(); activeVid.removeAttribute('src'); } catch (e) {} activeVid = null; }
@@ -1163,7 +1181,7 @@
     };
     const key = e => { if (document.activeElement && document.activeElement.tagName === 'INPUT') { if (e.key === 'Escape') document.activeElement.blur(); return; } if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); };
     document.addEventListener('keydown', key);
-    function next() { const st = groups[g].stories; if (s < st.length - 1) { s++; show(); } else if (g < groups.length - 1 && !mine) { g++; s = 0; show(); } else close(); }
+    function next() { const st = groups[g].stories; if (s < st.length - 1) { s++; show(); } else if (g < groups.length - 1 && !mine) { g++; s = firstNew(groups[g]); show(); } else close(); }
     function prev() { if (s > 0) { s--; show(); } else if (g > 0 && !mine) { g--; s = groups[g].stories.length - 1; show(); } else show(); }
     function runClock(bar) {
       if (!v.isConnected) return;
@@ -1206,6 +1224,53 @@
       paused = false;
       if (ready) runClock(bar); else if (activeVid) activeVid.play().catch(() => {});
     }
+    /* Swipes. The way the finger first moves decides: down pulls the whole story with it, sideways its picture, up opens the reply box. */
+    const calm = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+    const glide = (el, to) => {
+      el.style.transition = calm ? 'none' : 'transform .2s ease-out,border-radius .2s ease-out';
+      el.style.transform = to; if (!to) el.style.borderRadius = '';
+    };
+    v.addEventListener('pointerdown', e => {
+      if (drag || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('input,[data-x],[data-more],[data-st-mute],.nst-foot button')) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: Date.now(), axis: '', dx: 0, dy: 0, typing: document.activeElement && document.activeElement === v.querySelector('[data-msg]') };
+    });
+    v.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = drag.dx = e.clientX - drag.x, dy = drag.dy = e.clientY - drag.y;
+      if (!drag.axis) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : dy > 0 ? 'down' : 'up';
+        pause(barNow);
+        try { v.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      const ph = v.querySelector('.nst-ph');
+      if (drag.axis === 'down' && !drag.typing) {
+        const d = Math.max(0, dy);
+        v.style.transition = 'none'; v.style.borderRadius = '22px'; v.style.transform = `translateY(${d}px) scale(${Math.max(.86, 1 - d / 2600)})`;
+      } else if (drag.axis === 'x' && ph && !mine && groups.length > 1) { ph.style.transition = 'none'; ph.style.transform = `translateX(${dx}px)`; }
+    });
+    const letGo = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag, off = e.type === 'pointercancel'; drag = null;
+      if (!d.axis) return;
+      suppressTap = true; setTimeout(() => { suppressTap = false; }, 350); downAt = 0;
+      const far = (n, px) => !off && (n > px || (n > 30 && n / Math.max(1, Date.now() - d.at) > .5)); // a long pull, or a short quick flick
+      const box = v.querySelector('[data-msg]'), ph = v.querySelector('.nst-ph');
+      if (d.axis === 'down' && far(d.dy, 110)) {
+        if (d.typing) { box.blur(); return; } // the first swipe puts the keyboard away and keeps the words
+        try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('light'); } catch (x) {}
+        v.style.pointerEvents = 'none'; glide(v, 'translateY(100%) scale(.86)'); setTimeout(close, calm ? 0 : 190); return;
+      }
+      if (d.axis === 'up' && box && far(-d.dy, 60)) { box.focus(); return; }
+      if (d.axis === 'x' && !mine && groups.length > 1) {
+        if (far(-d.dx, 70)) { if (g < groups.length - 1) { g++; s = firstNew(groups[g]); show(); } else close(); return; }
+        if (far(d.dx, 70) && g > 0) { g--; s = firstNew(groups[g]); show(); return; }
+        if (ph) glide(ph, '');
+      }
+      if (d.axis === 'down') glide(v, '');
+      if (!d.typing) resume(barNow);
+    };
+    v.addEventListener('pointerup', letGo); v.addEventListener('pointercancel', letGo);
     function toggleLike(st, btn, burst, forceOn) {
       try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact(forceOn ? 'medium' : 'light'); } catch (e) {}
       const likes = readLikes();
@@ -1242,7 +1307,7 @@
           ${mine ? '' : `<button type="button" class="nst-act" data-comment aria-label="Comment on story">${COMMENT_IC}</button>`}
           <button type="button" class="nst-act" data-share-story aria-label="Share story">${SEND_IC}</button>
         </div>`;
-      const bar = v.querySelectorAll('.nst-bars b')[s];
+      const bar = barNow = v.querySelectorAll('.nst-bars b')[s];
       const msgIn = v.querySelector('[data-msg]');
       const likeBtn = v.querySelector('[data-like]');
       const burst = v.querySelector('.nst-burst');
@@ -1264,15 +1329,7 @@
       v.querySelector('.l').onclick = () => { if (suppressTap) { suppressTap = false; return; } prev(); };
       v.querySelector('.r').onclick = () => {
         if (suppressTap) { suppressTap = false; return; }
-        const now = Date.now();
-        if (now - lastTap < 260) {
-          clearTimeout(tapTimer); tapTimer = 0; lastTap = 0;
-          toggleLike(st, likeBtn, burst, true);
-          return;
-        }
-        lastTap = now;
-        clearTimeout(tapTimer);
-        tapTimer = setTimeout(() => { tapTimer = 0; next(); }, 250);
+        next();
       };
       if (likeBtn) likeBtn.onclick = e => { e.stopPropagation(); toggleLike(st, likeBtn, burst, false); };
       const cmtBtn = v.querySelector('[data-comment]');
@@ -1315,6 +1372,7 @@
           downAt = Date.now(); suppressTap = false; pause(bar);
         });
         const release = () => {
+          if (drag && drag.axis) return; // a swipe: letGo decides
           if (downAt && Date.now() - downAt > 220) suppressTap = true;
           downAt = 0; resume(bar);
         };
@@ -1401,6 +1459,7 @@
   };
   window.NAVI_STORIES = {
     load,
+    editPhoto: () => { const av = document.getElementById('pfsAv'); if (av) editProfilePhotoMenu(!!av.dataset.has || !!av.querySelector('img')); },
     openById: openStoryById,
     forUserSync: userId => {
       if (!userId) return null;
@@ -1427,7 +1486,7 @@
   function setFace(av, url, name) {
     const cam = `<span class="pfscam">${PLUS}</span>`;
     av.innerHTML = (url ? `<img src="${esc(url)}" alt="">` : esc((name || 'Y').charAt(0).toUpperCase())) + cam;
-    av.dataset.has = url ? '1' : ''; av.setAttribute('aria-label', 'Share a story or an experience');
+    av.dataset.has = url ? '1' : ''; paintMyPhoto();
   }
   function upload() {
     pick(async file => {
@@ -1450,16 +1509,29 @@
       { label: 'Remove current photo', danger: true, run: removePhoto },
     ]);
   }
-  function avatarTap(e) {
+  let opening = false;
+  async function avatarTap(e) {
     const av = e.target.closest('#pfsAv'); if (!av || !av.classList.contains('mine')) return;
     if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    shareMenu([{ label: 'Edit profile photo', run: () => editProfilePhotoMenu(!!av.dataset.has) }]);
+    if (opening) return;
+    const plus = e.type === 'click' && e.target.closest('.pfscam');
+    if (signedIn() && !plus && !myGroup() && !loadedAt) { opening = true; try { await load(); } finally { opening = false; } } // not known yet: ask before offering a new one
+    const mine = plus ? null : myGroup();
+    if (mine) { view([mine], 0, true); return; }
+    shareMenu([{ label: 'Edit profile photo', run: window.NAVI_STORIES.editPhoto }]);
   }
   document.addEventListener('click', avatarTap); document.addEventListener('keydown', avatarTap);
   /* The camera badge goes on whenever profile_social.js draws your photo. */
   const watchAv = () => { const av = document.getElementById('pfsAv'); if (!av) return false;
-    new MutationObserver(() => { if (av.classList.contains('mine') && !av.querySelector('.pfscam')) av.insertAdjacentHTML('beforeend', `<span class="pfscam">${PLUS}</span>`); })
-      .observe(av, { childList: true, attributes: true, attributeFilter: ['class'] }); return true; };
+    const dress = () => {
+      if (!av.classList.contains('mine')) return paintMyPhoto();
+      if (!av.querySelector('.pfscam')) av.insertAdjacentHTML('beforeend', `<span class="pfscam">${PLUS}</span>`);
+      paintMyPhoto();
+      if (!loadedAt && !revision) load(); // so the ring is there without opening Community first
+    };
+    new MutationObserver(dress).observe(av, { childList: true, attributes: true, attributeFilter: ['class'] });
+    dress(); // the photo may have been drawn before this was watching
+    return true; };
   if (!watchAv()) { const t = setInterval(() => { if (watchAv()) clearInterval(t); }, 500); setTimeout(() => clearInterval(t), 20000); }
 })();

@@ -239,6 +239,7 @@
       if (!loaded(personOk, 'profile')) return;
       const L = layer('Username and profile'), p = person || {};
       L.body.innerHTML = `<form class="stf">
+        ${window.NAVI_STORIES && NAVI_STORIES.editPhoto ? '<button class="plgo on" type="button" data-photo>Change profile photo</button>' : ''}
         <label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" value="${esc(p.username || '')}" placeholder="yourname" required></label>
         <p class="hint">3 to 30 letters, numbers, periods or underscores. People find and mention you with it.</p>
         <label>Display name<input name="display_name" maxlength="50" value="${esc(p.display_name || '')}"></label>
@@ -248,6 +249,7 @@
         <div class="sw"><span>Show my rank this month</span>${seg('pRank', !!p.show_rank)}</div>
         ${'message_requests' in p ? `<div class="sw"><span>Message requests<small>People who aren’t your friends can send you a message request.</small></span>${seg('pReq', p.message_requests !== false)}</div>` : ''}
         <div class="err" role="alert"></div><button class="plgo" type="submit">Save</button></form>`;
+      const photo = L.body.querySelector('[data-photo]'); if (photo) photo.addEventListener('click', () => NAVI_STORIES.editPhoto());
       const f = L.body.querySelector('form'), vals = { pPriv: !!p.private, pXp: !!p.show_xp, pRank: !!p.show_rank, pReq: p.message_requests !== false };
       f.addEventListener('click', e => { const s = e.target.closest('.plseg button'); if (!s) return; e.preventDefault(); const id = s.parentElement.id; vals[id] = s.dataset.v === 'on'; s.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === s)); });
       f.addEventListener('submit', async e => {

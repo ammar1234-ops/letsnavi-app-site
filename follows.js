@@ -163,11 +163,28 @@
           : '<div class="nvs-empty"><b>This account is private</b>Follow them to see their posts.</div>'}`;
       L.body.querySelector('[data-follow]').addEventListener('click', e => { e.currentTarget.disabled = true; toggleFollow(p, draw); });
       L.body.querySelector('[data-msg]').addEventListener('click', () => message(p));
+      storyRing(L.body.querySelector('.pfsav'), p);
       L.body.querySelectorAll('[data-conn]').forEach(el => el.addEventListener('click', () => connections(p, el.dataset.conn)));
       L.body.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; draw(); }));
       if (canSee) grid(L.body.querySelector('[data-grid]'), p, tab);
     };
     draw();
+  }
+  /* Their photo wears a ring while they have a story up, red until you have seen it; tapping it plays the story. */
+  function storyRing(av, p) {
+    const T = window.NAVI_STORIES; if (!av || !T || !T.forUser) return;
+    const paint = info => {
+      if (!info || !info.has) { av.classList.remove('has-story'); return; }
+      av.classList.add('has-story'); av.classList.toggle('seen', !info.unseen);
+      av.setAttribute('role', 'button'); av.setAttribute('tabindex', '0'); av.setAttribute('aria-label', `See @${p.username}'s story`);
+    };
+    const open = async () => {
+      if (!av.classList.contains('has-story')) return;
+      await T.openForUser(p.id); paint(T.forUserSync(p.id));
+    };
+    paint(T.forUserSync(p.id)); T.forUser(p.id).then(paint).catch(() => {});
+    av.addEventListener('click', open);
+    av.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   }
   async function grid(box, p, tab) {
     const r = await api(`/api/people/${encodeURIComponent(p.id)}/${tab === 'tagged' ? 'tagged' : 'moments'}?limit=30`);
