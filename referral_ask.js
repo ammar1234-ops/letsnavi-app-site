@@ -61,7 +61,7 @@
   .nvr .go{margin-top:12px;width:100%;padding:13px;border:0;border-radius:999px;background:#FF1238;color:#fff;font:700 16px/1 Inter,system-ui,sans-serif;cursor:pointer}
   .nvr .go:disabled{opacity:.5}
   .nvr .none{margin-top:6px;width:100%;padding:10px;border:0;background:none;color:var(--muted,#9b9ba1);font:500 14px/1 Inter,system-ui,sans-serif;cursor:pointer}
-  .nvr .err{min-height:18px;margin:8px 0 0;color:#FF5470;font-size:13.5px}
+  .nvr .err{min-height:18px;margin:8px 0 0;color:#FF5470;font-size:14px}
   .nvr .ok{text-align:center;padding:12px 0 4px}
   @keyframes nvrFade{from{opacity:0}}@keyframes nvrUp{from{transform:translateY(40px);opacity:0}}
   @media (prefers-reduced-motion:reduce){.nvr-back,.nvr{animation:none}}`;

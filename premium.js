@@ -82,12 +82,12 @@
   .nvs-layer .nvp .nvp-plan{border:1px solid var(--line-2,#2a2c33)!important}
   .nvs-layer .nvp .nvp-plan[aria-checked=true]{border-color:var(--red,#ff1238)!important;box-shadow:0 0 0 1px var(--red,#ff1238) inset!important}
   .nvp-plan:disabled{opacity:.55;cursor:default}
-  .nvp-plan .n{flex:1;min-width:0}.nvp-plan .n b{display:block;font-size:15.5px}.nvp-plan .n small{display:block;color:var(--muted,#9b9ba1);font-size:12.5px;margin-top:3px;line-height:1.35}
+  .nvp-plan .n{flex:1;min-width:0}.nvp-plan .n b{display:block;font-size:15px}.nvp-plan .n small{display:block;color:var(--muted,#9b9ba1);font-size:13px;margin-top:3px;line-height:1.35}
   .nvp-plan .p{flex:none;font-weight:700;font-size:15px}
   .nvp-go{min-height:50px;border-radius:999px;border:0;background:var(--red,#ff1238);color:#fff;font:700 16px/1 Inter,system-ui,sans-serif;cursor:pointer}
   .nvp-go.alt{background:transparent;color:var(--text,#fff);border:1px solid var(--line-2,#2a2c33)}
   .nvp-go:disabled{opacity:.55}
-  .nvp .fine{margin:0;color:var(--muted,#9b9ba1);font-size:12.5px;line-height:1.5}
+  .nvp .fine{margin:0;color:var(--muted,#9b9ba1);font-size:13px;line-height:1.5}
   .nvp .err{color:var(--red,#ff1238);font-size:13.5px;min-height:1em;margin:0}
   .nvp-card{padding:14px;border-radius:16px;background:#fff}
   .nvp-badge{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:7px 14px;border-radius:999px;background:var(--red,#ff1238);color:#fff;font:700 13px/1 Inter,system-ui,sans-serif}
@@ -352,7 +352,7 @@
     .ln-offer p,.ln-lock p{font-size:16px;line-height:1.5}
     .ln-offer form button,.ln-rate{display:block;color:inherit;background:none;border:0;padding:14px;margin:auto;font-size:15px}
     .ln-lock{margin:12vh auto 24px;text-align:center}
-    .ln-preview{filter:blur(6px);opacity:.48;height:104px;margin-bottom:24px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 24px,transparent 24px 37px);border-radius:15px}
+    .ln-preview{filter:blur(6px);opacity:.48;height:104px;margin-bottom:24px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 24px,transparent 24px 37px);border-radius:16px}
     html[data-theme=light] .ln-offer,html[data-theme=light] .ln-lock{background:white;color:#191a20;border-color:#e4e5ea}
     html[data-theme=light] .ln-preview{background:repeating-linear-gradient(0deg,#8395a650 0 24px,transparent 24px 37px)}
     .ln-offer .plgo,.ln-lock .plgo{width:100%;min-height:46px;height:auto;white-space:normal}

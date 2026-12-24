@@ -44,7 +44,7 @@
   .amrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px 16px;border-bottom:1px solid var(--line-2,#2a2c33)}
   .amrow:last-child{border-bottom:0}
   .amrow>span{min-width:0;font-size:15px}
-  .amrow small{display:block;margin-top:3px;color:var(--muted,#9b9ba1);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .amrow small{display:block;margin-top:3px;color:var(--muted,#9b9ba1);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .amrow small.yes{color:#2fbf71}
   .amrow button{flex:none;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;cursor:pointer;font:600 13px Inter,system-ui,sans-serif}
   .amrow button:disabled{opacity:.5;cursor:default}
@@ -53,7 +53,7 @@
   .amsec{margin:20px 16px 8px;font:600 12px/1 var(--mono,"Roboto Mono",monospace);letter-spacing:.12em;color:var(--muted,#9b9ba1)}
   .amnote{margin:8px 18px 0;color:var(--muted,#9b9ba1);font-size:13px;line-height:1.45}
   .amalt{align-self:flex-start;padding:2px 0;border:0;background:none;color:var(--muted,#9b9ba1);font:500 13px Inter,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-  .stf .ok{color:#2fbf71;font-size:13.5px;margin:0}
+  .stf .ok{color:#2fbf71;font-size:14px;margin:0}
   .amgp{display:flex;flex-direction:column;gap:10px;margin-top:6px}
   .amgp h4{margin:0;font:700 16px/1.3 Inter,system-ui,sans-serif}
   .amgp .amblock{margin:0}

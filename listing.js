@@ -223,20 +223,20 @@ body.pfopen #cbMsg,body.pfopen .askbar{visibility:hidden !important;pointer-even
   /* The scene plays right under the summary sentence, then fades and is gone (Ammar, 19 Nov). */
 #cbMsg .lscene{display:block;position:relative;width:100%;height:96px;margin:6px 0 0;pointer-events:none;background:none;border:0;opacity:1;transition:opacity .35s}.lscene.gone,.pfscene.gone{opacity:0}
   /* See more is plain clickable text, not a pill (Ammar, 19 Nov). */
-.lbtns .lmore{border:0;background:none;height:auto;padding:0 2px;margin-left:auto;color:var(--accent);font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}.lbtns .lmore:hover{color:#fff}
+.lbtns .lmore{border:0;background:none;height:auto;padding:0 2px;margin-left:auto;color:var(--accent);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}.lbtns .lmore:hover{color:#fff}
   .pfsheet{position:fixed;z-index:12;left:0;right:0;top:0;bottom:0;overflow:hidden;display:flex;flex-direction:column;transform:translateY(24px);opacity:0;transition:transform .26s cubic-bezier(.2,.75,.2,1),opacity .26s;
     background:var(--navi-glass);-webkit-backdrop-filter:blur(var(--navi-blur));backdrop-filter:blur(var(--navi-blur));font-family:var(--mono);color:#fff}
   .pfsheet.on{transform:none;opacity:1} .pfsheet[hidden]{display:none}
   .pfsheet::before{content:none}
   .pfhead{position:relative;display:flex;align-items:center;gap:12px;padding:14px 16px 10px;border-bottom:1px solid rgba(var(--tint),.22)}
-  .pfeye{font-family:var(--pixel);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .pfeye{font-family:var(--pixel);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
   .pfbody{position:relative;flex:1;overflow:auto;padding:16px 18px 30px;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box}
-  .pfname{margin:0;font-size:26px;font-weight:700;letter-spacing:-.4px}
+  .pfname{margin:0;font-size:24px;font-weight:700;letter-spacing:-.4px}
   .pfmeta{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;color:#ececee;font-size:14px} .pfmeta .stars{color:var(--accent)}
   .pfopen{margin-top:6px;font-size:14px;color:#9b9ba1} .pfopen.ok{color:var(--accent)}
   .pfscene{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:96px;width:min(420px,92vw);height:130px;z-index:60;pointer-events:none;border:0;background:none;opacity:1;transition:opacity .35s}
   .pfbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-  .pfbtns button{height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--accent);background:var(--navi-glass);color:#fff;font-family:var(--mono);font-size:13.5px;font-weight:600;cursor:pointer}
+  .pfbtns button{height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--accent);background:var(--navi-glass);color:#fff;font-family:var(--mono);font-size:14px;font-weight:600;cursor:pointer}
   .pfbtns .lsave{display:grid;place-items:center;width:34px;padding:0}
   /* Every button here is at least 44 by 44 px to the finger while it looks the size it always did, and wrapped rows sit far enough
      apart that two targets never overlap (24 Nov 2026). */
@@ -248,15 +248,15 @@ body.pfopen #cbMsg,body.pfopen .askbar{visibility:hidden !important;pointer-even
   #cbCard .lbtns .lmore{min-height:30px}
 body.pfopen .askbar{z-index:13;bottom:12px}body.pfopen .tabs{visibility:hidden}.pfsheet>*:last-child{padding-bottom:84px}
   .pfsec{margin-top:22px} .pflab{font-family:var(--pixel);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
-  .lprow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(var(--tint),.14);font-size:14.5px} .lprow em{font-style:normal;color:#9b9ba1;font-size:12.5px;white-space:nowrap}
+  .lprow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(var(--tint),.14);font-size:15px} .lprow em{font-style:normal;color:#9b9ba1;font-size:13px;white-space:nowrap}
   .pfhours{width:100%;border-collapse:collapse;font-size:14px} .pfhours th{text-align:left;font-weight:400;color:#9b9ba1;padding:6px 0;width:42%} .pfhours td{padding:6px 0}
   .pfhours tr.today th,.pfhours tr.today td{color:#fff;font-weight:700}
-  .pfdays{display:flex;gap:4px;flex-wrap:wrap} .pfdays button{height:30px;padding:0 10px;border-radius:999px;border:1px solid #111114;background:var(--navi-glass);color:#9b9ba1;font-family:var(--mono);font-size:12.5px;cursor:pointer}
+  .pfdays{display:flex;gap:4px;flex-wrap:wrap} .pfdays button{height:30px;padding:0 10px;border-radius:999px;border:1px solid #111114;background:var(--navi-glass);color:#9b9ba1;font-family:var(--mono);font-size:13px;cursor:pointer}
   .pfdays button[aria-pressed=true]{border-color:var(--accent);color:#fff;background:rgba(var(--tint),.16)}
   .pfbars{display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:12px} .pfbars span{flex:1;background:rgba(var(--tint),.55);border-radius:3px 3px 0 0} .pfbars span.now{background:#fff} .pfbars span.x{background:#111114}
-  .pfax{display:flex;justify-content:space-between;font-size:10.5px;color:#6c6c72;margin-top:4px}
+  .pfax{display:flex;justify-content:space-between;font-size:11px;color:#6c6c72;margin-top:4px}
   .pfchips{display:flex;flex-wrap:wrap;gap:6px} .pfchips span{padding:6px 11px;border-radius:999px;border:1px solid rgba(var(--tint),.3);background:var(--navi-glass);font-size:13px}
-  .pftxt{margin:0;font-size:14.5px;color:#ececee} .pfnote{margin:8px 0 0;font-size:11.5px;color:#6c6c72} .pfnone{color:#9b9ba1;font-size:14px;margin:0}
+  .pftxt{margin:0;font-size:15px;color:#ececee} .pfnote{margin:8px 0 0;font-size:12px;color:#6c6c72} .pfnone{color:#9b9ba1;font-size:14px;margin:0}
   .pfgal{display:grid;grid-template-columns:1fr 1fr;gap:6px} .pfgal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
   body.pfopen .topbar,body.pfopen .wxchip,body.pfopen #metroBtn,body.pfopen .mapctl,body.pfopen .filterbtn{visibility:hidden}
   /* Light (Ammar, 23 Nov 2026): the approved white sample's colours, only under html[data-theme=light]; dark above is untouched. */

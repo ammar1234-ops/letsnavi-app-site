@@ -59,6 +59,20 @@
   --nv-font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --nv-font-mono: "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
 
+  /* The only text sizes on pages, sheets and buttons (24 Dec 2026). The map, pins and place cards keep their own. */
+  --nv-text-11: 11px;
+  --nv-text-12: 12px;
+  --nv-text-13: 13px;
+  --nv-text-14: 14px;
+  --nv-text-15: 15px;
+  --nv-text-16: 16px;
+  --nv-text-17: 17px;
+  --nv-text-20: 20px;
+  --nv-text-22: 22px;
+  --nv-text-24: 24px;
+  --nv-text-28: 28px;
+  --nv-text-34: 34px;
+
   --nv-space-1: 4px;
   --nv-space-2: 8px;
   --nv-space-3: 12px;
@@ -166,7 +180,7 @@
   --font-sans: var(--nv-font-sans);
   --font-mono: var(--nv-font-mono);
   --mono: var(--nv-font-sans);
-  --pixel: var(--nv-font-mono);
+  --pixel: var(--nv-font-sans);
   --space-1: var(--nv-space-1);
   --space-2: var(--nv-space-2);
   --space-3: var(--nv-space-3);

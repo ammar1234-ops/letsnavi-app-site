@@ -32,17 +32,17 @@
 
   const css = `
   #pfSetAcct .pfrow.go{cursor:pointer}
-  #pfSetAcct .pfrow .v,.pfsetv{color:var(--muted,#9b9ba1);font-size:13.5px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
+  #pfSetAcct .pfrow .v,.pfsetv{color:var(--muted,#9b9ba1);font-size:14px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
   .pfblock.rows>button.pfgo{gap:12px;min-height:46px}
   .pfblock.rows>button.pfgo .pfsetv{margin-left:auto;margin-right:6px}
   .pfblock.rows>button.pfgo.danger{color:var(--red,#ff1238)}
   .pfblock.rows>button.pfgo.nochev::after{content:none}
   #pfSettings>.pfhead{display:none}
   #pfSettings .pfsec{margin:16px 0 6px}
-  #pfSettings .pfblock.rows>button,#pfSettings .pfrow{min-height:46px;padding:0 14px;font-size:14.5px}
+  #pfSettings .pfblock.rows>button,#pfSettings .pfrow{min-height:46px;padding:0 14px;font-size:15px}
   #pfSettings .pf-fold{margin-top:14px;border:1px solid #141417;background:#09090b;border-radius:16px;overflow:hidden}
   html[data-theme=light] #pfSettings .pf-fold{border-color:#e4e5ea;background:#fff}
-  #pfSettings .pf-fold summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 14px;font:600 14.5px/1.2 var(--sans,Inter,system-ui,sans-serif);color:var(--text,#fff);cursor:pointer}
+  #pfSettings .pf-fold summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 14px;font:600 15px/1.2 var(--sans,Inter,system-ui,sans-serif);color:var(--text,#fff);cursor:pointer}
   #pfSettings .pf-fold summary::-webkit-details-marker{display:none}
   #pfSettings .pf-fold summary::after{content:"›";font-size:20px;color:#6c6c72;transition:transform .16s ease}
   #pfSettings .pf-fold[open] summary{border-bottom:1px solid #222}
@@ -50,9 +50,9 @@
   #pfSettings .pf-fold[open] summary::after{transform:rotate(90deg)}
   #pfSettings .pf-fold .pfblock{border:0;border-radius:0}
   #pfSettings .pf-fold-sub{margin-left:auto;margin-right:8px;color:var(--muted,#9b9ba1);font-size:13px;font-weight:500}
-  .pfnote{margin:6px 4px 0;color:var(--muted,#9b9ba1);font-size:12.5px;line-height:1.4}
-  .pfusage{padding:11px 14px;font-size:14.5px}
-  .pfusage .bar{height:5px;border-radius:99px;background:var(--line-2,#2a2c33);overflow:hidden;margin-top:8px}
+  .pfnote{margin:6px 4px 0;color:var(--muted,#9b9ba1);font-size:13px;line-height:1.4}
+  .pfusage{padding:11px 14px;font-size:15px}
+  .pfusage .bar{height:5px;border-radius:999px;background:var(--line-2,#2a2c33);overflow:hidden;margin-top:8px}
   .pfusage .bar i{display:block;height:100%;background:var(--red,#ff1238)}
   .stf{padding:16px;display:flex;flex-direction:column;gap:14px}
   .stf label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted,#9b9ba1)}
@@ -63,8 +63,8 @@
   .stf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   .stf label{min-width:0} .stf input,.stf textarea{width:100%;min-width:0;box-sizing:border-box}
   .stf .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;color:var(--text,#fff)}
-  .stf .sw small{display:block;color:var(--muted,#9b9ba1);font-size:12.5px;margin-top:3px}
-  .stf .err{color:var(--red,#ff1238);font-size:13.5px;min-height:1em}
+  .stf .sw small{display:block;color:var(--muted,#9b9ba1);font-size:13px;margin-top:3px}
+  .stf .err{color:var(--red,#ff1238);font-size:14px;min-height:1em}
   .stf .hint{color:var(--muted,#9b9ba1);font-size:13px;line-height:1.45;margin:0}
   .stchips{display:flex;flex-wrap:wrap;gap:8px}
   .stchips button{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:var(--text,#fff);font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
@@ -172,12 +172,12 @@
       const lib = exploreSec.nextElementSibling;
       if (savedT && savedB) {
         savedT.className = 'pfgo';
-        savedT.style.cssText = 'text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:500';
+        savedT.style.cssText = 'text-transform:none;letter-spacing:0;font-size:15px;font-weight:500';
         lib.prepend(savedB); lib.prepend(savedT);
       }
       if (plansT && plansB) {
         plansT.className = 'pfgo';
-        plansT.style.cssText = 'text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:500';
+        plansT.style.cssText = 'text-transform:none;letter-spacing:0;font-size:15px;font-weight:500';
         if (savedB) { savedB.after(plansB); savedB.after(plansT); } else { lib.prepend(plansB); lib.prepend(plansT); }
       }
     }

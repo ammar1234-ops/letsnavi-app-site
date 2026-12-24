@@ -30,10 +30,10 @@
   .ndoor-shade{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
   .ndoor-frame{position:relative;width:min(72vw,52vh,320px);aspect-ratio:1;border-radius:22px;box-shadow:0 0 0 100vmax rgba(5,5,6,.5)}
   .ndoor-frame i{position:absolute;width:34px;height:34px;border:4px solid #ff1238}
-  .ndoor-frame i:nth-child(1){left:-2px;top:-2px;border-right:0;border-bottom:0;border-top-left-radius:20px}
-  .ndoor-frame i:nth-child(2){right:-2px;top:-2px;border-left:0;border-bottom:0;border-top-right-radius:20px}
-  .ndoor-frame i:nth-child(3){left:-2px;bottom:-2px;border-right:0;border-top:0;border-bottom-left-radius:20px}
-  .ndoor-frame i:nth-child(4){right:-2px;bottom:-2px;border-left:0;border-top:0;border-bottom-right-radius:20px}
+  .ndoor-frame i:nth-child(1){left:-2px;top:-2px;border-right:0;border-bottom:0;border-top-left-radius:22px}
+  .ndoor-frame i:nth-child(2){right:-2px;top:-2px;border-left:0;border-bottom:0;border-top-right-radius:22px}
+  .ndoor-frame i:nth-child(3){left:-2px;bottom:-2px;border-right:0;border-top:0;border-bottom-left-radius:22px}
+  .ndoor-frame i:nth-child(4){right:-2px;bottom:-2px;border-left:0;border-top:0;border-bottom-right-radius:22px}
   .ndoor.busy .ndoor-frame i{border-color:#fff;animation:ndoor-pulse .7s ease-in-out infinite alternate}
   @keyframes ndoor-pulse{to{opacity:.35}}
   .ndoor-top{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:flex-start;gap:12px;
@@ -43,22 +43,22 @@
   .ndoor-ib[aria-pressed=true]{background:#fff;color:#050506}
   .ndoor-ib:focus-visible,.ndoor-btn:focus-visible{outline:2px solid #ff1238;outline-offset:2px}
   .ndoor-ev{flex:1;min-width:0;padding-top:2px}
-  .ndoor-k{display:block;font-family:var(--pixel,"Roboto Mono",monospace);font-size:10.5px;letter-spacing:.18em;color:#ff1238}
+  .ndoor-k{display:block;font-family:var(--pixel,Inter,sans-serif);font-size:11px;letter-spacing:.18em;color:#ff1238}
   .ndoor-ev b{display:block;margin-top:3px;font-size:16px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ndoor-ev small{display:block;margin-top:2px;font-size:12.5px;color:#c9cad0}
+  .ndoor-ev small{display:block;margin-top:2px;font-size:13px;color:#c9cad0}
   .ndoor-bot{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:18px 16px calc(22px + env(safe-area-inset-bottom,0px));
     background:linear-gradient(0deg,rgba(5,5,6,.9),rgba(5,5,6,0))}
-  .ndoor-hint{margin:0 0 12px;text-align:center;font-size:14.5px;color:#ececee;min-height:1.4em}
+  .ndoor-hint{margin:0 0 12px;text-align:center;font-size:15px;color:#ececee;min-height:1.4em}
   .ndoor-count{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;max-width:460px;margin:0 auto}
-  .ndoor-count>div{border:1px solid #1d1e23;background:rgba(9,9,11,.82);border-radius:14px;padding:10px 12px;min-width:0}
-  .ndoor-count b{display:block;font-family:var(--pixel,"Roboto Mono",monospace);font-size:22px;line-height:1.1;color:#fff}
+  .ndoor-count>div{border:1px solid #1d1e23;background:rgba(9,9,11,.82);border-radius:16px;padding:10px 12px;min-width:0}
+  .ndoor-count b{display:block;font-family:var(--pixel,Inter,sans-serif);font-size:22px;line-height:1.1;color:#fff}
   .ndoor-count>div:first-child b{color:#3ecf8e;font-size:28px}
-  .ndoor-count span{display:block;margin-top:4px;font-size:11.5px;color:#9b9ba1}
+  .ndoor-count span{display:block;margin-top:4px;font-size:12px;color:#9b9ba1}
   .ndoor-btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:999px;border:1.5px solid #ff1238;
     background:transparent;color:#fff;font-weight:600;font-size:15px}
   .ndoor-btn.fill{background:#ff1238;border-color:#ff1238}
   .ndoor-links{display:flex;justify-content:center;margin-top:12px}
-  .ndoor-links .ndoor-btn{height:38px;font-size:13.5px;border-color:#2a2c33}
+  .ndoor-links .ndoor-btn{height:38px;font-size:14px;border-color:#2a2c33}
   .ndoor-help{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:96px 24px 40px;
     background:#050506;overflow:auto}
   .ndoor-help>div{max-width:440px;margin:0 auto;width:100%}
@@ -76,9 +76,9 @@
   .ndoor-res.used{background:#e8b33c;color:#050506}
   .ndoor-res.invalid{background:#ff1238;color:#fff}
   .ndoor-res svg{width:min(30vw,128px);height:min(30vw,128px);fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-  .ndoor-res h2{margin:14px 0 0;font:800 clamp(40px,12vw,76px)/1 var(--pixel,"Roboto Mono",monospace);letter-spacing:.02em;overflow-wrap:anywhere}
+  .ndoor-res h2{margin:14px 0 0;font:800 clamp(40px,12vw,76px)/1 var(--pixel,Inter,sans-serif);letter-spacing:.02em;overflow-wrap:anywhere}
   .ndoor-res .l{margin:18px 0 0;font-size:clamp(22px,6vw,30px);font-weight:700;line-height:1.25;max-width:560px;overflow-wrap:anywhere}
-  .ndoor-res .d{margin:10px 0 0;font-size:19px;font-weight:600;line-height:1.35;max-width:560px;overflow-wrap:anywhere;opacity:.92}
+  .ndoor-res .d{margin:10px 0 0;font-size:20px;font-weight:600;line-height:1.35;max-width:560px;overflow-wrap:anywhere;opacity:.92}
   .ndoor-res .d:empty{display:none}
   .ndoor-res .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:26px}
   .ndoor-res .acts:empty{display:none}

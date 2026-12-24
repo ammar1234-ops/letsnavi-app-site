@@ -12,9 +12,9 @@ let sid=null,lastView=null,viaTour=false,cssOn=false,seq=0;
 function css(){
   if(window.NAVI_BRAIN&&NAVI_BRAIN.css)NAVI_BRAIN.css();
   if(cssOn)return;cssOn=true;const s=document.createElement('style');s.id='naviApiCss';s.textContent=`
-  .nv-off{margin:6px 0 2px;font-size:12.5px;line-height:1.45;color:var(--accent)}
+  .nv-off{margin:6px 0 2px;font-size:13px;line-height:1.45;color:var(--accent)}
   .nv-out .nb-ph{position:relative}
-  .nv-credit{position:absolute;right:8px;bottom:6px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.6);font-size:10.5px;color:#d0d0d0}
+  .nv-credit{position:absolute;right:8px;bottom:6px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.6);font-size:11px;color:#d0d0d0}
   .nv-next{margin-top:16px}
   .nv-left{margin-top:12px}
   .nv-in{display:grid;gap:8px;max-width:360px;margin-top:14px}
@@ -42,7 +42,7 @@ function css(){
   html[data-theme=light] .nv-in .nb-btn.red{background:#FFFFFF;border-color:var(--brand);color:#111216}
   html[data-theme=light] .nv-in .nb-btn.red:not([disabled]):hover{background:#F0F0F3;border-color:var(--brand)}
   .nv-in .nb-btn[disabled]{opacity:.45;cursor:default}
-  .nv-alt{justify-self:start;padding:2px 0;border:0;background:none;color:#8a8a92;font-family:var(--mono);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .nv-alt{justify-self:start;padding:2px 0;border:0;background:none;color:#8a8a92;font-family:var(--mono);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
   .nv-alt:hover{color:#fff}
   .nv-h{display:block;font-size:15px;color:#fff}
   .nv-p{margin:0;font-size:13px;line-height:1.5;color:#c9c9ce}

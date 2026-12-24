@@ -208,10 +208,10 @@
 
   .nvt-pick-tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;border-bottom:1px solid var(--line-2,#2a2c33);scrollbar-width:none;flex:none}
   .nvt-pick-tabs::-webkit-scrollbar{display:none}
-  .nvt-pick-tabs button{flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:var(--muted,#9b9ba1);font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+  .nvt-pick-tabs button{flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:var(--muted,#9b9ba1);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
   .nvt-pick-tabs button[aria-selected=true]{background:var(--red,#ff1238);border-color:var(--red,#ff1238);color:#fff}
   .nvt-grid{padding:10px 14px 28px;display:flex;flex-direction:column;gap:8px}
-  .nvt-card{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line-2,#2a2c33);background:var(--fill-2,#15161b);color:inherit;text-align:left;cursor:pointer;font-family:Inter,system-ui,sans-serif}
+  .nvt-card{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border-radius:16px;border:1px solid var(--line-2,#2a2c33);background:var(--fill-2,#15161b);color:inherit;text-align:left;cursor:pointer;font-family:Inter,system-ui,sans-serif}
   .nvt-card[aria-pressed=true]{border-color:var(--red,#ff1238);box-shadow:0 0 0 1px var(--red,#ff1238) inset}
   .nvt-card .meta{flex:1;min-width:0}
   .nvt-card .meta small{display:block;color:var(--muted,#9b9ba1);font-size:12px;margin-top:4px;line-height:1.35}

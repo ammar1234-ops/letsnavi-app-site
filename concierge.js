@@ -53,11 +53,11 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 /* body and the empty page */
 #askPanel>.apbody{padding:0 16px 24px !important;scrollbar-color:var(--cc-sf2) transparent}
 #askPanel .aphello{text-align:left;padding:24px 0 8px !important}
-#askPanel .aphello .hi{margin:0;font-family:var(--mono);font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.2;background:none !important;-webkit-background-clip:initial !important;background-clip:initial !important;color:var(--cc-tx) !important}
+#askPanel .aphello .hi{margin:0;font-family:var(--mono);font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2;background:none !important;-webkit-background-clip:initial !important;background-clip:initial !important;color:var(--cc-tx) !important}
 #askPanel .aphello .sub{margin:4px 0 0;min-height:0;font-family:var(--mono);font-size:15px;line-height:1.4;color:var(--cc-mu) !important;text-shadow:none}
 #askPanel .aphello .sub b{color:var(--cc-tx);font-weight:600}
 .ccintents{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
-#askPanel .ccintent{display:grid;grid-template-columns:20px 1fr;column-gap:12px;align-items:center;min-height:52px;padding:12px;border:1px solid var(--cc-ln);border-radius:12px;background:var(--cc-sf);color:var(--cc-tx);text-align:left;font-family:var(--mono);cursor:pointer}
+#askPanel .ccintent{display:grid;grid-template-columns:20px 1fr;column-gap:12px;row-gap:2px;align-items:center;align-content:center;min-height:52px;padding:12px;border:1px solid var(--cc-ln);border-radius:12px;background:var(--cc-sf);color:var(--cc-tx);text-align:left;font-family:var(--mono);cursor:pointer}
 #askPanel .ccintent svg{grid-row:1/3}
 #askPanel .ccintent b{font-size:15px;font-weight:600}
 #askPanel .ccintent small{font-size:13px;color:var(--cc-mu)}
@@ -84,7 +84,7 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 
 /* the conversation */
 #askPanel .aplog{gap:0;margin-top:0;padding-bottom:8px}
-#askPanel .aplog .me{align-self:flex-end;margin:16px 0 0 auto;max-width:85%;padding:8px 12px;border:0 !important;border-radius:20px 20px 8px 20px;background:var(--cc-sf2) !important;color:var(--cc-tx);font-family:var(--mono);font-size:15px;line-height:1.4}
+#askPanel .aplog .me{align-self:flex-end;margin:16px 0 0 auto;max-width:85%;padding:8px 12px;border:0 !important;border-radius:22px 22px 8px 22px;background:var(--cc-sf2) !important;color:var(--cc-tx);font-family:var(--mono);font-size:15px;line-height:1.4}
 #askPanel .aplog .navi{margin-top:16px;padding:0 !important;border:0 !important;border-radius:0;background:transparent !important;box-shadow:none !important;overflow:visible;animation:none}
 #askPanel .aplog .navi::before,#askPanel .aplog .navi::after{display:none !important}
 #askPanel .aplog .navi .who{display:flex;align-items:center;gap:8px;margin:0;font-family:var(--pixel);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--cc-mu)}
@@ -111,7 +111,7 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 #askPanel .aplog .old .cc-prop .btns,#askPanel .aplog .old .cc-ask,#askPanel .aplog .old .cc-find{display:none}
 
 /* the map's place card, one action row */
-#askPanel .cc-card{margin-top:12px;border:1px solid var(--cc-ln);border-radius:20px;background:var(--cc-sf);overflow:hidden;color:var(--cc-tx);font-family:var(--mono)}
+#askPanel .cc-card{margin-top:12px;border:1px solid var(--cc-ln);border-radius:22px;background:var(--cc-sf);overflow:hidden;color:var(--cc-tx);font-family:var(--mono)}
 #askPanel .cc-ph{display:flex;gap:4px;height:96px;overflow-x:auto;scrollbar-width:none;background:var(--cc-sf2)}
 #askPanel .cc-ph img{height:100%;flex:1 0 34%;min-width:34%;object-fit:cover;display:block}
 #askPanel .cc-ph img:first-child{flex-basis:46%}
@@ -136,7 +136,7 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 #askPanel .th{display:grid;place-items:center;width:44px;height:44px;border-radius:8px;background:var(--cc-sf2);overflow:hidden;color:var(--cf,var(--cc-mu))}
 #askPanel .th img{width:100%;height:100%;object-fit:cover;display:block}
 #askPanel .th .cg{font-size:20px;margin:0}
-#askPanel .cc-more{margin-top:12px;border:1px solid var(--cc-ln);border-radius:20px;overflow:hidden}
+#askPanel .cc-more{margin-top:12px;border:1px solid var(--cc-ln);border-radius:22px;overflow:hidden}
 #askPanel .cc-rowp{width:100%;display:grid;grid-template-columns:44px 1fr auto;column-gap:12px;align-items:center;min-height:68px;padding:12px 16px;border:0;border-top:1px solid var(--cc-ln);background:var(--cc-sf);color:var(--cc-tx);text-align:left;font-family:var(--mono);cursor:pointer}
 #askPanel .cc-rowp:first-child{border-top:0}
 #askPanel .cc-rowp .th{grid-row:1/3}
@@ -146,7 +146,7 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 #askPanel .cc-rowp em{grid-column:3;grid-row:1/3;font-style:normal;font-size:13px;font-weight:600;color:var(--cc-red)}
 
 /* the plan */
-#askPanel .cc-plan{margin-top:12px;border:1px solid var(--cc-ln);border-radius:20px;background:var(--cc-sf);overflow:hidden;font-family:var(--mono);color:var(--cc-tx)}
+#askPanel .cc-plan{margin-top:12px;border:1px solid var(--cc-ln);border-radius:22px;background:var(--cc-sf);overflow:hidden;font-family:var(--mono);color:var(--cc-tx)}
 #askPanel .cc-plan .hd{padding:16px 16px 4px}
 #askPanel .cc-plan .sum{margin-top:4px;font-size:15px;font-weight:600}
 #askPanel .cc-plan ol{list-style:none;display:block;margin:0;padding:4px 0 8px}
@@ -161,7 +161,7 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 #askPanel .aplog .navi .cc-plan li.cc-leg::before{content:"";width:2px;height:16px;border-radius:999px;background:var(--cc-red);opacity:.5}
 
 /* NAVI suggests: a table, and how to book it */
-#askPanel .cc-prop{margin-top:12px;padding:16px;border:1.5px solid var(--cc-red);border-radius:20px;background:var(--cc-sf);font-family:var(--mono);color:var(--cc-tx)}
+#askPanel .cc-prop{margin-top:12px;padding:16px;border:1.5px solid var(--cc-red);border-radius:22px;background:var(--cc-sf);font-family:var(--mono);color:var(--cc-tx)}
 #askPanel .cc-prop .cc-top{display:grid;grid-template-columns:64px 1fr;column-gap:12px;align-items:center;margin-top:12px}
 #askPanel .cc-prop .th{width:64px;height:64px}
 #askPanel .cc-prop .cc-name{margin-top:0}
@@ -179,7 +179,7 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 /* the box, with the shortcuts over it */
 #askPanel>.ccquick{flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px 16px 0;width:100%;max-width:760px;margin:0 auto;box-sizing:border-box}
 #askPanel.planning>.ccquick{display:none}
-#askPanel>.apform{display:flex;align-items:flex-end;gap:8px;margin:8px auto 12px !important;width:calc(100% - 32px) !important;padding:4px 4px 4px 16px !important;min-height:52px !important;border:1px solid var(--cc-ln) !important;border-radius:20px !important;background:var(--cc-sf) !important;box-shadow:none !important;box-sizing:border-box}
+#askPanel>.apform{display:flex;align-items:flex-end;gap:8px;margin:8px auto 12px !important;width:calc(100% - 32px) !important;padding:4px 4px 4px 16px !important;min-height:52px !important;border:1px solid var(--cc-ln) !important;border-radius:22px !important;background:var(--cc-sf) !important;box-shadow:none !important;box-sizing:border-box}
 #askPanel>.apform:focus-within{border-color:var(--cc-red) !important}
 #askPanel>.apform textarea{flex:1;min-width:0;align-self:center !important;height:auto !important;max-height:96px;padding:12px 0;border:0;outline:0;resize:none;background:transparent !important;color:var(--cc-tx) !important;font:400 17px/1.2 var(--mono)}
 #askPanel>.apform textarea::placeholder{color:var(--cc-mu) !important}
@@ -193,7 +193,7 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 #askPanel .aphist .when{font-size:13px;color:var(--cc-mu)}
 #askPanel .nv-in input,#askPanel .nv-in select{height:44px;border-radius:12px}
 #askPanel .nb-btns .nb-btn{min-height:44px;border-radius:999px;font-family:var(--mono);font-size:13px;font-weight:600}
-#askPanel .nb-card{border-radius:20px;background:var(--cc-sf);border:1px solid var(--cc-ln) !important}
+#askPanel .nb-card{border-radius:22px;background:var(--cc-sf);border:1px solid var(--cc-ln) !important}
 @media (prefers-reduced-motion:reduce){#askPanel .aplog .navi .think i{animation:none}}
 `;
 

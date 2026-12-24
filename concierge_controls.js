@@ -45,7 +45,7 @@ html[data-theme=light] .nvc-scrim{background:rgba(17,18,22,.28)}
 @keyframes nvc-fade{from{opacity:0}to{opacity:1}}
 /* a sheet, as the app's other sheets come up (social.js nvs-up) */
 .nvc-sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:75;margin:0 auto;width:100%;max-width:520px;max-height:calc(88vh - var(--kb,0px));display:flex;flex-direction:column;box-sizing:border-box;
-  background:var(--nvc-bg);border:1px solid var(--nvc-ln);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.45);padding-bottom:var(--ln-bottom,0px);animation:nvc-up .24s cubic-bezier(.2,.7,.2,1);overscroll-behavior:contain}
+  background:var(--nvc-bg);border:1px solid var(--nvc-ln);border-bottom:0;border-radius:22px 20px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.45);padding-bottom:var(--ln-bottom,0px);animation:nvc-up .24s cubic-bezier(.2,.7,.2,1);overscroll-behavior:contain}
 @keyframes nvc-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .nvc-hd{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:0 4px 0 16px;border-bottom:1px solid var(--nvc-ln)}
 .nvc-hd h2{flex:1;margin:0;font:700 17px/1.2 var(--mono);letter-spacing:-.02em;color:var(--nvc-tx)}
@@ -57,7 +57,7 @@ html[data-theme=light] .nvc-scrim{background:rgba(17,18,22,.28)}
 .nvc-note.err{color:var(--nvc-redt)}
 .nvc-note[hidden]{display:none}
 /* the card a share is about, with its place's mood animation */
-.nvc-card{position:relative;border:1px solid var(--nvc-ln);border-radius:20px;background:var(--nvc-sf);overflow:hidden}
+.nvc-card{position:relative;border:1px solid var(--nvc-ln);border-radius:22px;background:var(--nvc-sf);overflow:hidden}
 .nvc-scene{display:block;width:100%;height:112px;background:linear-gradient(180deg,transparent,var(--nvc-redbg))}
 .nvc-ph{display:block;width:100%;height:112px;object-fit:cover;background:var(--nvc-sf2)}
 .nvc-ph+.nvc-scene{position:absolute;left:0;top:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.35))}
@@ -68,7 +68,7 @@ html[data-theme=light] .nvc-scrim{background:rgba(17,18,22,.28)}
 .nvc-meta{margin-top:4px;font-size:13px;color:var(--nvc-mu);line-height:1.4}
 .nvc-meta .st{color:var(--nvc-red)}
 /* the share selector's three ways */
-.nvc-ways{display:flex;flex-direction:column;margin-top:12px;border:1px solid var(--nvc-ln);border-radius:20px;overflow:hidden}
+.nvc-ways{display:flex;flex-direction:column;margin-top:12px;border:1px solid var(--nvc-ln);border-radius:22px;overflow:hidden}
 .nvc-way{display:grid;grid-template-columns:44px 1fr auto;column-gap:12px;align-items:center;min-height:64px;padding:8px 16px;border:0;border-top:1px solid var(--nvc-ln);background:var(--nvc-sf);color:var(--nvc-tx);text-align:left;font-family:var(--mono);cursor:pointer}
 .nvc-way:first-child{border-top:0}
 .nvc-way:active{background:var(--nvc-sf2)}
@@ -106,7 +106,7 @@ html[data-theme=light] .nvc-scrim{background:rgba(17,18,22,.28)}
 .nvc-empty{padding:24px 8px;text-align:center;font-size:15px;line-height:1.5;color:var(--nvc-mu)}
 .nvc-empty b{display:block;margin-bottom:4px;color:var(--nvc-tx)}
 /* the + menu, over its button */
-.nvc-menu{position:fixed;z-index:75;min-width:232px;max-width:calc(100vw - 32px);padding:4px;border:1px solid var(--nvc-ln);border-radius:20px;background:var(--nvc-bg);box-shadow:0 18px 50px rgba(0,0,0,.45);transform-origin:var(--nvc-o,left bottom);animation:nvc-pop .18s cubic-bezier(.2,.7,.2,1)}
+.nvc-menu{position:fixed;z-index:75;min-width:232px;max-width:calc(100vw - 32px);padding:4px;border:1px solid var(--nvc-ln);border-radius:22px;background:var(--nvc-bg);box-shadow:0 18px 50px rgba(0,0,0,.45);transform-origin:var(--nvc-o,left bottom);animation:nvc-pop .18s cubic-bezier(.2,.7,.2,1)}
 @keyframes nvc-pop{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
 .nvc-menu button{width:100%;display:grid;grid-template-columns:20px 1fr;column-gap:12px;align-items:center;min-height:52px;padding:8px 12px;border:0;border-radius:16px;background:transparent;color:var(--nvc-tx);text-align:left;font-family:var(--mono);cursor:pointer}
 .nvc-menu button:active{background:var(--nvc-sf2)}

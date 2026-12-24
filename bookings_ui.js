@@ -57,11 +57,11 @@ function whenLine(b,today){
 
 /* ---- styles, in the Atlas look: NAVI red outline primary, 44 px targets, light and dark from the page's own colours */
 const css=`
-.bkask{position:fixed;z-index:21;left:12px;right:12px;bottom:calc(var(--tabh,58px) + 12px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;padding:16px;border-radius:18px;
+.bkask{position:fixed;z-index:21;left:12px;right:12px;bottom:calc(var(--tabh,58px) + 12px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;padding:16px;border-radius:16px;
   background:var(--panel-solid,#0d0d10);border:1px solid var(--line-2,#2A2C33);color:var(--text,#fff);box-shadow:0 14px 40px rgba(0,0,0,.5);font-family:var(--mono)}
 .bkask[hidden]{display:none}
-.bkask .bkeye{font-family:var(--pixel);font-size:10.5px;letter-spacing:.18em;color:var(--brand-text,#FF1238)}
-.bkask h2{margin:4px 0 2px;font-size:19px;font-weight:700;color:var(--text,#fff)}
+.bkask .bkeye{font-family:var(--pixel);font-size:11px;letter-spacing:.18em;color:var(--brand-text,#FF1238)}
+.bkask h2{margin:4px 0 2px;font-size:20px;font-weight:700;color:var(--text,#fff)}
 .bkask .bkwhat{font-size:14px;color:var(--muted,#9b9ba1);line-height:1.45}
 .bkask .bkwhat b{color:var(--body,#ececee);font-weight:600}
 .bkask .bkwhen{display:flex;gap:8px;margin-top:10px}
@@ -78,12 +78,12 @@ const css=`
 .bkbtn.sm{min-height:44px;padding:0 14px;font-size:14px}
 .bkask .bkrow .bkbtn:first-child{flex:1}
 .bklist{display:flex;flex-direction:column;gap:10px;margin-top:10px}
-.bkitem{border:1px solid var(--line-2,#2A2C33);border-radius:14px;padding:12px}
+.bkitem{border:1px solid var(--line-2,#2A2C33);border-radius:16px;padding:12px}
 .bkitem .bkn{display:block;width:100%;min-height:44px;padding:0;border:0;background:none;text-align:left;cursor:pointer;font-family:var(--mono);font-size:16px;font-weight:700;color:var(--text,#fff)}
-.bkitem .bkw{font-size:13.5px;color:var(--muted,#9b9ba1);margin-top:2px;line-height:1.4}
-.bkitem .bktag{display:inline-block;margin-left:6px;font-family:var(--pixel);font-size:10.5px;letter-spacing:.08em;color:var(--brand-text,#FF1238)}
+.bkitem .bkw{font-size:14px;color:var(--muted,#9b9ba1);margin-top:2px;line-height:1.4}
+.bkitem .bktag{display:inline-block;margin-left:6px;font-family:var(--pixel);font-size:11px;letter-spacing:.08em;color:var(--brand-text,#FF1238)}
 .bkitem .bkrow{margin-top:10px;gap:8px}
-.bknote{font-size:12.5px;color:var(--faint,#6c6c72);margin-top:10px;line-height:1.45}
+.bknote{font-size:13px;color:var(--faint,#6c6c72);margin-top:10px;line-height:1.45}
 html[data-theme=light] .bkask{background:#ffffff;border-color:#d6d7dd;box-shadow:0 14px 40px rgba(17,18,22,.16)}
 html[data-theme=light] .bkask .bkwhen input{border-color:#d6d7dd;color:#111216;color-scheme:light}
 html[data-theme=light] .bkbtn{color:#111216}

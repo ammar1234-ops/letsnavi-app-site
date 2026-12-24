@@ -37,13 +37,13 @@
   .nvt{padding:6px 16px 28px;max-width:560px;margin:0 auto;box-sizing:border-box}
   .nvt-head{margin:14px 0 0}
   .nvt-head h3{margin:0;font:700 20px/1.25 var(--mono,"Roboto Mono",monospace);color:#fff;overflow-wrap:anywhere}
-  .nvt-head p{margin:6px 0 0;color:var(--muted,#9b9ba1);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
+  .nvt-head p{margin:6px 0 0;color:var(--muted,#9b9ba1);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
   .nvt-types{display:flex;flex-direction:column;gap:10px;margin-top:16px}
   .nvs-layer .nvt .nvt-type{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid #1a1a1e!important;background:#09090b;color:#ececee;cursor:pointer;font:inherit;box-sizing:border-box}
   .nvs-layer .nvt .nvt-type[aria-checked=true]{border-color:var(--red,#ff1238)!important;box-shadow:0 0 0 1px var(--red,#ff1238) inset}
   .nvt-type:disabled{opacity:.5;cursor:default}
   .nvt-type .n{flex:1;min-width:0;overflow-wrap:anywhere}.nvt-type .n b{display:block;font:700 15px/1.3 var(--mono,"Roboto Mono",monospace);color:#fff}
-  .nvt-type .n small{display:block;margin-top:4px;color:var(--muted,#9b9ba1);font-size:12.5px;line-height:1.4}
+  .nvt-type .n small{display:block;margin-top:4px;color:var(--muted,#9b9ba1);font-size:13px;line-height:1.4}
   .nvt-type .n small.st{color:var(--red,#ff1238)}.nvt-type .n small.st.dim{color:var(--muted,#9b9ba1)}
   .nvt-type .p{flex:none;font-family:var(--pixel);font-size:14px;color:#fff;white-space:nowrap}
   .nvt-qty{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 16px;border:1px solid #141417;background:#09090b;border-radius:16px}
@@ -52,16 +52,16 @@
   .nvt-step{display:flex;align-items:center;gap:6px}
   .nvt-step button{width:40px;height:40px;border-radius:50%;border:1px solid #2a2c33;background:transparent;color:#fff;font:700 20px/1 var(--mono,"Roboto Mono",monospace);cursor:pointer;padding:0}
   .nvt-step button:disabled{opacity:.35;cursor:default}
-  .nvt-step output{min-width:30px;text-align:center;font-family:var(--pixel);font-size:18px;color:#fff}
+  .nvt-step output{min-width:30px;text-align:center;font-family:var(--pixel);font-size:17px;color:#fff}
   .nvt-total{display:flex;justify-content:space-between;gap:12px;margin:14px 4px 0;font:600 14px var(--mono,"Roboto Mono",monospace);color:#ececee}
   .nvt-total b{font-family:var(--pixel);font-size:16px;color:#fff}
   .nvt .plgo{margin-top:16px}
   .nvt .plgo:disabled{opacity:.55;cursor:default}
-  .nvt-err{margin:10px 2px 0;color:var(--red,#ff1238);font-size:13.5px;line-height:1.45;min-height:1em}
-  .nvt-fine{margin:12px 2px 0;color:var(--muted,#9b9ba1);font-size:12.5px;line-height:1.5}
+  .nvt-err{margin:10px 2px 0;color:var(--red,#ff1238);font-size:14px;line-height:1.45;min-height:1em}
+  .nvt-fine{margin:12px 2px 0;color:var(--muted,#9b9ba1);font-size:13px;line-height:1.5}
   .nvt-test{margin-top:14px;padding:10px 14px;border-radius:12px;border:1.5px dashed #f5a524;color:#f5a524;font:700 12px/1.45 var(--mono,"Roboto Mono",monospace);letter-spacing:.02em}
   .nvt-test span{display:block;font-weight:400;color:#d9d9de;margin-top:3px}
-  .nvt-hold{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding:10px 14px;border-radius:12px;background:rgba(255,18,56,.1);color:#ececee;font-size:13.5px}
+  .nvt-hold{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding:10px 14px;border-radius:12px;background:rgba(255,18,56,.1);color:#ececee;font-size:14px}
   .nvt-hold b{font-family:var(--pixel);font-size:15px;color:var(--red,#ff1238)}
   .nvt-card{margin-top:14px;padding:14px;border-radius:16px;background:#fff;min-height:120px}
   .nvt-done{text-align:center;padding:28px 8px 6px}
@@ -72,7 +72,7 @@
   .nvt-spin{width:28px;height:28px;margin:6px auto 12px;border-radius:50%;border:3px solid #2a2c33;border-top-color:var(--red,#ff1238);animation:nvt-spin 1s linear infinite}
   @keyframes nvt-spin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){.nvt-spin{animation:none}}
-  .nvt-link{display:block;margin:12px auto 0;padding:6px;border:0;background:transparent;color:var(--muted,#9b9ba1);font:600 13.5px var(--mono,"Roboto Mono",monospace);text-decoration:underline;cursor:pointer}
+  .nvt-link{display:block;margin:12px auto 0;padding:6px;border:0;background:transparent;color:var(--muted,#9b9ba1);font:600 14px var(--mono,"Roboto Mono",monospace);text-decoration:underline;cursor:pointer}
   html[data-theme=light] .nvt-head h3,html[data-theme=light] .nvt-done h3,html[data-theme=light] .nvt-type .n b,html[data-theme=light] .nvt-type .p,html[data-theme=light] .nvt-step output,html[data-theme=light] .nvt-total b{color:#111216}
   html[data-theme=light] .nvs-layer .nvt .nvt-type,html[data-theme=light] .nvt-qty{background:#fff;border-color:#e4e5ea!important;color:#2b2d36}
   html[data-theme=light] .nvt-qty>span,html[data-theme=light] .nvt-total,html[data-theme=light] .nvt-hold{color:#2b2d36}

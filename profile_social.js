@@ -15,7 +15,7 @@
   const HEART = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3.1 4.5 7 4.5c2 0 3.6 1.1 5 2.8 1.4-1.7 3-2.8 5-2.8 3.9 0 6.1 3.9 4.6 7.3C19.5 16.4 12 21 12 21Z"/></svg>';
   const css = `
   .pfsocial{padding-bottom:24px}
-  .pfstop{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px;padding:8px 0 8px 4px;position:sticky;top:0;z-index:15;background:var(--ink,#050506)}
+  .pfstop{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px;padding:0 0 0 4px;min-height:44px;position:sticky;top:0;z-index:15;background:var(--ink,#050506)}
   html[data-theme=light] .pfstop{background:#fff}
   /* Ammar, 28 Nov 2026: "The edit profile button should be small and next to the settings button." */
   /* Ammar, 28 Nov 2026: "Put messages, edit profile button and settings button next to each other. Push messages to the right". */
@@ -24,17 +24,17 @@
   .pfstop .pfsttl{font:600 12px/1 var(--mono,"Roboto Mono",monospace);letter-spacing:.16em;color:var(--muted,#9b9ba1)}
   .pfgear,.pfback{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 10px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:var(--text,#fff);cursor:pointer;font:600 14px Inter,system-ui,sans-serif}
   .pfsme{display:flex;align-items:center;gap:18px}
-  .pfsav{flex:none;width:64px;height:64px;border-radius:50%;background:var(--red,#ff1238);color:#fff;display:grid;place-items:center;font:700 26px/1 var(--mono,"Roboto Mono",monospace);overflow:hidden}
+  .pfsav{flex:none;width:64px;height:64px;border-radius:50%;background:var(--red,#ff1238);color:#fff;display:grid;place-items:center;font:700 24px/1 var(--mono,"Roboto Mono",monospace);overflow:hidden}
   .pfsav[data-has="1"]{background:transparent}
   .pfsav img{width:100%;height:100%;object-fit:cover}
   .pfsnums{flex:1;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;min-width:0}
   .pfsnums b{display:block;color:var(--text,#fff);font:700 16px/1.15 Inter,system-ui,sans-serif}
-  .pfsnums span{color:var(--muted,#9b9ba1);font-size:11.5px}
+  .pfsnums span{color:var(--muted,#9b9ba1);font-size:12px}
   .pfsname{margin:16px 0 0;min-width:0}
-  .pfsname h1{margin:0;font-size:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pfsname h1{margin:0;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pfsname .u{display:block;color:var(--muted,#9b9ba1);font-size:14px;margin-top:2px;overflow-wrap:anywhere}
   .pfsxp[hidden],.pfsname p[hidden]{display:none}
-  .pfsname p{margin:10px 0 0;color:var(--text-body,#e8e8e8);font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
+  .pfsname p{margin:10px 0 0;color:var(--text-body,#e8e8e8);font-size:15px;line-height:1.45;overflow-wrap:anywhere}
   .pfsxp{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);font:600 13px/1 var(--mono,"Roboto Mono",monospace);color:var(--text,#fff)}
   .pfsxp i{color:var(--red,#ff1238);font-style:normal}
   .pfsact{display:flex;gap:10px;margin:18px 0 0}
@@ -50,12 +50,12 @@
   .pfs-vbadge svg{width:11px;height:11px;fill:currentColor;margin-left:1px}
   .pfs-tagpend{display:flex;flex-direction:column;gap:8px;padding:10px 14px 4px}
   .pfs-tagpend[hidden]{display:none}
-  .pfs-tagcard{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--line-2,#22242b);background:var(--fill-2,#0d0d10)}
+  .pfs-tagcard{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:16px;border:1px solid var(--line-2,#22242b);background:var(--fill-2,#0d0d10)}
   html[data-theme=light] .pfs-tagcard{background:#f7f7fa;border-color:#e4e5ea}
-  .pfs-tagcard-txt{flex:1;min-width:0;font:13.5px/1.35 Inter,system-ui,sans-serif;cursor:pointer}
+  .pfs-tagcard-txt{flex:1;min-width:0;font:14px/1.35 Inter,system-ui,sans-serif;cursor:pointer}
   .pfs-tagcard-txt b{font-weight:700}
   .pfs-tagcard-acts{display:flex;gap:6px;flex:none}
-  .pfs-tagcard-acts button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+  .pfs-tagcard-acts button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
   .pfs-tagcard-acts button.go{border-color:var(--red,#ff1238);background:var(--red,#ff1238);color:#fff}
   .pfs-tagcard-acts button:disabled{opacity:.5;cursor:default}
   .pfs-vtile{position:absolute;inset:0;display:grid;place-items:center;background:#111216;color:rgba(255,255,255,.85)}
@@ -64,7 +64,7 @@
   .pfsview{position:fixed;inset:0;z-index:80;background:rgba(5,5,6,.92);display:flex;align-items:center;justify-content:center;padding:20px}
   .pfsview figure{margin:0;max-width:min(520px,100%);width:100%;background:#0d0d10;border:1px solid #2a2a2a;border-radius:22px;overflow:hidden}
   .pfsview img{width:100%;max-height:70vh;object-fit:cover;display:block}
-  .pfsview figcaption{padding:14px 16px;color:#fff;font-size:14.5px;line-height:1.45}
+  .pfsview figcaption{padding:14px 16px;color:#fff;font-size:15px;line-height:1.45}
   .pfsview figcaption .m{display:flex;gap:14px;margin-top:8px;color:#9b9ba1;font-size:13px;align-items:center}
   .pfsview figcaption .m span{display:inline-flex;align-items:center;gap:5px}
   .pfsview .x{position:absolute;top:16px;right:16px}

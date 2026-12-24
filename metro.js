@@ -91,7 +91,7 @@ async function openAt(lng,lat,kind,featName){
 
 const css=document.createElement('style');css.textContent=`
   .mcard .mrow{display:flex;align-items:flex-start;gap:10px;margin-top:10px}
-  .mcard .mbadge{flex:none;min-width:34px;height:24px;padding:0 7px;border-radius:7px;display:grid;place-items:center;font-family:var(--pixel);font-size:12px;letter-spacing:.06em;color:#fff;text-transform:uppercase}
+  .mcard .mbadge{flex:none;min-width:34px;height:24px;padding:0 7px;border-radius:8px;display:grid;place-items:center;font-family:var(--pixel);font-size:12px;letter-spacing:.06em;color:#fff;text-transform:uppercase}
   .mcard .mtx{flex:1;min-width:0} .mcard .mtx b{display:block;white-space:normal;overflow-wrap:anywhere;font-size:14px;color:#fff;line-height:1.3} .mcard .mtx small{display:block;margin-top:3px;font-size:13px;color:#ececee}
   .mcard .mtx small.near{color:#9b9ba1;font-size:12px}
   html[data-theme=light] .mcard .mtx b{color:#111216} html[data-theme=light] .mcard .mtx small{color:#2b2d36}
