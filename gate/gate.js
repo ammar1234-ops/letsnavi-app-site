@@ -24,8 +24,8 @@
   const store = { set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
   let versions = null, mode = 'up';
 
-  async function call(url, method, body) {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), WAIT);
+  async function call(url, method, body, wait = WAIT) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), wait);
     try {
       const r = await fetch(url, { method, credentials: 'same-origin', cache: 'no-store', signal: ctl.signal,
         headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
@@ -102,8 +102,22 @@
     if (!identifier || !password) { err.textContent = 'Enter your email or phone and your password.'; return; }
     btn.disabled = true; err.textContent = '';
     const r = await call('/api/auth/login', 'POST', { identifier, password });
+    if (r.status === 200 && r.j && r.j.user) {
+      f.elements.password.value = '';
+      // A login response alone does not prove that this browser retained the session cookie.
+      const session = await call('/api/auth/me', 'GET', undefined, 9000);
+      btn.disabled = false;
+      if (session.status === 200 && session.j && session.j.id &&
+          String(session.j.id) === String(r.j.user.id)) {
+        store.set(SIGNED, '1'); go(next); return;
+      }
+      store.del(SIGNED);
+      err.textContent = session.status === 401 || session.status === 200
+        ? 'Your sign-in was accepted, but this browser could not keep your session. Please try signing in again.'
+        : 'Your sign-in was accepted, but we could not confirm your session. Check your connection and try again.';
+      return;
+    }
     btn.disabled = false;
-    if (r.status === 200 && r.j && r.j.user) { f.elements.password.value = ''; store.set(SIGNED, '1'); go(next); return; }
     err.textContent = AC.authMessage(r.status, r.j, { password });
   }
   f.addEventListener('submit', e => { e.preventDefault(); (mode === 'up' ? register : signIn)(); });
