@@ -92,6 +92,13 @@ function viewOf(m,opts){
   const box=onScreen();
   lastView={m,box};return box;
 }
+/* What the next question is about while the tour has the camera: the part of town the last one was asked for or, when most of its answer
+   is somewhere else ("tacos in Montrose" asked over the Heights, then "something cheaper"), the part of town the answer is in. */
+function answerArea(stops,m){
+  const at=stops.map(s=>({lng:s.xy[0],lat:s.xy[1]})),b=lastView&&lastView.m===m?lastView.box:null;
+  if(!at.length||(b&&at.filter(p=>p.lng>=b.west&&p.lng<=b.east&&p.lat>=b.south&&p.lat<=b.north).length*2>=at.length))return;
+  lastView={m,box:boxOf(at.flatMap(p=>[{lng:p.lng-0.01,lat:p.lat-0.01},{lng:p.lng+0.01,lat:p.lat+0.01}]))};
+}
 
 /* "Near me" is where the person is, never the part of the map on screen (Ammar, 25 Dec 2026: "Anytime someone says near me, Navi should
    take the location"). NEARBY says it without "me"; asked about an open place (index.html placeAsk) that is near the place. */
@@ -496,7 +503,7 @@ function startTour(stops,m,wait){
   const ap=$('askPanel'),slide=!!(ap&&!ap.hidden&&typeof naviDown==='function');
   if(slide)naviDown();
   let warm=null;try{warm=typeof tourWarm==='function'?tourWarm(feats,{slide}):null;}catch(e){console.error(e);}
-  const go=()=>{if(run===tourRun){viaTour=true;tour(feats,m);}};
+  const go=()=>{if(run===tourRun){viaTour=true;answerArea(stops,m);tour(feats,m);}};
   let stages=0;
   const settle=()=>{if(run!==tourRun)return;map.isMoving()&&stages++<4?map.once('moveend',()=>setTimeout(settle,0)):go();};
   Promise.all([Promise.resolve(warm).catch(()=>null),new Promise(w=>setTimeout(w,wait))]).then(()=>{

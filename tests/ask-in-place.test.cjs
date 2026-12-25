@@ -198,6 +198,20 @@ test('during the tour of a "near me" answer a follow-up stays around the person;
   assert.ok(inside((await p.ask('something cheaper')).view, HEIGHTS));
 });
 
+test('after an answer in another part of town, a follow-up during its tour is about that part of town, not the map from before', async () => {
+  const MONTROSE = [[-95.391, 29.742], [-95.397, 29.747], [-95.386, 29.739]], stops = at => JSON.stringify(at.map(xy => ({ xy })));
+  const p = phone(); await p.ask('tacos in Montrose');
+  p.run(`viaTour=true;answerArea(${stops(MONTROSE)},'houston-tx')`);
+  const b = (await p.ask('something cheaper')).view;
+  assert.ok(MONTROSE.every(at => inside(b, at)) && !inside(b, HEIGHTS), JSON.stringify(b));
+  p.via(false); assert.ok(inside((await p.ask('coffee')).view, HEIGHTS)); // the person moved the map: what is on screen again
+  // an answer on the map it was asked over keeps that map's box, one stop past its edge or not
+  const q = phone(), first = (await q.ask('tacos')).view;
+  q.run(`viaTour=true;answerArea(${stops([HEIGHTS, [-95.401, 29.801], [-95.3, 29.7]])},'houston-tx')`);
+  assert.deepEqual((await q.ask('something cheaper')).view, first);
+  assert.match(api, /viaTour=true;answerArea\(stops,m\);tour\(feats,m\);/);
+});
+
 /* ---- Food is never a grocery store: the app's own answers, used when NAVI cannot be reached */
 const T = require('../tour_core.js');
 test('the errand rule knows grocery and liquor stores, and keeps the restaurants, food halls and markets that sound like one', () => {
