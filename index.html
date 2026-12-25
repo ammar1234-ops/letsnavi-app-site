@@ -2617,7 +2617,8 @@ function welcome(m){
   if(cbOwner==='navi'||cbOwner==='tour'||cbOwner==='plan')return; // NAVI is answering: the greeting does not talk over it
   welcomeRun++;const name=title(nice(m));
   const t=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:TZ[m]||undefined});
-  cbSay('welcome',name.toUpperCase(),`Hello ${esc(USER_NAME)}, it’s <b>${t}</b>, in <b>${esc(name)}</b>, what do you want to do today?`,12000);
+  const who=greetName();
+  cbSay('welcome',name.toUpperCase(),`Hello${who?' '+esc(who):''}, it’s <b>${t}</b>, in <b>${esc(name)}</b>, what do you want to do today?`,12000);
 }
 function hideWelcome(){welcomeRun++;cbHide('welcome');}
 $('cbX').addEventListener('click',e=>{e.stopPropagation();cbOwner==='tour'?pauseTour():cbHide();});
@@ -3060,7 +3061,10 @@ function typeChars(el,html,speed,done){
     if(i>=parts.length){el.innerHTML=out;done&&done();return;}
     el.innerHTML=out+'<span class="cur"></span>';setTimeout(step,speed);})();
 }
-const USER_NAME='Guest'; // signed out; the app passes the signed-in name
+/* The name on the person's own profile, as profile_social.js keeps it on this phone while they are signed in. A guest, or a member with no
+   name yet, is greeted without one (review, 24 Dec 2026: every member was greeted "Hello Guest"). */
+function greetName(){try{if(localStorage.getItem('atlas.signedin')!=='1')return '';const c=JSON.parse(localStorage.getItem('atlas.profCache.v1')||'null');
+  return String((c&&c.me&&c.me.display_name)||'').trim();}catch(e){return '';}}
 function greetLine(){
   if(mode==='city'&&current)
     return `What can NAVI sort out for you in <b>${esc(title(nice(current)))}</b>?`;
