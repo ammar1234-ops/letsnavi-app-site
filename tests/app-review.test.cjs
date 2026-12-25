@@ -165,3 +165,57 @@ test('an event that is over is never a pin or a search row', () => {
   assert.deepEqual(plain(rows.map(r => r.f.properties.t)), ['The Night Owls']);
   const pins = read('pins.js'); assert.equal(pins.split('evOver(p,now)').length - 1, 2, 'the pins, and a pressed building');
 });
+
+/* ---- 4. Every address opens in this app: nothing goes on to classic.letsnavi.com, which answers with a payment notice */
+const arrive = url => { // the head's own script, run for one address
+  const at = new URL(url, 'https://app.letsnavi.com'), seen = { went: null, bar: at.pathname + at.search + at.hash };
+  vm.runInNewContext(cut(html, '/* Every address opens in this app', '</script>'), { URLSearchParams, window: {},
+    location: { pathname: at.pathname, search: at.search, hash: at.hash, replace: x => { seen.went = x; } }, history: { replaceState: (a, b, x) => { seen.bar = x; } } });
+  return seen;
+};
+test('no page of this site sends anyone to the old app', () => {
+  const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => /\.(js|html)$/.test(f) && f !== 'data.js').concat(['gate/gate.js', 'gate/index.html', 'look/splash.js']);
+  assert.deepEqual(files.filter(f => /classic\.letsnavi\.com|NAVI_CLASSIC/.test(read(f).replace(/\/\*[\s\S]*?\*\//g, ''))), []);
+});
+test('an address the map does not know stays in the app, with everything it carried', () => {
+  for (const u of ['/', '/?tab=navi', '/?utm_source=x&fbclid=1', '/?place=1&whatever=2', '/?story=1', '/?moment=1', '/?film=1', '/index.html?new=1', '/?q=tacos#plan=abc']) assert.deepEqual(arrive(u), { went: null, bar: u });
+  assert.equal(arrive('/some/old/page').went, '/');
+  assert.equal(arrive('/wallet?tab=wallet&x=1#plan=abc').went, '/?tab=wallet&x=1#plan=abc');
+});
+test('a payment comes back to the map with what it needs; without the map’s own marker, Stripe’s one-time words leave the address bar', () => {
+  const ours = '/?premium=done&setup_intent=seti_1&setup_intent_client_secret=s_1&redirect_status=succeeded', order = '/?tickets_order=o1&tickets_event=e1&payment_intent=pi_1&payment_intent_client_secret=s_2&redirect_status=succeeded';
+  assert.deepEqual(arrive(ours), { went: null, bar: ours }); assert.deepEqual(arrive(order), { went: null, bar: order });
+  assert.deepEqual(arrive('/?payment_intent=pi_1&payment_intent_client_secret=s_2&redirect_status=succeeded'), { went: null, bar: '/' });
+  assert.deepEqual(arrive('/?a=1&setup_intent_client_secret=s_2#x'), { went: null, bar: '/?a=1#x' });
+  assert.equal(arrive('/back?payment_intent_client_secret=s_2').went, '/');
+});
+
+const ID = '2ec2381c-bd54-435c-aa77-5e93c3516115';
+async function follow(search, { place = { id: ID, name: 'Space Center', primary_navi_category: 'Arts and Culture', latitude: 29.55, longitude: -95.09 }, touched = false } = {}) {
+  const did = [], $ = id => ({ click: () => did.push('press ' + id) });
+  const env = { URLSearchParams, $, did, touched, metroOn: false, current: 'houston-tx', MARKETS: [['houston-tx', 1, 29.76, -95.37], ['new-york-ny', 1, 40.7, -74]], location: { pathname: '/', search, hash: '' },
+    history: { replaceState: (a, b, x) => { env.location.bar = x; } }, openTab: t => did.push('tab ' + t), naviMode: m => did.push('navi ' + m), toast: s => did.push('says ' + s), openHome: () => did.push('home'),
+    cityLanded: async () => {}, nearestMarket: at => env.MARKETS.reduce((b, r) => Math.hypot(r[3] - at[0], r[2] - at[1]) < Math.hypot(b[3] - at[0], b[2] - at[1]) ? r : b), openSavedPlace: x => did.push(['place', x]),
+    window: { NAVI_PEOPLE: 1, NAVI_DBCORE: 1 }, NAVI_PEOPLE: { open: id => did.push('person ' + id) }, NAVI_DBCORE: { profileOf: async id => { did.push('ask ' + id); return place; } } };
+  vm.createContext(env); vm.runInContext(cut(html, 'const LINK_WORDS=', "map.once('load',openLink);") + ';openLink();', env);
+  for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r));
+  return { did: plain(did), bar: env.location.bar };
+}
+test('the welcome email opens NAVI, and the other pages open by name', async () => {
+  assert.deepEqual(await follow('?tab=navi&utm_source=welcome'), { did: ['tab navi'], bar: '/?utm_source=welcome' });
+  assert.deepEqual((await follow('?tab=wallet')).did, ['tab wallet']);
+  assert.deepEqual((await follow('?tab=nothing')).did, []);
+  assert.deepEqual((await follow('?mode=plan')).did, ['tab navi', 'navi plan']);
+  assert.deepEqual(await follow('?q=tacos&city=houston-tx'), { did: [], bar: undefined });
+});
+test('a place, a person and a Metro link shared from the older app open what they named', async () => {
+  assert.deepEqual((await follow('?place=' + ID)).did, ['ask ' + ID, ['place', { db: ID, name: 'Space Center', c: 'Arts and Culture', m: 'houston-tx', xy: [-95.09, 29.55] }]]);
+  assert.deepEqual((await follow('?place=' + ID, { place: null })).did, ['ask ' + ID, 'says That place could not be opened.', 'home']);
+  assert.deepEqual((await follow('?place=' + ID, { place: null, touched: true })).did, ['ask ' + ID, 'says That place could not be opened.']);
+  assert.deepEqual((await follow('?place=../me')).did, ['says That place could not be opened.', 'home']);
+  assert.deepEqual((await follow('?person=' + ID)).did, ['person ' + ID]);
+  assert.deepEqual((await follow('?metro=1&city=houston-tx&to=29.7,-95.3')).did, ['press metroBtn']);
+  assert.match(read('moments_more.js'), /u\.get\('moment'\) \|\| u\.get\('post'\)/);
+  // the flight home waits for the place a link names
+  assert.match(html, /!\/\[\?&\]\(q\|city\|place\)=\/\.test\(location\.search\)/);
+});
