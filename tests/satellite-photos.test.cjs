@@ -9,13 +9,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const T = require('../tour_core.js');
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'satellite.js'), 'utf8');
+const near = v => Array.isArray(v) ? v.at(-1) : v; // a value that changes with the zoom, as a stop at zoom 17 has it
 const PLACE = [-95.36395, 29.75382], tick = () => new Promise(r => setImmediate(r));
 
-function page({ mode = 'satellite', saveData = false, server = () => ({ ok: 1 }) } = {}) {
-  let now = 1e6, id = 0; const timers = new Map(), on = {}, layout = {}, paint = {}, asked = [], layers = {}, sources = {}, protocols = {}, toasts = [];
+function page({ mode = 'satellite', saveData = false, light = false, server = () => ({ ok: 1 }) } = {}) {
+  let now = 1e6, id = 0; const timers = new Map(), on = {}, layout = {}, paint = {}, asked = [], layers = {}, sources = {}, protocols = {}, toasts = [], seen = [];
   const config = { MAX_PARALLEL_IMAGE_REQUESTS: 16, MAX_PARALLEL_IMAGE_REQUESTS_PER_FRAME: 8, WORKER_URL: '' }, once = {};
   const map = { on: (t, f) => (on[t] ||= []).push(f), once: (t, f) => (once[t] ||= []).push(f), off() {}, getSource: i => sources[i], addSource: (i, s) => { sources[i] = s; }, getLayer: i => layers[i], addLayer: l => { layers[l.id] = l; },
-    setLayoutProperty: (i, p, v) => { (layout[i] ||= {})[p] = v; }, setPaintProperty: (i, p, v) => { (paint[i] ||= {})[p] = v; }, isSourceLoaded: () => false, querySourceFeatures: () => [] };
+    setLayoutProperty: (i, p, v) => { (layout[i] ||= {})[p] = v; }, setPaintProperty: (i, p, v) => { (paint[i] ||= {})[p] = v; if (i === 'sat' && p === 'raster-opacity') seen.push(near(v)); }, isSourceLoaded: () => false, querySourceFeatures: () => [] };
   const store = {}; if (mode === 'satellite') store['atlas.mapmode'] = 'satellite';
   // the photo server: server(address, how many times it was asked before) says {ok}, {status}, {drop: true}, and after how long
   const fetch = (url, o = {}) => new Promise((res, rej) => {
@@ -24,11 +25,13 @@ function page({ mode = 'satellite', saveData = false, server = () => ({ ok: 1 })
     const t = ++id; timers.set(t, { at: now + (r.ms || 0), f: () => { a.done = now; if (r.drop) rej(new TypeError('Failed to fetch')); else res({ ok: !!r.ok, status: r.ok ? 200 : r.status, arrayBuffer: async () => new TextEncoder().encode(url).buffer }); } });
   });
   const env = { console, map, maplibregl: { config, addProtocol: (k, f) => { protocols[k] = f; } }, fetch, AbortController, URLSearchParams, location: { search: '' }, navigator: { connection: { saveData } }, localStorage: { getItem: k => store[k] ?? null, setItem(k, v) { store[k] = v; }, removeItem(k) { delete store[k]; } },
-    document: { getElementById: () => null, documentElement: { classList: { contains: () => false, toggle() {} } } }, addEventListener() {}, dispatchEvent() {}, Event: class {}, requestAnimationFrame: f => f(), LT: () => false, MAP_LIGHT: [], jclone: v => JSON.parse(JSON.stringify(v)), layerOf: () => null, toast: t => toasts.push(t), NAVI_TOUR: T,
+    document: { getElementById: () => null, documentElement: { classList: { contains: () => false, toggle() {} } } }, addEventListener() {}, dispatchEvent() {}, Event: class {}, requestAnimationFrame: f => f(), LT: () => light, MAP_LIGHT: [], jclone: v => JSON.parse(JSON.stringify(v)), layerOf: () => null, toast: t => toasts.push(t), NAVI_TOUR: T,
     Date: { now: () => now }, setTimeout: (f, ms) => { timers.set(++id, { at: now + (ms || 0), f }); return id; }, clearTimeout: t => timers.delete(t) };
   env.window = env; vm.runInNewContext(SRC, env);
-  const p = { env, map, layout, paint, asked, config, toasts, layers, sources, M: env.NAVI_MAP, now: () => now,
+  const p = { env, map, seen, layout, paint, asked, config, toasts, layers, sources, M: env.NAVI_MAP, now: () => now,
     async run(ms) { const end = now + ms; await tick(); for (;;) { const [k, t] = [...timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0] || []; if (!t) break; timers.delete(k); now = Math.max(now, t.at); t.f(); await tick(); } now = end; await tick(); },
+    // what a stop at zoom 17 stands on: the photo, or the Map's own ground
+    stands() { assert.deepEqual(paint.sat['raster-opacity'], paint['sat-hi']['raster-opacity']); return near(paint.sat['raster-opacity']) ? 'photo' : 'ground'; }, moves() { (once.movestart || []).splice(0).forEach(f => f()); },
     fire: (t, e) => (on[t] || []).forEach(f => f(e)), async ready() { (once.load || []).forEach(f => f()); await p.run(5100); },
     // the map asks for one of its close-in tiles, as MapLibre does, and may take it back
     tile(t) { const ctl = new AbortController(), url = 'navi-hi://' + address(t), r = { state: 'loading', ctl }; r.p = Promise.resolve(protocols['navi-hi'](({ url }), ctl)).then(v => { r.state = 'loaded'; r.data = v.data; }, e => { r.state = 'errored'; r.status = e.status; }); return r; } };
@@ -105,4 +108,55 @@ test('nothing is fetched ahead in Map mode or with Data Saver on', async () => {
 test('with no photo map at all the plain map comes back, as before', async () => {
   const p = page(); await p.ready(); for (let i = 0; i < 8; i++) p.fire('error', { sourceId: 'sat', error: new Error('Could not load image') });
   assert.equal(p.M.get(), 'map'); assert.equal(p.layout['sat-hi'].visibility, 'none'); assert.match(p.toasts[0], /not loading right now/);
+});
+
+/* The same review: "so the tour zooms into low-res imagery". */
+const NEXT = [-95.35884, 29.75461];
+
+test('a stop whose photos are not in yet stands on the Map’s own ground, and the photo comes in once they all are', async () => {
+  const p = page({ server: () => ({ ok: 1, ms: 12000 }) }); await p.ready(); p.M.stop(PLACE, { bearing: 12 }); await p.run(400); assert.equal(p.stands(), 'photo', 'still flying');
+  await p.run(200); assert.equal(p.stands(), 'ground'); assert.equal(p.paint.sat['raster-opacity'][4], 1, 'from above, where the photo map is sharp, the photo stays');
+  await p.run(11000); assert.equal(p.stands(), 'ground'); await p.run(1000); assert.equal(p.stands(), 'photo');
+});
+
+test('a stop with one photo missing stays on the ground, however many fail', async () => {
+  const last = address(CLOSE.filter(t => t.z >= 17).at(-1)), p = page({ server: u => u === last ? { status: 504, ms: 10000 } : { ok: 1, ms: 300 } }); await p.ready(); p.M.stop(PLACE, { bearing: 12 });
+  await p.run(13400); assert.equal(p.stands(), 'ground');
+});
+
+test('photos fetched ahead, or quick ones, show no change at all', async () => {
+  for (const early of [true, false]) { const p = page({ server: () => ({ ok: 1, ms: 300 }) }); await p.ready(); if (early) { p.M.warm(PLACE, { bearing: 12 }); await p.run(1000); }
+    p.M.stop(PLACE, { bearing: 12 }); await p.run(5000); assert.deepEqual([...new Set(p.seen)], [1], early ? 'fetched ahead' : 'quick'); }
+});
+
+test('flying on between two slow stops keeps the ground, with no stretched photo in between; a stop that is ready gets its photo at once', async () => {
+  const p = page({ server: () => ({ ok: 1, ms: 20000 }) }); await p.ready(); p.M.stop(PLACE, { bearing: 12 }); await p.run(6000); assert.equal(p.stands(), 'ground');
+  p.seen.length = 0; p.M.stop(NEXT, { bearing: 122 }); await p.run(6000); assert.deepEqual([...new Set(p.seen)], [0]);
+  await p.run(20000); assert.equal(p.stands(), 'photo'); p.M.warm(PLACE, { bearing: 12 }); await p.run(21000); p.seen.length = 0; p.M.stop(PLACE, { bearing: 12 }); await p.run(3000); assert.deepEqual([...new Set(p.seen)], [1]);
+});
+
+test('after a Stop the ground stays until the camera moves, and then Satellite is as it was', async () => {
+  const p = page({ server: () => ({ status: 504, ms: 10000 }) }); await p.ready(); p.M.stop(PLACE, { bearing: 12 }); await p.run(3000); p.M.stop(null); await p.run(3000); assert.equal(p.stands(), 'ground');
+  p.moves(); assert.equal(p.stands(), 'photo'); const n = p.asked.length; await p.run(10 * 60000); assert.equal(p.asked.length, n, 'and nobody asks for the stop’s photos any more'); assert.equal(p.stands(), 'photo');
+  // stopped in the first half second of the flight: nothing changes later
+  const q = page({ server: () => ({ status: 504, ms: 10000 }) }); await q.ready(); q.M.stop(PLACE, { bearing: 12 }); await q.run(200); q.M.stop(null); await q.run(5000); assert.deepEqual([...new Set(q.seen)], [1]);
+  // stopped, and on again from there
+  const r = page({ server: () => ({ ok: 1, ms: 4000 }) }); await r.ready(); r.M.stop(PLACE, { bearing: 12 }); await r.run(1000); r.M.stop(null); r.M.stop(NEXT, { bearing: 52 }); r.moves(); await r.run(1000); assert.equal(r.stands(), 'ground'); await r.run(4000); assert.equal(r.stands(), 'photo');
+});
+
+test('Satellite switched on or off by hand during a stop shows what was asked for, at once', async () => {
+  const p = page({ server: () => ({ status: 504, ms: 10000 }) }); await p.ready(); p.M.stop(PLACE, { bearing: 12 }); await p.run(3000); assert.equal(p.stands(), 'ground');
+  p.M.set('map', { quiet: true }); assert.equal(p.layout.sat.visibility, 'none'); p.M.set('satellite', { quiet: true }); assert.equal(p.stands(), 'photo'); await p.run(5000); assert.equal(p.stands(), 'photo');
+  const q = page({ mode: 'map', server: () => ({ ok: 1 }) }); await q.ready(); q.M.stop(PLACE, { bearing: 12 }); await q.run(5000); assert.deepEqual([q.asked.length, q.seen.length], [0, 0], 'Map mode has no photos to wait for');
+});
+
+test('white mode: street names are dark on the ground and white again over the photo; dark mode leaves them white', async () => {
+  for (const light of [true, false]) { const p = page({ light, server: () => ({ ok: 1, ms: 9000 }) }); await p.ready(); const ink = () => near(p.paint['sat-road-names']['text-color']).toLowerCase();
+    p.M.stop(PLACE, { bearing: 12 }); await p.run(2000); assert.equal(ink(), light ? '#111216' : '#ffffff'); await p.run(8000); assert.equal(ink(), '#ffffff'); }
+});
+
+test('the tour says where it is flying and how it will stand there, and when it is over', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), body = (from, to) => { const a = html.indexOf(from); return html.slice(a, html.indexOf(to, a)); };
+  const next = body('function nextStop(){', 'let shotTimer=0;'), halt = body('function haltTour(){', 'function stopTour(){');
+  assert.match(next, /NAVI_MAP\.stop\(xy,\{bearing:flight\.bearing\}\)/); assert.ok(next.indexOf('NAVI_MAP.stop(') < next.indexOf('flyFlat(flight'), 'before the flight'); assert.match(halt, /NAVI_MAP\.stop\(null\)/);
 });

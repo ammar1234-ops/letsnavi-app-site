@@ -24,7 +24,7 @@ const PROTO='navi-hi';
 const SOURCES={
   'sat':{type:'raster',tiles:[USGS],tileSize:256,maxzoom:16,attribution:CREDIT},
   'sat-hi':{type:'raster',tiles:[PROTO+'://'+PLUS],tileSize:512,minzoom:15,maxzoom:18}};
-const RASTER={'raster-fade-duration':150,'raster-brightness-max':0.94,'raster-contrast':0.04};
+const RASTER={'raster-fade-duration':150,'raster-opacity-transition':{duration:500,delay:0},'raster-brightness-max':0.94,'raster-contrast':0.04};
 // The photo goes over the ground fills (water, parks, land use, hillshade): where a tile is missing, the Map's ground shows instead.
 const BEFORE='market-glow';
 const LAYERS=[
@@ -89,6 +89,7 @@ function apply(){
     if(val!==undefined)map.setPaintProperty(id,prop,val);}
   const was=document.documentElement.classList.contains('sat');
   document.documentElement.classList.toggle('sat',sat);
+  ground();
   // the markers wear a black body over the photos in both themes (pins.js skin), so they hear when the photos come or go
   if(was!==sat)try{window.dispatchEvent(new Event('navimapmode'));}catch(e){}
 }
@@ -102,6 +103,7 @@ function set(m,{save=true,quiet=false}={}){
   m=m==='satellite'?'satellite':'map';
   if(save)try{if(m==='map')localStorage.removeItem(KEY);else localStorage.setItem(KEY,m);}catch(e){}
   if(m===mode){show();return;}
+  if(at){at.ctl.abort();at=null;} // switched by hand during a tour: what was asked for shows at once
   mode=m;fails=0;okAt=0;since=Date.now();apply();show();
   if(!quiet&&typeof toast==='function')toast(m==='satellite'?'Satellite':'Map');
 }
@@ -197,6 +199,33 @@ function warm(xy,o={}){
   ahead.push(ctl);while(ahead.length>AHEAD)ahead.shift().abort(); // after the new ones are asked for: a photo both want goes on
   return w;
 }
+/* A stop of the tour never stands on a stretched photo (24 Dec 2026). The photo map ends at zoom 16, so at a stop (zoom 17) it is drawn
+   four times too large and comes out soft until the close-in photos are in, and on a bad evening they are not in before the tour flies
+   on. Until the ones round the stop are all there, the stop stands on the Map's own ground, which is always sharp; then the photo fades in.
+   Quick photos show no change: the photo gives way only after HOLD, part way through the flight, and only close in (over). After a Stop
+   the ground stays until the camera moves. Only on the tour (index.html nextStop, haltTour), and not once Satellite is switched by hand. */
+const HOLD=500,over=(photo,ground)=>['interpolate',['linear'],['zoom'],15.9,photo,16.5,ground];
+let at=null,plain=false; // the stop the tour is at, or flying to: {t, ctl, sharp}; plain: it stands on the Map's ground
+function ground(){
+  plain=!!at&&!at.sharp&&(plain||Date.now()-at.t>=HOLD);
+  if(!added||mode!=='satellite')return;
+  for(const l of LAYERS)if(map.getLayer(l.id))map.setPaintProperty(l.id,'raster-opacity',plain?over(1,0):1);
+  // white names on a dark halo are for a photo: on white mode's ground they are dark on a white one
+  const ink=plain&&LT();
+  for(const id of [NAMES.id,'city-labels','metro-labels'])if(map.getLayer(id)){
+    map.setPaintProperty(id,'text-color',ink?over(WHITE,'#111216'):WHITE);map.setPaintProperty(id,'text-halo-color',ink?over(HALO,WHITE):HALO);}
+}
+function stop(xy,o={}){
+  const was=at,T=window.NAVI_TOUR,leave=()=>{was.ctl.abort();if(at===was){at=null;ground();}};
+  if(!Array.isArray(xy)){if(was){if(plain)map.once('movestart',leave);else leave();}return;}
+  if(mode!=='satellite'||!T||!T.stopTiles||!T.tileUrl)return;
+  const s=at={t:Date.now(),ctl:new AbortController(),sharp:false};
+  const near=T.stopTiles(+xy[0],+xy[1],{bearing:o.bearing}).filter(t=>t.src==='sat-hi'&&t.z>=17).map(t=>T.tileUrl(PLUS,t));
+  s.sharp=near.every(u=>photos.has(u)&&!!photos.get(u).data);
+  if(!s.sharp)Promise.all(near.map(u=>photo(u,s.ctl.signal,true))).then(()=>{s.sharp=true;if(s===at)ground();},()=>{});
+  ground();setTimeout(ground,HOLD);
+  if(was)was.ctl.abort(); // after the new ones are asked for: a photo both stops want goes on
+}
 /* The photos turn on by themselves once the first pins are drawn (or 5 s). A tour about to fly turns them on now, so their switch
    (it reloads the street and building tiles) happens before the flight and not during it. Resolves two frames later. */
 let loadedOnce=false;
@@ -207,7 +236,7 @@ function start(){
     requestAnimationFrame(()=>requestAnimationFrame(()=>res()));
   });
 }
-window.NAVI_MAP={get:()=>mode,set:(m,o)=>set(m,o),warm:(xy,o)=>{try{return warm(xy,o||{});}catch(e){console.error(e);return {base:Promise.resolve(),hi:Promise.resolve()};}},start};
+window.NAVI_MAP={get:()=>mode,set:(m,o)=>set(m,o),warm:(xy,o)=>{try{return warm(xy,o||{});}catch(e){console.error(e);return {base:Promise.resolve(),hi:Promise.resolve()};}},start,stop:(xy,o)=>{try{stop(xy,o);}catch(e){console.error(e);}}};
 
 /* Failure: a 404 is a place the imagery does not cover (outside the US past about z9), and the Map's ground shows there. Anything else
    (offline, a server error, a blocked request) counts. Eight failures with no tile arriving in Satellite brings the Map back for this

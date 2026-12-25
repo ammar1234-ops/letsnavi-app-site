@@ -3441,6 +3441,7 @@ function haltTour(){
   tourRun++;holoTok++;clearTimeout(tourTimer);const was=document.body.classList.contains('touring');document.body.classList.remove('touring');cbHide('tour');
   $('holo').classList.remove('on');clearInterval(shotTimer);holoAt=null;tourAt=-1;dropStop();
   if(map.getLayer('pins3d')){focusPins(null);eventRings();}
+  if(window.NAVI_MAP&&NAVI_MAP.stop)NAVI_MAP.stop(null);
   // the pins were held still during the tour (refreshPins); drawn for the view it left, unless the camera is flying on (endTour flies back),
   // and only after the tap when a finger on the map stopped it: the pin under the finger stays where it was pressed
   if(was)setTimeout(()=>{if(!map.isMoving()&&!document.body.classList.contains('touring'))refreshPins();},Date.now()-touchedAt<50?400:0);
@@ -3521,6 +3522,7 @@ function nextStop(){
   // early stops the orbit short); tiles already fetched or on their way are not asked for again.
   const warmAt=(f,bearing)=>{if(f&&f.geometry&&window.NAVI_MAP&&typeof NAVI_MAP.warm==='function')try{NAVI_MAP.warm(f.geometry.coordinates,{bearing});}catch(e){console.error(e);}};
   warmAt(f,flight.bearing);
+  if(window.NAVI_MAP&&NAVI_MAP.stop)NAVI_MAP.stop(xy,{bearing:flight.bearing}); // in Satellite: never on a stretched photo (satellite.js stop)
   flyFlat(flight,()=>{
     if(!here())return;
     // Ammar's iPhone test, 4 Dec 2026: the next stop's photo tiles are fetched while this one is on show (13 s ahead of the camera),
@@ -4819,7 +4821,7 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="pins.js?v=20261224-tour1"></script>
 <script src="dbpins_core.js?v=0a7a0853"></script>
 <script src="dbpins.js?v=20261224-tour1"></script>
-<script src="satellite.js?v=20261224-photos1"></script>
+<script src="satellite.js?v=20261224-photos2"></script>
 <script src="sun.js?v=0a7a0853"></script>
 <script src="concierge.js?v=20261224-keys1"></script>
 <script src="concierge_controls_core.js?v=0a7a0853"></script>
