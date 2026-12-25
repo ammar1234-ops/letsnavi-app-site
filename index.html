@@ -1856,12 +1856,12 @@ window.NAVI_INERT=function inert(){const f=function(){};return new Proxy(f,{get(
   apply(){return inert();},construct(){return inert();},has(){return false;}});};
 if(!window.maplibregl){window.maplibregl=NAVI_INERT();window.NAVI_NOMAP='library';}
 </script>
-<script src="time_core.js?v=0a7a0853"></script>
+<script src="time_core.js?v=20261225-review1"></script>
 <script src="item_words.js?v=0a7a0853"></script>
 <script src="saved_core.js?v=0a7a0853"></script>
 <script src="booking_core.js?v=0a7a0853"></script>
 <script src="bookings_core.js?v=0a7a0853"></script>
-<script src="heat_core.js?v=20261223-vid1"></script>
+<script src="heat_core.js?v=20261225-review1"></script>
 
 <script>
 /* Markets: LETSNAVI's 30 live markets, place counts and their medians, read
@@ -2605,13 +2605,13 @@ function enterCity(m,opts={}){
   const land=LAND[m]||[mk[3],mk[2],13.4,56,-18];
   // A city whose places are not here yet (per-city data) starts loading them now; its pins wait for them, the flight does not.
   placesFor(m);
-  // its extra places start now too, except the start city's: they wait until its first pins are drawn (below)
-  if(!window.NAVI_SPLIT||m!==NAVI_SPLIT.m)moreFor(m);
+  // its extra places start now too, so the pins it lands on are the ones that stay (24 Dec 2026: the start city's came a second after landing)
+  moreFor(m);
   const landed=()=>{
     if(current!==m||mode!=='city')return;
     cityHasLanded(m);sweep();refreshPins();
     if((switching||opts.replay)&&!opts.quiet)welcome(m);
-    // the start city's pins are drawn: now its extra places and its neighbours', then the other cities' places
+    // the city's pins are drawn: now its neighbours' extra places, then the other cities' places
     whenIdle(()=>moreFor(m).then(ok=>{if(ok&&current===m)moreNear(m);}),2000);
     if(!placesAll)whenIdle(()=>placesFor(null),2000);
   };
@@ -4864,11 +4864,11 @@ $('pfCity').addEventListener('change',async e=>{const box=e.target,m=box.value,w
 <script src="people.js?v=20261224-sweep1"></script>
 <script src="keyboard.js?v=20261224-keys1"></script>
 <script src="voice.js?v=20261224-ours1"></script>
-<script src="social.js?v=20261224-keys1"></script>
+<script src="social.js?v=20261225-review1"></script>
 <script src="profile_social.js?v=20261224-badges1"></script>
-<script src="settings.js?v=20261224-badges1"></script>
-<script src="stories.js?v=20261224-orbit1"></script>
-<script src="follows.js?v=20261224-badges1"></script>
+<script src="settings.js?v=20261225-review1"></script>
+<script src="stories.js?v=20261225-review1"></script>
+<script src="follows.js?v=20261225-review1"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
 window.NAVI_REWARDS_ON=false;</script>
@@ -4878,17 +4878,17 @@ window.NAVI_REWARDS_ON=false;</script>
      door_core.js and door.js are Navi Door, the scanner a host opens from Scan tickets. -->
 <script src="tickets_core.js?v=0a7a0853"></script>
 <script src="titles.js?v=20261224-badges1"></script>
-<script src="wallet.js?v=20261224-badges1"></script>
-<script src="badges.js?v=20261224-badges1"></script>
+<script src="wallet.js?v=20261225-review1"></script>
+<script src="badges.js?v=20261225-review1"></script>
 <script src="tickets.js?v=20261224-sweep1"></script>
 <script src="host.js?v=20261224-badges1"></script>
 <script src="door_core.js?v=0a7a0853"></script>
 <script src="door.js?v=20261224-sweep1"></script>
-<script src="account_more.js?v=20261224-sweep1"></script>
+<script src="account_more.js?v=20261225-review1"></script>
 <script src="planet.js?v=20261224-sweep1"></script>
 <script src="postcard.js?v=20261224-card2"></script>
 <script src="passport.js?v=20261224-sweep1"></script>
-<script src="moments_more.js?v=20261224-sweep1"></script>
+<script src="moments_more.js?v=20261225-review1"></script>
 <script src="film.js?v=0a7a0853"></script>
 <!-- scenes.js only says which scene a place gets (sceneOf); its flat drawings stay off. scenes3d.js draws the tour's scene on the map, in 3D. -->
 <script src="scenes.js?v=0a7a0853"></script>
@@ -4900,7 +4900,7 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="cardscene.js?v=20261224-tour1"></script>
 <script src="tiers.js?v=0a7a0853"></script>
 <script src="pin_look_core.js?v=0a7a0853"></script>
-<script src="pins.js?v=20261224-tour1"></script>
+<script src="pins.js?v=20261225-review1"></script>
 <script src="dbpins_core.js?v=0a7a0853"></script>
 <script src="dbpins.js?v=20261224-tour1"></script>
 <script src="satellite.js?v=20261224-photos2"></script>

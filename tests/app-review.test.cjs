@@ -397,3 +397,10 @@ test('Wallet never holds the splash, and drawn ahead of time it fetches nothing'
   const late = wallet(true, false); late.quests.innerHTML = 'the quests from the server'; late.heard['navi:places'](); assert.equal(late.quests.innerHTML, 'the quests from the server');
   assert.match(wallet(false, true).quests.innerHTML, /3 Music places/);
 });
+
+test('a city has all its places by the time the map lands on it, the first city too', () => {
+  const did = [], quiet = () => {}, env = { MARKETS: [['houston-tx', 1, 29.76, -95.37]], LAND: {}, NAVI_SPLIT: { m: 'houston-tx' }, touched: false, current: null, mode: 'global', landedCity: null, landing: null, landRun: 0, flyRun: 0, placesAll: false, setOrbit: quiet, closeMenus: quiet, unlock: quiet, cityDetails: quiet, geography: quiet, renderCities: quiet, viewPad: quiet, sweep: quiet, moreNear: quiet, cityHasLanded: quiet, welcome: quiet,
+    placesReady: () => true, placesFor: async () => true, whenIdle: quiet, moreFor: async m => { did.push('all of ' + m); return true; }, refreshPins: () => did.push('pins'), flyFlat: (to, landed) => { did.push('flight'); env.land = landed; } };
+  env.window = env; vm.createContext(env); vm.runInContext(cut(html, 'function enterCity(m,opts={}){', 'function enterGlobal(){'), env);
+  env.enterCity('houston-tx'); assert.deepEqual(did, ['all of houston-tx', 'flight']); env.land(); assert.deepEqual(did, ['all of houston-tx', 'flight', 'pins']);
+});
