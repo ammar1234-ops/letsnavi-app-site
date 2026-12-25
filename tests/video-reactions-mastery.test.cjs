@@ -92,7 +92,8 @@ test('8. Critical REVIEW fixes applied across index.html, profile_social.js, hea
   assert.match(html, /NAVI_OPEN_MY_PLANS=\(\)=>\{openTab\('profile'\);try\{window\.NAVI_PROFILE&&NAVI_PROFILE\.settings/);
 
   const profile = read('profile_social.js');
-  assert.match(profile, /else \{ \$\('pfsXp'\)\.hidden = true; \}/, 'show_xp off must hide XP pill');
+  assert.doesNotMatch(profile, /pfsXp|show_xp/, 'XP is a currency and is never on the profile page (Ammar, 24 December 2026)');
+  assert.doesNotMatch(html, /data-pfxp/);
   assert.match(profile, /let gridSeq = 0;/, 'loadGrid must guard stale responses');
 
   const heat = read('heat_core.js');

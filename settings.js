@@ -250,17 +250,16 @@
         <label>Display name<input name="display_name" maxlength="50" value="${esc(p.display_name || '')}"></label>
         <label>Bio<textarea name="bio" rows="3" maxlength="150">${esc(p.bio || '')}</textarea></label>
         <div class="sw"><span>Private account<small>Only people you approve see your moments.</small></span>${seg('pPriv', !!p.private)}</div>
-        <div class="sw"><span>Show my XP on my profile</span>${seg('pXp', !!p.show_xp)}</div>
         <div class="sw"><span>Show my rank this month</span>${seg('pRank', !!p.show_rank)}</div>
         <div class="err" role="alert"></div><button class="plgo" type="submit">Save</button></form>`;
       const photo = L.body.querySelector('[data-photo]'); if (photo) photo.addEventListener('click', () => NAVI_STORIES.editPhoto());
-      const f = L.body.querySelector('form'), vals = { pPriv: !!p.private, pXp: !!p.show_xp, pRank: !!p.show_rank };
+      const f = L.body.querySelector('form'), vals = { pPriv: !!p.private, pRank: !!p.show_rank };
       f.addEventListener('click', e => { const s = e.target.closest('.plseg button'); if (!s) return; e.preventDefault(); const id = s.parentElement.id; vals[id] = s.dataset.v === 'on'; s.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === s)); });
       f.addEventListener('submit', async e => {
         e.preventDefault(); const btn = f.querySelector('[type=submit]'), err = f.querySelector('.err'); err.textContent = '';
         const name = f.display_name.value.trim(), bio = f.bio.value.trim();
         busy(btn, true, 'Saving');
-        const r = await api('/api/people/me', 'PUT', { username: f.username.value.trim().replace(/^@/, ''), display_name: name || null, bio: bio || null, private: vals.pPriv, show_xp: vals.pXp, show_rank: vals.pRank });
+        const r = await api('/api/people/me', 'PUT', { username: f.username.value.trim().replace(/^@/, ''), display_name: name || null, bio: bio || null, private: vals.pPriv, show_xp: false, show_rank: vals.pRank });
         busy(btn, false, 'Save');
         if (okS(r.status)) { person = r.j; say('Profile saved.'); L.close(); draw(); try { window.NAVI_PROFILE && NAVI_PROFILE.reload(); } catch (x) {} }
         else err.textContent = r.status === 409 ? 'That username is taken.' : detail(r, 'That didn’t save. Try again.');

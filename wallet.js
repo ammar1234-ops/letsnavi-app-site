@@ -671,18 +671,11 @@
   bind();
   /* index.html's rewards rows (Wallet's Discounts and rewards card, Profile's Rewards row) ship hidden: shown with the flag, else removed. */
   document.querySelectorAll('[data-rewards]').forEach(el => { if (REWARDS_ON) el.hidden = false; else el.remove(); });
-  /* Profile's XP and badges row shows the XP score. */
-  async function drawProfile() {
-    const v = document.querySelector('#pgProfile [data-pfxp]'); if (!v) return;
-    if (!signedIn()) { v.textContent = ''; return; }
-    const r = await get('/api/points'); v.textContent = r && okS(r.status) && r.j ? xp(r.j.balance) : '';
-  }
-  if (window.PAGES) { const pr = PAGES.profile; PAGES.profile = function () { const r = pr ? pr.apply(this, arguments) : undefined; drawProfile(); return r; }; }
-  /* Community's Badges, and Profile's XP and badges, Rewards and Leaderboard rows, open their page over Wallet. */
+  /* Community's Badges, and Profile's Badges and quests, Rewards and Leaderboard rows, open their page over Wallet. */
   document.addEventListener('click', e => {
     const b = e.target && e.target.closest && e.target.closest('[data-go="wallet"]'); if (!b) return;
     const t = b.textContent.trim().toLowerCase();
-    const run = b.classList.contains('badges') || t.startsWith('xp') ? openXP : REWARDS_ON && t.startsWith('rewards') ? openRewards : t.startsWith('leaderboard') ? openBoard : null;
+    const run = t.startsWith('badges and quests') && window.NAVI_BADGES ? NAVI_BADGES.open : b.classList.contains('badges') || t.startsWith('xp') ? openXP : REWARDS_ON && t.startsWith('rewards') ? openRewards : t.startsWith('leaderboard') ? openBoard : null;
     // AT-16 (5 Dec 2026, P55): a guest lands on Wallet itself, which shows its own sign-in card, not on the NAVI page's sign-in
     if (run && signedIn()) setTimeout(run, 0);
   });
@@ -696,6 +689,6 @@
   /* and in this tab (AT-01, AT-09): a sign in, a sign-out or an expired session redraws Wallet as the account or as a guest */
   window.addEventListener('navi:auth', () => { kept.clear(); refresh(); });
 
-  window.NAVI_WALLET = { rewardsOn: REWARDS_ON, points: () => get('/api/points'), page: layer, tickets: openTickets, ticket: openTicket, rewards: openRewards, xp: openXP, leaderboard: openBoard, cityBoard: openCityBoard, quests: openQuests, placeQuests: openPlaceQuests, checkIn, preload: () => Promise.all([drawWallet(), drawCommunity(), drawProfile()]), refresh: () => { kept.clear(); refresh(); } };
-  if (signedIn()) setTimeout(() => { drawWallet(); drawCommunity(); drawProfile(); }, 0);
+  window.NAVI_WALLET = { rewardsOn: REWARDS_ON, points: () => get('/api/points'), page: layer, tickets: openTickets, ticket: openTicket, rewards: openRewards, xp: openXP, leaderboard: openBoard, cityBoard: openCityBoard, quests: openQuests, placeQuests: openPlaceQuests, checkIn, preload: () => Promise.all([drawWallet(), drawCommunity()]), refresh: () => { kept.clear(); refresh(); } };
+  if (signedIn()) setTimeout(() => { drawWallet(); drawCommunity(); }, 0);
 })();
