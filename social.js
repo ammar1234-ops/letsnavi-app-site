@@ -125,7 +125,7 @@
   .nvs-write button:disabled{opacity:.45;cursor:default}
   .nvs-note{padding:8px 14px;color:var(--red,#ff1238);font-size:13px}
   .nvs-req{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--red,#ff1238);color:#fff;font:700 11px/1.4 Inter,sans-serif;vertical-align:1px}
-  .nvs-msgs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 12px 10px;display:flex;flex-direction:column;gap:10px}
+  .nvs-msgs{flex:1;min-height:0;overflow:auto;overflow-anchor:none;overscroll-behavior:contain;padding:12px 12px 10px;display:flex;flex-direction:column;gap:10px}
   /* Glass messages (Ammar, 24 Dec 2026): 44px pills with 16px sides like the Explore buttons, deep red for mine, dark glass for theirs. */
   .nvs-b{position:relative;isolation:isolate;box-sizing:border-box;flex:none;max-width:78%;min-height:44px;padding:11.5px 16px;border-radius:22px;font-size:15px;line-height:1.4;overflow-wrap:anywhere;background:var(--nv-msg-theirs);color:var(--nv-msg-theirs-text);box-shadow:var(--nv-shadow-glass),var(--nv-msg-theirs-light);align-self:flex-start;overflow:visible}
   .nvs-b::before{content:"";position:absolute;z-index:-1;inset:0;padding:1px;border-radius:inherit;pointer-events:none;background:var(--nv-msg-theirs-edge);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
@@ -890,21 +890,37 @@
         if (m) setReaction(m, '❤️', false);
       } else { lastTapId = mid; lastTapAt = now; }
     });
-    const msgs = [];
-    const load = async () => {
-      const r = await api(`/api/conversations/${encodeURIComponent(c.id)}/messages?limit=50`);
-      if (failed(r)) { notLoaded(box, load); return; }
+    const msgs = [], url = `/api/conversations/${encodeURIComponent(c.id)}/messages?limit=50`;
+    let older = null, asking = false, atEnd = true; // older: where the page before the oldest message here starts; null when there is none
+    const pageOf = r => { // one page of messages, oldest first
       const got = Array.isArray(r.j.messages) ? r.j.messages.slice() : [];
       if (got.length > 1 && new Date(got[0].created_at) > new Date(got[got.length - 1].created_at)) got.reverse();
-      msgs.splice(0, msgs.length, ...got);
+      older = r.j.next_cursor || null; return got;
+    };
+    /* A photo or a video takes its height when it arrives. At the end of the chat the end stays in view; further up, what is being read
+       does not move (the browser's own way of holding it is off in the style above, as iPhones do not have it). */
+    const watchMedia = () => box.querySelectorAll('img,video').forEach(el => {
+      if (el.nvSeen) return; el.nvSeen = true; const h = el.offsetHeight;
+      const grown = () => { if (atEnd) scrollEnd(); else if (el.getBoundingClientRect().top < box.getBoundingClientRect().top) box.scrollTop += el.offsetHeight - h; };
+      el.addEventListener('load', grown, { once: true }); el.addEventListener('loadedmetadata', grown, { once: true });
+    });
+    const load = async () => {
+      const r = await api(url);
+      if (failed(r)) { notLoaded(box, load); return; }
+      msgs.splice(0, msgs.length, ...pageOf(r));
       box.innerHTML = msgs.length ? msgs.map(bubble).join('') : '<div class="nvs-empty">Say hello.</div>';
-      box.querySelectorAll('img,video').forEach(el => {
-        el.addEventListener('load', scrollEnd, { once: true });
-        el.addEventListener('loadedmetadata', scrollEnd, { once: true });
-      });
-      scrollEnd();
+      atEnd = true; watchMedia(); scrollEnd();
       api(`/api/conversations/${encodeURIComponent(c.id)}/read`, { method: 'POST' });
     };
+    /* The chat stopped at its last 50 messages (24 Dec 2026): the ones before come as the person scrolls up. */
+    const loadOlder = async () => {
+      if (!older || asking) return; asking = true; const from = older, r = await api(`${url}&cursor=${encodeURIComponent(from)}`);
+      if (older !== from) { asking = false; return; } // the chat was read again meanwhile
+      if (failed(r)) { setTimeout(() => { asking = false; }, 3000); if (L.el.isConnected) said('Older messages did not load. Scroll up to try again.'); return; }
+      const got = pageOf(r), h = box.scrollHeight; asking = false;
+      msgs.unshift(...got); box.insertAdjacentHTML('afterbegin', got.map(bubble).join('')); watchMedia(); box.scrollTop += box.scrollHeight - h;
+    };
+    box.addEventListener('scroll', () => { atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60; if (box.scrollTop < 600) loadOlder(); }, { passive: true });
     const addMsg = m => {
       if (box.querySelector('[data-again]')) { load(); return; } // the chat never loaded: bring all of it, not this message alone
       if (!msgs.length) box.innerHTML = '';
