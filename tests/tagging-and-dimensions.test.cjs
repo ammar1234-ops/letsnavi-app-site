@@ -14,7 +14,8 @@ test('post composer locks dimensions to 3:4 and removes dimension/aspect-ratio e
   assert.equal(stories.includes('data-ratio'), false, 'data-ratio buttons must be removed');
   assert.match(stories, /const ratio = '3\/4';/);
   assert.match(stories, /const RATIO_NUM = 0\.75;/);
-  assert.match(stories, /style="aspect-ratio:3\/4"/);
+  // a photo is 3:4; an Orbit (a video) keeps the shape it was filmed in (24 Dec 2026)
+  assert.match(stories, /style="aspect-ratio:\$\{isVid && vidRatio \? vidRatio\.toFixed\(4\) : '3\/4'\}"/);
 });
 
 test('post composer supports tagging friends via picker sheet and @mentions and submits tagged UUIDs', () => {

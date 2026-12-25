@@ -12,6 +12,8 @@
   const GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>';
   const GRID = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
   const TAG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>';
+  const PLUS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const ORBIT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10.2" ry="4.2" transform="rotate(-32 12 12)"/></svg>';
   const HEART = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3.1 4.5 7 4.5c2 0 3.6 1.1 5 2.8 1.4-1.7 3-2.8 5-2.8 3.9 0 6.1 3.9 4.6 7.3C19.5 16.4 12 21 12 21Z"/></svg>';
   const css = `
   .pfsocial{padding-bottom:24px}
@@ -19,6 +21,8 @@
   html[data-theme=light] .pfstop{background:#fff}
   /* Ammar, 28 Nov 2026: "The edit profile button should be small and next to the settings button." */
   /* Ammar, 28 Nov 2026: "Put messages, edit profile button and settings button next to each other. Push messages to the right". */
+  .pfstl{display:flex;align-items:center;gap:12px;min-width:0} .pfnew{padding:0}
+  @media (max-width:340px){.pfstl .cmeye{display:none}}
   .pfstr{display:flex;align-items:center;gap:8px} .pfmsg{padding:0} .pfedit{font:600 13px/1 Inter,system-ui,sans-serif;padding:0 14px} .pfedit[hidden]{display:none}
   .pfsact:empty{display:none}
   .pfstop .pfsttl{font:600 12px/1 var(--mono,"Roboto Mono",monospace);letter-spacing:.16em;color:var(--muted,#9b9ba1)}
@@ -37,7 +41,7 @@
   .pfsname p{margin:10px 0 0;color:var(--text-body,#e8e8e8);font-size:15px;line-height:1.45;overflow-wrap:anywhere}
   .pfsact{display:flex;gap:10px;margin:18px 0 0}
   .pfsact .plgo{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none;border-radius:999px}
-  .pfstabs{display:grid;grid-template-columns:1fr 1fr;margin:22px 0 2px;border-bottom:1px solid var(--line-2,#2a2c33)}
+  .pfstabs{display:grid;grid-template-columns:repeat(3,1fr);margin:22px 0 2px;border-bottom:1px solid var(--line-2,#2a2c33)}
   .pfstabs button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;border:0;background:transparent;color:var(--muted,#9b9ba1);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
   .pfstabs button[aria-selected=true]{color:var(--text,#fff);border-bottom-color:var(--red,#ff1238)}
   .pfsgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:3px;align-items:start}
@@ -57,6 +61,7 @@
   .pfs-tagcard-acts button.go{border-color:var(--red,#ff1238);background:var(--red,#ff1238);color:#fff}
   .pfs-tagcard-acts button:disabled{opacity:.5;cursor:default}
   .pfs-vtile{position:absolute;inset:0;display:grid;place-items:center;background:#111216;color:rgba(255,255,255,.85)}
+  .pfs-vtile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
   .pfsempty{grid-column:1/-1;padding:44px 16px;text-align:center;color:var(--muted,#9b9ba1);font-size:14px;line-height:1.5}
   .pfsempty b{display:block;color:var(--text,#fff);font-size:16px;margin-bottom:6px}
   .pfsview{position:fixed;inset:0;z-index:80;background:rgba(5,5,6,.92);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -75,16 +80,17 @@
   settings.innerHTML = '<div class="pfsethead"><button type="button" class="pfback" aria-label="Back to your profile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Settings</h1></div>';
   while (pgin.firstChild) settings.appendChild(pgin.firstChild);
   const social = document.createElement('div'); social.id = 'pfSocial'; social.className = 'pfsocial';
-  social.innerHTML = `<div class="pfstop"><span class="cmeye">PROFILE</span><span class="pfstr"><button type="button" class="pfgear pfmsg" data-topmsg aria-label="Messages">${(window.NAVI_SOCIAL && NAVI_SOCIAL.icons && NAVI_SOCIAL.icons.send) || "Messages"}</button><button type="button" class="pfgear pfedit" data-topedit hidden>Edit profile</button><button type="button" class="pfgear" data-topset aria-label="Settings">${GEAR}</button></span></div>
+  social.innerHTML = `<div class="pfstop"><span class="pfstl"><button type="button" class="pfgear pfnew" data-topnew aria-label="Create">${PLUS}</button><span class="cmeye">PROFILE</span></span><span class="pfstr"><button type="button" class="pfgear pfmsg" data-topmsg aria-label="Messages">${(window.NAVI_SOCIAL && NAVI_SOCIAL.icons && NAVI_SOCIAL.icons.send) || "Messages"}</button><button type="button" class="pfgear pfedit" data-topedit hidden>Edit profile</button><button type="button" class="pfgear" data-topset aria-label="Settings">${GEAR}</button></span></div>
     <div class="pfsme"><div class="pfsav" id="pfsAv">N</div>
       <div class="pfsnums"><div><b id="pfsPosts">0</b><span>Posts</span></div><div role="button" tabindex="0" data-conn="followers" style="cursor:pointer"><b id="pfsFollowers">0</b><span>Followers</span></div><div role="button" tabindex="0" data-conn="following" style="cursor:pointer"><b id="pfsFollowing">0</b><span>Following</span></div></div></div>
     <div class="pfsname"><h1 id="pfsName">Your profile</h1><span class="u" id="pfsUser"></span><p id="pfsBio" hidden></p></div>
     <div class="pfsact" id="pfsAct"></div>
-    <div class="pfstabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-t="moments">${GRID}Posts</button><button type="button" role="tab" aria-selected="false" data-t="tagged">${TAG}Tagged</button></div>
+    <div class="pfstabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-t="moments">${GRID}Posts</button><button type="button" role="tab" aria-selected="false" data-t="orbits">${ORBIT}Orbits</button><button type="button" role="tab" aria-selected="false" data-t="tagged">${TAG}Tagged</button></div>
     <div class="pfsgrid" id="pfsGrid"></div>`;
   pgin.appendChild(social); pgin.appendChild(settings);
   const $ = id => document.getElementById(id);
   const show = which => { const s = which === 'settings'; social.hidden = s; settings.hidden = !s; pg.scrollTop = 0; };
+  social.querySelector('[data-topnew]').addEventListener('click', () => window.NAVI_SHARE && NAVI_SHARE.create());
   social.querySelector('[data-topset]').addEventListener('click', () => show('settings'));
   social.querySelector('[data-topedit]').addEventListener('click', () => window.NAVI_SETTINGS && NAVI_SETTINGS.profile());
   social.querySelector('[data-topmsg]').addEventListener('click', () => window.NAVI_SOCIAL && NAVI_SOCIAL.messages());
@@ -193,7 +199,8 @@
     if (!items.length) {
       if (tab === 'tagged' && pendingTags.length) { g.innerHTML = ''; return; }
       g.innerHTML = tab === 'moments'
-        ? '<div class="pfsempty">' + NAVI_FOLK.html('photos') + '<b>No experiences yet</b>Tap the plus on your photo to share one.</div>'
+        ? '<div class="pfsempty">' + NAVI_FOLK.html('photos') + '<b>No experiences yet</b>Tap the plus at the top to share one.</div>'
+        : tab === 'orbits' ? '<div class="pfsempty">' + NAVI_FOLK.html('photos') + '<b>No Orbits yet</b>An Orbit is a short video, up to 60 seconds. Tap the plus at the top to make one.</div>'
         : '<div class="pfsempty">' + NAVI_FOLK.html('friends') + '<b>Nothing tagged yet</b>When friends tag you in a moment, it shows here.</div>';
       return;
     }
@@ -202,17 +209,18 @@
       const media = vid
         ? (m.poster_url || m.thumbnail_url
             ? `<img src="${esc(m.poster_url || m.thumbnail_url)}" alt="" loading="lazy" decoding="async"><span class="pfs-vbadge" aria-hidden="true">${PLAY_IC}</span>`
-            : `<span class="pfs-vtile" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span class="pfs-vbadge" aria-hidden="true">${PLAY_IC}</span>`)
+            : `<span class="pfs-vtile" data-cover="${esc(m.photo_url)}" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span class="pfs-vbadge" aria-hidden="true">${PLAY_IC}</span>`)
         : `<img src="${esc(m.photo_url)}" alt="" loading="lazy" decoding="async">`;
-      return `<button type="button" data-i="${i}" aria-label="${esc(m.caption || (vid ? 'Video post' : 'Moment'))}">${media}</button>`;
+      return `<button type="button" data-i="${i}" aria-label="${esc(m.caption || (vid ? 'Orbit' : 'Moment'))}">${media}</button>`;
     }).join('');
+    if (window.NAVI_SOCIAL && NAVI_SOCIAL.covers) NAVI_SOCIAL.covers(g);
   }
   let gridSeq = 0;
   async function loadGrid() {
     if (!me) return;
     const seq = ++gridSeq;
     const [r, nr] = await Promise.all([
-      get(`/api/people/${encodeURIComponent(me.id)}/${tab}?limit=30`),
+      get(`/api/people/${encodeURIComponent(me.id)}/${tab === 'orbits' ? 'moments' : tab}?limit=30`),
       tab === 'tagged' ? get('/api/notifications?limit=50') : Promise.resolve(null),
     ]);
     if (seq !== gridSeq) return;
@@ -222,6 +230,7 @@
       return;
     }
     items = r.j && Array.isArray(r.j.moments) ? r.j.moments : [];
+    if (tab === 'orbits') items = items.filter(m => isVidUrl(m.photo_url));
     if (tab === 'tagged') {
       const seen = new Set(items.map(m => String(m.id)));
       const notifs = (nr && nr.status === 200 && nr.j && Array.isArray(nr.j.notifications)) ? nr.j.notifications : [];
@@ -266,7 +275,7 @@
   $('pfsGrid').addEventListener('click', e => {
     const b = e.target.closest('[data-i]'); if (!b) return; const m = items[+b.dataset.i]; if (!m) return;
     // Like Instagram: the posts as one feed, opened at the one tapped, each with its like and comments (social.js).
-    if (window.NAVI_SOCIAL) { NAVI_SOCIAL.openFeed(items, +b.dataset.i, tab === 'tagged' ? 'Tagged' : 'Posts'); return; }
+    if (window.NAVI_SOCIAL) { NAVI_SOCIAL.openFeed(items, +b.dataset.i, tab === 'tagged' ? 'Tagged' : tab === 'orbits' ? 'Orbits' : 'Posts'); return; }
     const v = document.createElement('div'); v.className = 'pfsview'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Moment');
     v.innerHTML = `<button type="button" class="pfback x" aria-label="Close">✕</button><figure><img src="${esc(m.photo_url)}" alt=""><figcaption>${esc(m.caption)}<div class="m"><span>${HEART}${num(m.like_count)}</span><span>${num(m.comment_count)} comments</span>${m.place && m.place.name ? `<span>${esc(m.place.name)}</span>` : ''}</div></figcaption></figure>`;
     const close = () => { v.remove(); document.removeEventListener('keydown', key); };
