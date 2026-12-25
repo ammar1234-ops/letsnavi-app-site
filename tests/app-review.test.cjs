@@ -332,3 +332,13 @@ test('a cancelled map picture is not counted as a failure; a real one is', () =>
   heard.error({ error: new Error('Failed to fetch') }); assert.equal(env.NAVI_MAP_ERRORS, 1);
   heard.error({ error: new Error('WebGL context lost') }); assert.equal(env.rebuilt, 1);
 });
+
+/* ---------------------------------------------------------------- Speed 2. The globe opens without names nobody sees */
+test('the names the globe never shows start at zoom 4, and the globe is still read out as the United States', () => {
+  const layer = html.split('\n').find(l => l.includes("{id:'loc-probe'"));
+  assert.match(layer, /minzoom:4,/); assert.match(layer, /'text-opacity':0/);
+  const seen = {}, $ = id => (seen[id] = seen[id] || { dataset: {} }), env = { $, mode: 'global', current: null, title: s => s, nice: s => s, map: { getLayer: () => true, getZoom: () => 2.1, queryRenderedFeatures: () => [] } };
+  vm.createContext(env); vm.runInContext(cut(html, 'function locate(){', "map.on('move',()=>{const t"), env);
+  env.locate(); assert.equal(seen.loc.textContent, 'UNITED STATES'); assert.equal(seen.search.placeholder, 'Global');
+  env.mode = 'city'; env.current = 'Austin'; env.locate(); assert.equal(seen.search.placeholder, 'Austin'); // the flight has begun
+});

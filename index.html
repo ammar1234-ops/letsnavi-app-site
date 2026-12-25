@@ -2125,8 +2125,9 @@ const style={version:8,
     {id:'metro-labels',type:'symbol',source:'omt','source-layer':'poi',minzoom:13,layout:{visibility:'none','text-field':['upcase',['coalesce',['get','name:latin'],['get','name']]],'text-font':['Noto Sans Regular'],'text-size':10,'text-letter-spacing':0.1,'text-offset':[0,1.1],'text-anchor':'top','text-optional':true},filter:['==',['get','class'],'railway'],paint:{'text-color':'#ffffff','text-halo-color':'#000','text-halo-width':1.4}},
     // The live place name: invisible labels the HUD reads, never drawn. These and the city and station labels ask for the Latin name
     // (23 Nov 2026), so the globe no longer downloads Cyrillic, Arabic, Indic and other glyph sets for names it never shows (about 584 KB).
-    // locate() reads properties.name, which is unchanged.
-    {id:'loc-probe',type:'symbol',source:'omt','source-layer':'place',filter:['in',['get','class'],['literal',['state','city','town','village','suburb','neighbourhood','quarter']]],layout:{'text-field':['coalesce',['get','name:latin'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':8,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-opacity':0}},
+    // locate() reads properties.name, which is unchanged. From zoom 4 only (24 Dec 2026): on the globe this layer showed nothing, yet it
+    // fetched three more sets of letters for the world's names, and the opening waited for them.
+    {id:'loc-probe',type:'symbol',source:'omt','source-layer':'place',minzoom:4,filter:['in',['get','class'],['literal',['state','city','town','village','suburb','neighbourhood','quarter']]],layout:{'text-field':['coalesce',['get','name:latin'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':8,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-opacity':0}},
     // NAVI's picks: a white ring and its number over each answer.
     {id:'hits-halo',type:'circle',source:'hits',minzoom:8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,7,17,22],'circle-color':'#ff1238','circle-opacity':0.22,'circle-blur':0.6}},
     {id:'hits-ring',type:'circle',source:'hits',minzoom:8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,5,17,15],'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#ffffff','circle-stroke-width':1.6}},
@@ -2328,7 +2329,8 @@ const $=id=>document.getElementById(id);
 const FINE=['neighbourhood','quarter','suburb'],TOWN=['city','town','village'];
 let locT=0;
 function locate(){
-  if(!map.getLayer('loc-probe'))return;const fs=map.queryRenderedFeatures({layers:['loc-probe']});
+  if(!map.getLayer('loc-probe'))return;$('search').placeholder=mode==='city'&&current?title(nice(current)):'Global';
+  const fs=map.queryRenderedFeatures({layers:['loc-probe']});
   if(!fs.length){$('loc').textContent=map.getZoom()<4?'UNITED STATES':'--';return;}
   const cv=map.getCanvas(),cx=cv.clientWidth/2,cy=cv.clientHeight/2;
   const near=cls=>{let best=null,bd=1e9;for(const f of fs){if(!cls.includes(f.properties.class)||!f.properties.name)continue;
@@ -2339,7 +2341,6 @@ function locate(){
   if(!parts.length&&map.getZoom()>=8&&$('loc').dataset.known){$('loc').textContent=$('loc').dataset.known;return;}
   const name=(parts.length?parts.join(' · '):(state?state.n:'UNITED STATES')).toUpperCase();
   $('loc').textContent=name;if(parts.length)$('loc').dataset.known=name;
-  $('search').placeholder=mode==='city'&&current?title(nice(current)):'Global';
 }
 map.on('move',()=>{const t=performance.now();if(t-locT>250){locT=t;locate();}});map.on('moveend',locate);map.on('idle',locate);
 
