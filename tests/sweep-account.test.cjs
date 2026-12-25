@@ -34,7 +34,7 @@ function load(file, { replies = {}, signed = true, search = '', win = {}, cut } 
   const window = Object.assign(win, { addEventListener(t, f) { winOn[t] = f; }, dispatchEvent() {} });
   const ctx = { document, location: { search, pathname: '/', hash: '', origin: 'https://x.test' }, history: { replaceState() {} }, URLSearchParams, URL,
     localStorage: { getItem: k => store[k] == null ? null : store[k], setItem(k, v) { store[k] = v; }, removeItem(k) { delete store[k]; } },
-    MutationObserver: class { observe() {} }, CustomEvent: class {}, toast: t => toasts.push(t), confirm: () => true, requestAnimationFrame() {},
+    MutationObserver: class { constructor(f) { this.f = f; } observe(el) { (el.seen = el.seen || []).push(this.f); } }, CustomEvent: class {}, Storage: class { setItem() {} removeItem() {} }, toast: t => toasts.push(t), confirm: () => true, requestAnimationFrame() {},
     setTimeout(f, ms) { timers.push({ f, ms }); return timers.length; }, clearTimeout() {}, setInterval() { return 1; }, clearInterval() {},
     fetch: async (p, o) => { const k = replies[`${(o && o.method) || 'GET'} ${p}`] || replies[p], r = typeof k === 'function' ? k() : k; if (!r) throw new Error('offline'); return { status: r.status, json: async () => r.j }; } };
   // window.X and a bare X are the same thing, as in a browser
@@ -115,6 +115,29 @@ test('settings: a form whose values did not load does not open', async () => {
   assert.equal(x.layers.length, 3); assert.match(x.layers[0].querySelector('.nvs-scroll').innerHTML, /value="sam"/);
   replies['/api/people/me'] = { status: 404, j: null }; await x.window.NAVI_SETTINGS.reload(); // no profile yet: the form opens
   await tap(x.top, 'profile'); assert.equal(x.layers.length, 4);
+});
+
+test('settings: blocked people that did not load say so, never that no one is blocked', async () => {
+  const replies = { '/api/auth/me': ME, '/api/blocks': { status: 500, j: null } }, x = openSettings(replies); await x.window.NAVI_SETTINGS.reload();
+  await tap(x.top, 'blocked'); await wait();
+  const body = x.layers.at(-1).querySelector('.nvs-scroll');
+  assert.match(body.innerHTML, /Did not load\./); assert.doesNotMatch(body.innerHTML, /haven’t blocked/);
+  replies['/api/blocks'] = { status: 200, j: { people: [{ id: 'p2', username: 'max' }] } }; body.querySelector('[data-again]').click(); await wait();
+  assert.match(body.innerHTML, /@max/);
+  replies['DELETE /api/blocks/p2'] = { status: 204, j: null };
+  await body.on.click({ target: { closest: () => ({ dataset: { i: '0' }, disabled: false }) } }); await wait();
+  assert.match(body.innerHTML, /haven’t blocked anyone/);
+});
+
+test('plans kept on the account that did not load say so, never that there are none', async () => {
+  const replies = { '/api/itineraries': { status: 500, j: null } }, asked = [], gone = [];
+  const x = load('account_more.js', { replies, win: { NAVI_SOCIAL: { notLoaded: (box, again) => { box.innerHTML = 'Did not load.'; asked.push(again); } } } });
+  const host = x.document.getElementById('pfPlans'); host.innerHTML = '<div class="empty">No plans yet</div>';
+  host.querySelectorAll = s => (/empty/.test(s) ? [{ remove: () => gone.push(s) }] : []);
+  host.seen[0](); await wait();
+  assert.deepEqual(gone, [':scope>.empty']); assert.match(host.children[0].innerHTML, /Did not load/); // Plan my day stays
+  replies['/api/itineraries'] = { status: 200, j: { items: [{ id: 'i1', title: 'Saturday out', stop_count: 3 }] } };
+  asked[0](); await wait(); assert.match(host.children[1].innerHTML, /Saturday out/);
 });
 
 test('settings: Signed out is said only when the server signed the person out', async () => {

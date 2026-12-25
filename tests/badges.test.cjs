@@ -91,3 +91,16 @@ test('worn badges: nothing for a visitor when there are none, a way in for the o
   assert.ok(B.worn([], true).includes('Earn your first badge'));
   assert.ok(B.worn([{ slug: 'morning-walker', title: 'Morning Walker', level: 2, level_name: 'Devoted' }]).includes('Devoted'));
 });
+
+test('a session that only ran out keeps the routes, for the person they belong to and nobody else', async () => {
+  const outing = { id: 'o1', kind: 'walk', status: 'active', started_at: new Date().toISOString(), finished_at: null, distance_m: 0, duration_s: 0, morning: true, note: null }, who = { id: 'me' };
+  const a = load({ 'GET /api/auth/me': () => ({ ...who }), 'GET /api/badges': badgesPage([morning()]), 'GET /api/outings': { active: null, recent: [] }, 'POST /api/outings': outing, 'POST /api/outings/o1/finish': { ...outing, status: 'counted', distance_m: 1700, duration_s: 1200 } });
+  const walk = async () => { await a.B.walk('walk'); await wait(); return a.last(); }, out = why => { a.store.delete('atlas.signedin'); a.events['navi:auth']({ detail: { signedIn: false, why } }); };
+  const back = id => { who.id = id; a.store.set('atlas.signedin', '1'); a.events['navi:auth']({ detail: { signedIn: true, why: 'signin' } }); };
+  let L = await walk(); a.tap(L, { go: '' }); await wait(); a.move(a.spot(29.761, -95.37)); a.move(a.spot(29.762, -95.371));
+  out('expired'); assert.ok(!a.B.tracking()); assert.ok(a.store.has('atlas.walk'), 'a walk under way is not lost'); back('me');
+  L = await walk(); a.tap(L, { go: '' }); await wait(); assert.equal(JSON.parse(a.store.get('atlas.walk')).pts.length, 4, 'it goes on from its first three points'); a.move(a.spot(29.763, -95.372)); a.tap(L, { end: '' }); await wait();
+  out('expired'); assert.ok(a.store.has('atlas.walks')); back('me'); assert.ok((await walk()).body.innerHTML.includes('Your routes'));
+  out('expired'); back('someone else'); assert.ok(!(await walk()).body.innerHTML.includes('Your routes')); assert.equal(a.store.has('atlas.walks'), false);
+  for (const why of ['signout', 'delete']) { a.store.set('atlas.walks', JSON.stringify([{ id: 'o1', pts: [[1, 1], [2, 2]] }])); out(why); assert.equal(a.store.has('atlas.walks'), false); back('me'); }
+});

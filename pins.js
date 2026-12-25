@@ -252,7 +252,7 @@ function order(z,now){
   const near=[],soon=[],tiers=[[],[],[],[]];
   for(const f of (window.NAVI_EVENTS?window.NAVI_EVENTS.features:[])){
     const p=f.properties;if(p.m!==current||!(all||picked.has(p.c)))continue;
-    const t=new Date(p.s).getTime(),ahead=t-now;if(!(ahead>-3*36e5)||ahead>SOON_WINDOW)continue;
+    const t=new Date(p.s).getTime(),ahead=t-now;if(evOver(p,now)||ahead>SOON_WINDOW)continue;
     const pt=seen(f);if(!pt)continue;
     (ahead<=RED_WINDOW?near:soon).push({f,p,pt,xy:f.geometry.coordinates,isEvent:true,t,soon:ahead<=RED_WINDOW,live:ahead<LIVE_MS});
   }
@@ -505,7 +505,7 @@ function pressBuilding(e){
   // the boxes are generous, so the first building under the finger that holds a listing is the one meant
   for(const b of hits){
     const inside=window.NAVI_PLACES.features.filter(f=>f.properties.m===current&&picked.has(f.properties.c)&&within(f,b)).sort((p,q)=>q.properties.r-p.properties.r);
-    const shows=(window.NAVI_EVENTS?window.NAVI_EVENTS.features:[]).filter(f=>{const p=f.properties,t=new Date(p.s).getTime()-now;return p.m===current&&(all||picked.has(p.c))&&t>-3*36e5&&t<SOON_WINDOW&&within(f,b);});
+    const shows=(window.NAVI_EVENTS?window.NAVI_EVENTS.features:[]).filter(f=>{const p=f.properties,t=new Date(p.s).getTime()-now;return p.m===current&&(all||picked.has(p.c))&&!evOver(p,now)&&t<SOON_WINDOW&&within(f,b);});
     members=[...shows,...inside];if(members.length)break;
   }
   if(!members.length)return true;

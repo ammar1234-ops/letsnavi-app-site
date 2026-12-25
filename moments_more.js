@@ -595,10 +595,10 @@
   tollSetup();
   sharedFromLink();
   window.addEventListener('hashchange', sharedFromLink);
-  /* A shared Moment link (?moment=<id>, AT-07, 5 Dec 2026) opens that moment over the map once it is ready; the id leaves the
-     address bar so a reload does not open it again. A moment that is gone or private says so (openMoment). */
+  /* A shared Moment link (?moment=<id>, AT-07, 5 Dec 2026; the older app wrote ?post=<id>) opens that moment over the map once it is
+     ready; the id leaves the address bar so a reload does not open it again. A moment that is gone or private says so (openMoment). */
   (function momentFromLink() {
-    let id = null; try { const u = new URLSearchParams(location.search); id = u.get('moment'); if (id) { u.delete('moment'); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '') + location.hash); } } catch (e) {}
+    let id = null; try { const u = new URLSearchParams(location.search); id = u.get('moment') || u.get('post'); if (id) { u.delete('moment'); u.delete('post'); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '') + location.hash); } } catch (e) {}
     if (!id || !UUID.test(id)) return;
     let n = 0; const wait = () => { if ((typeof ready !== 'undefined' && ready) || ++n > 80) openMoment(id); else setTimeout(wait, 250); };
     wait();

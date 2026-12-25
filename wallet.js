@@ -416,8 +416,8 @@
     return openPlaceQuests();
   }
   /* Quests set at one place, by LETSNAVI or a business. */
-  async function openPlaceQuests() {
-    const L = layer('Quests at places'), m = market();
+  async function openPlaceQuests(at) { // at: a city, from a notice about its new quests; else the city on the map
+    const L = layer('Quests at places'), m = typeof at === 'string' ? at : market();
     const r = await get(`/api/quests?market=${encodeURIComponent(m)}`); if (!L.live()) return;
     if (!okS(r.status) || !r.j) { L.body.innerHTML = `<div class="nvs-empty">${esc(detail(r, 'Quests did not load. Try again.'))}</div>`; return; }
     const qs = allQuests(r.j), chains = r.j.chains || [], done = qs.filter(q => q.completed).length;

@@ -322,13 +322,19 @@
       });
     },
     async blocked() {
-      const L = layer('Blocked people'); L.body.innerHTML = '<p class="sth">LOADING</p>';
-      const r = await api('/api/blocks'); const list = r.status === 200 && r.j ? r.j.people : [];
+      const L = layer('Blocked people'); let list = [];
       const drawList = () => {
         L.body.innerHTML = list.length ? list.map((p, i) => `<div class="stfact"><span><b>${esc(p.display_name || p.username || 'Someone')}</b>${p.username ? `<small>@${esc(p.username)}</small>` : ''}</span><button data-i="${i}">Unblock</button></div>`).join('')
           : '<div class="stf"><p class="hint">You haven’t blocked anyone. Block someone from the ⋯ on their moment, comment or conversation.</p></div>';
       };
-      drawList();
+      const loadList = async () => {
+        L.body.innerHTML = '<p class="sth">LOADING</p>';
+        const r = await api('/api/blocks');
+        if (r.status === 200 && r.j && Array.isArray(r.j.people)) { list = r.j.people; drawList(); return; }
+        L.body.innerHTML = '<div class="stf"><p class="hint">Did not load.</p><button type="button" class="plgo" data-again>Try again</button></div>';
+        L.body.querySelector('[data-again]').addEventListener('click', loadList);
+      };
+      loadList();
       L.body.addEventListener('click', async e => {
         const b = e.target.closest('[data-i]'); if (!b) return; const p = list[+b.dataset.i]; b.disabled = true;
         const d = await api('/api/blocks/' + encodeURIComponent(p.id), 'DELETE');

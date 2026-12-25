@@ -25,7 +25,7 @@
 </head>
 <body>
 <main>
-  <p class="eyebrow">LETSNAVI · SHARED PLAN · READ-ONLY GUEST PREVIEW</p>
+  <p class="eyebrow">LETSNAVI · SHARED PLAN</p>
   <h1 id="pTitle">Loading shared plan…</h1>
   <p class="sub" id="pSub"></p>
   <ol id="pStops"></ol>
@@ -45,7 +45,7 @@
   if (!raw) {
     tEl.textContent = 'No shared plan in this link';
     noteEl.hidden = false;
-    noteEl.textContent = 'Ask the sender to re-share the full plan link, or browse verified Houston guides below.';
+    noteEl.textContent = 'Ask the sender to share the plan again.';
     btns.hidden = false;
     document.getElementById('copyBtn').hidden = true;
     return;
@@ -55,7 +55,7 @@
   if (!p || p.v !== 1 || !Array.isArray(p.s) || !p.s.length) {
     tEl.textContent = 'This plan link is incomplete';
     noteEl.hidden = false;
-    noteEl.textContent = 'The link could not be decoded. Please request a fresh link from the sender.';
+    noteEl.textContent = 'Ask the sender to share the plan again.';
     btns.hidden = false;
     document.getElementById('copyBtn').hidden = true;
     return;
@@ -68,11 +68,11 @@
   document.getElementById('openApp').href = `https://app.letsnavi.com/#plan=${encodeURIComponent(raw)}`;
   document.getElementById('copyBtn').onclick = async () => {
     try { await navigator.clipboard.writeText(location.href); document.getElementById('copyBtn').textContent = 'Copied ✓'; }
-    catch (e) { window.prompt('Copy this read-only plan link:', location.href); }
+    catch (e) { window.prompt('Copy this plan link:', location.href); }
   };
   btns.hidden = false;
   noteEl.hidden = false;
-  noteEl.textContent = 'Public read-only preview — no sign-up required to view. Sign in inside LetsNavi to save or edit your own copy.';
+  noteEl.textContent = 'Open it in LETSNAVI to save it or change it.';
 })();
 </script>
 </body>

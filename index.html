@@ -37,21 +37,17 @@
 })();
 </script>
 <script>
-/* The new map is app.letsnavi.com (Ammar, 21 Nov 2026: "Yes, go live"); the
-   current app stays live as the reference. Every link made for the current app
-   (its tabs, places, sign-in, billing returns) goes there unchanged. */
-window.NAVI_CLASSIC='https://classic.letsnavi.com';
-/* Ad and social click ids (23 Nov 2026) stay on the map too: Facebook and Instagram add fbclid, igshid or igsh to every link out,
-   Google ads gclid, gbraid, wbraid, dclid, gad_source and gad_campaignid, Google Shopping srsltid, Microsoft msclkid, TikTok ttclid,
-   LinkedIn li_fat_id, X twclid, Pinterest epik, Snapchat sccid, Reddit rdt_cid, Mailchimp mc_cid and mc_eid, Klaviyo _kx, and
-   Google's cross-site linker _gl. utm_ tags stay in any case too. They mean nothing to the classic app, so a visit that carries one is not sent there. */
-(function(){var own={q:1,city:1,v:1,dbpins:1,map:1,sun:1,film:1,moment:1,story:1},click={fbclid:1,gclid:1,gbraid:1,wbraid:1,dclid:1,gad_source:1,gad_campaignid:1,srsltid:1,msclkid:1,ttclid:1,igshid:1,igsh:1,li_fat_id:1,twclid:1,epik:1,sccid:1,rdt_cid:1,mc_cid:1,mc_eid:1,_kx:1,_gl:1},u=new URLSearchParams(location.search),go=false;
-  /* AT-02 (5 Dec 2026): the map's own payment returns (premium.js: ?premium=done, tickets.js: ?tickets_order=) come back from a bank
-     check carrying Stripe's words. They stay here, so the order is finished and Stripe's one-time key never reaches classic. A Stripe
-     return without the map's own marker is classic's and still goes there. */
-  if(u.get('premium')==='done'||u.has('tickets_order')){own.premium=1;own.tickets_order=1;own.tickets_event=1;own.payment_intent=1;own.payment_intent_client_secret=1;own.setup_intent=1;own.setup_intent_client_secret=1;own.redirect_status=1;}
-  u.forEach(function(_,k){var l=k.toLowerCase();if(!own[k]&&!Object.prototype.hasOwnProperty.call(click,l)&&l.indexOf('utm_')!==0)go=true;});
-  if(go||(location.pathname!=='/'&&location.pathname!=='/index.html'))location.replace(window.NAVI_CLASSIC+location.pathname+location.search+location.hash);})();
+/* Every address opens in this app (review, 24 Dec 2026). Until then one with a word the map did not know went on to the older app, which
+   now answers with a payment notice: the welcome email's own button (?tab=navi) led there. What an older link asked for is opened once
+   the map is up (openLink, below); a word nobody knows is left alone; and a page this site does not have is the map.
+   A bank check comes back with the map's own marker (premium.js: ?premium=done, tickets.js: ?tickets_order=) and finishes there
+   (AT-02, 5 Dec 2026). Without it there is nothing here to finish, so Stripe's one-time words leave the address bar at once. */
+(function(){var u=new URLSearchParams(location.search),s=location.search,p=location.pathname;
+  if(u.get('premium')!=='done'&&!u.has('tickets_order')){
+    ['payment_intent','payment_intent_client_secret','setup_intent','setup_intent_client_secret','redirect_status'].forEach(function(k){if(u.has(k)){u.delete(k);s=null;}});
+    if(s===null)s=u.toString()?'?'+u:'';}
+  if(p!=='/'&&p!=='/index.html')location.replace('/'+s+location.hash);
+  else if(s!==location.search)try{history.replaceState(null,'',p+s+location.hash);}catch(e){}})();
 </script>
 
 <meta charset="utf-8">
@@ -79,17 +75,21 @@ window.NAVI_CLASSIC='https://classic.letsnavi.com';
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.8.0/dist/maplibre-gl.css" rel="stylesheet">
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.8.0/dist/maplibre-gl.js" as="script">
 <script>
-/* The city the map starts over (23 Nov 2026): a ?city= link, or with no ?q= or ?city= at all, the visitor's saved home city (the same
-   choices the share-link code and openHome() make later). Only that city's places load first (data/<city>.js); the other cities follow
-   once its pins are drawn. With no start city, the globe intro and every city's places (data.js) load as before. The list is MARKETS'
-   slugs; tools/split_places.mjs rewrites it from data.js. */
+/* The city whose places load first (data/<city>.js); the other cities follow once its pins are drawn. It is the city the map is about to
+   open: a ?city= link's, else the one their location opened last time (openHome keeps it), else their saved home city, else their time
+   zone's (24 Dec 2026: until a city was picked, all 30 cities' places came first). A ?q= link, or a ?place= link with no city kept, loads
+   every city's places (data.js), as before. The list is MARKETS' slugs; tools/split_places.mjs rewrites it from data.js. */
+window.NAVI_TZ_CITY={'America/New_York':'new-york-ny','America/Detroit':'new-york-ny','America/Indiana/Indianapolis':'chicago-il','America/Chicago':'houston-tx','America/Denver':'denver-co','America/Boise':'denver-co','America/Phoenix':'phoenix-az','America/Los_Angeles':'los-angeles-ca'};
 window.NAVI_START=(function(){var C=/*CITIES*/["atlanta-ga","austin-tx","baton-rouge-la","breckenridge-co","charleston-sc","charlotte-nc","chicago-il","dallas-tx","denver-co","fort-lauderdale-fl","fort-worth-tx","houston-tx","jacksonville-fl","las-vegas-nv","los-angeles-ca","miami-fl","nashville-tn","new-orleans-la","new-york-ny","oklahoma-city-ok","orlando-fl","phoenix-az","sacramento-ca","san-antonio-tx","san-diego-ca","san-francisco-ca","san-jose-ca","tampa-fl","tucson-az","washington-dc"]/*END*/;
   var s=location.search,u=new URLSearchParams(s),c=u.get('city'),h=null;
   if(u.get('q'))return null;
   if(c&&C.indexOf(c)>=0)return c;
   if(/[?&](q|city)=/.test(s))return null;
-  try{h=localStorage.getItem('atlas.home')}catch(e){}
-  return C.indexOf(h)>=0?h:null;})();
+  var ok=function(m){return C.indexOf(m)>=0;};
+  try{h=[localStorage.getItem('atlas.lastcity'),localStorage.getItem('atlas.home')].filter(ok)[0]||null;}catch(e){}
+  if(h||/[?&]place=/.test(s))return h;
+  try{h=NAVI_TZ_CITY[Intl.DateTimeFormat().resolvedOptions().timeZone]}catch(e){}
+  return ok(h)?h:'houston-tx';})();
 window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js')+'?v=0a7a0853';
 (function(){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=window.NAVI_DATA_URL;document.head.appendChild(l);})();
 </script>
@@ -1908,10 +1908,23 @@ prepPlaces(window.NAVI_PLACES.features);
 const TZQ=m=>({'new-york-ny':'America/New_York','washington-dc':'America/New_York','atlanta-ga':'America/New_York','charlotte-nc':'America/New_York','orlando-fl':'America/New_York','miami-fl':'America/New_York','fort-lauderdale-fl':'America/New_York','jacksonville-fl':'America/New_York','tampa-fl':'America/New_York','charleston-sc':'America/New_York','denver-co':'America/Denver','breckenridge-co':'America/Denver','phoenix-az':'America/Phoenix','tucson-az':'America/Phoenix','los-angeles-ca':'America/Los_Angeles','san-francisco-ca':'America/Los_Angeles','san-diego-ca':'America/Los_Angeles','san-jose-ca':'America/Los_Angeles','sacramento-ca':'America/Los_Angeles','las-vegas-nv':'America/Los_Angeles'})[m]||'America/Chicago';
 // One formatter per time zone: toLocaleString builds a new one on every call, which took most of a second for data.js's events on a slow
 // phone. Intl.DateTimeFormat.format gives the same text (23 Nov 2026).
+// A show more than six days off, or gone by, says its date too ("Fri, Jan 15, 8:00 PM"): a weekday alone reads as this week's.
 const WHEN_FMT={};
-const evWhen=e=>{const z=TZQ(e.m);return (WHEN_FMT[z]||(WHEN_FMT[z]=new Intl.DateTimeFormat('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:z}))).format(new Date(e.s));};
+const evWhen=e=>{const z=TZQ(e.m),at=new Date(e.s),off=at-Date.now(),far=off>6*864e5||off<-864e5,k=z+(far?' far':'');
+  return (WHEN_FMT[k]||(WHEN_FMT[k]=new Intl.DateTimeFormat('en-US',{weekday:'short',...(far?{month:'short',day:'numeric'}:{}),hour:'numeric',minute:'2-digit',timeZone:z}))).format(at);};
+// Over: past its own end or, with none given, three hours after it began (as the glow reads it, heat_core.js).
+const evOver=(p,now=Date.now())=>!(now<(p.e?Date.parse(p.e):Date.parse(p.s)+NAVI_HEAT.ASSUMED_EVENT_MS));
 function prepEvents(fs){for(const f of fs){f.properties.k=LIVE_ICONS[catKey(f.properties.c)]?catKey(f.properties.c):'entertainment';f.properties.when=evWhen(f.properties);}}
 if(window.NAVI_EVENTS)prepEvents(window.NAVI_EVENTS.features);
+/* NAVI_EVENTS, which the pins, the search, the day planner and NAVI read, holds the server's events for every city opened in this visit
+   (refreshEventHeat) and data.js's for the others. data.js's own list stays whole in evBundle: mergeRest matches it by order and
+   placesRef fingerprints it (review, 24 Dec 2026: data.js ends on 26 Nov, so there was no event pin left on the map). */
+let evBundle=window.NAVI_EVENTS?window.NAVI_EVENTS.features:[];
+const EV_LIVE={};
+function joinEvents(){
+  const fs=evBundle.filter(f=>!EV_LIVE[f.properties.m]);for(const m in EV_LIVE)fs.push(...EV_LIVE[m].features);
+  if(window.NAVI_EVENTS)window.NAVI_EVENTS.features=fs;else window.NAVI_EVENTS={type:'FeatureCollection',features:fs};
+}
 /* Per-city data (23 Nov 2026). On a city start, NAVI_PLACES and NAVI_EVENTS hold only that city (data/<city>.js, which also sets
    NAVI_SPLIT: the city and every category's count across all cities). The other cities come from data.js itself, fetched once the
    city's pins are drawn (or when something needs another city first), and are merged in data.js order. The start city keeps its own
@@ -1944,7 +1957,7 @@ function placesPrint(pl,ev){
   return {places:pl.length,events:ev.length,h:(h>>>0).toString(16)};
 }
 function mergeRest(all,evAll){
-  const m=NAVI_SPLIT.m,mine=window.NAVI_EVENTS?window.NAVI_EVENTS.features:[],evIn=evAll?evAll.features:[];let j=0,feats,evs;
+  const m=NAVI_SPLIT.m,mine=evBundle,evIn=evAll?evAll.features:[];let j=0,feats,evs;
   // A split made from an older data.js (split_places.mjs not re-run) would hand the start city's pids to other places: then every place is
   // prepared again from data.js, the counts are made again and the pins drawn again ('navi:places' with detail.stale).
   const a=placesPrint(all.features,evIn),b=NAVI_SPLIT.fp||{},stale=a.places!==b.places||a.events!==b.events||a.h!==b.h;
@@ -1959,7 +1972,7 @@ function mergeRest(all,evAll){
     // events have no id: the city's own are matched by their order, which data/<city>.js keeps from data.js
     evs=evIn.map(f=>{if(f.properties.m===m&&j<mine.length)return mine[j++];prepEvents([f]);return f;});
   }
-  window.NAVI_PLACES.features=feats;if(window.NAVI_EVENTS)window.NAVI_EVENTS.features=evs;else window.NAVI_EVENTS={type:'FeatureCollection',features:evs};placesAll=true;
+  window.NAVI_PLACES.features=feats;evBundle=evs;joinEvents();placesAll=true;
   const fill=()=>setTimeout(()=>{map.getSource('places').setData(window.NAVI_PLACES);
     setTimeout(()=>{map.getSource('spires').setData(spires());window.dispatchEvent(new CustomEvent('navi:places',{detail:{stale}}));},0);},0);
   ready?fill():map.once('load',fill);
@@ -1985,7 +1998,7 @@ const placesFor=m=>placesReady(m)?Promise.resolve(true):loadRest().then(()=>true
 const MORE={},MORE_IN=new Map(),MORE_PT={},moreTry={},moreTimer={};
 let placesFp=window.NAVI_SPLIT?NAVI_SPLIT.fp:null;
 // with every city's first places loaded from the start (no start city), data.js's fingerprint is worked out once, before any more file
-const placesRef=()=>placesFp||(placesFp=placesPrint(window.NAVI_PLACES.features,window.NAVI_EVENTS?window.NAVI_EVENTS.features:[]));
+const placesRef=()=>placesFp||(placesFp=placesPrint(window.NAVI_PLACES.features,evBundle));
 function moreFor(m){
   if(!m||!MARKETS.some(r=>r[0]===m))return Promise.resolve(false);
   if(MORE_IN.has(m))return Promise.resolve(true);
@@ -2116,8 +2129,9 @@ const style={version:8,
     {id:'metro-labels',type:'symbol',source:'omt','source-layer':'poi',minzoom:13,layout:{visibility:'none','text-field':['upcase',['coalesce',['get','name:latin'],['get','name']]],'text-font':['Noto Sans Regular'],'text-size':10,'text-letter-spacing':0.1,'text-offset':[0,1.1],'text-anchor':'top','text-optional':true},filter:['==',['get','class'],'railway'],paint:{'text-color':'#ffffff','text-halo-color':'#000','text-halo-width':1.4}},
     // The live place name: invisible labels the HUD reads, never drawn. These and the city and station labels ask for the Latin name
     // (23 Nov 2026), so the globe no longer downloads Cyrillic, Arabic, Indic and other glyph sets for names it never shows (about 584 KB).
-    // locate() reads properties.name, which is unchanged.
-    {id:'loc-probe',type:'symbol',source:'omt','source-layer':'place',filter:['in',['get','class'],['literal',['state','city','town','village','suburb','neighbourhood','quarter']]],layout:{'text-field':['coalesce',['get','name:latin'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':8,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-opacity':0}},
+    // locate() reads properties.name, which is unchanged. From zoom 4 only (24 Dec 2026): on the globe this layer showed nothing, yet it
+    // fetched three more sets of letters for the world's names, and the opening waited for them.
+    {id:'loc-probe',type:'symbol',source:'omt','source-layer':'place',minzoom:4,filter:['in',['get','class'],['literal',['state','city','town','village','suburb','neighbourhood','quarter']]],layout:{'text-field':['coalesce',['get','name:latin'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':8,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-opacity':0}},
     // NAVI's picks: a white ring and its number over each answer.
     {id:'hits-halo',type:'circle',source:'hits',minzoom:8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,7,17,22],'circle-color':'#ff1238','circle-opacity':0.22,'circle-blur':0.6}},
     {id:'hits-ring',type:'circle',source:'hits',minzoom:8,paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,5,17,15],'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#ffffff','circle-stroke-width':1.6}},
@@ -2302,7 +2316,7 @@ map.on('load',()=>{
   // Fly in from space to the United States on first load, unless someone
   // already asked for somewhere.
   // The globe opens first (the splash leaves at the globe's turn, 2.4 s from the start), then the flight down to the city's skyline.
-  if(!touched&&!/[?&](q|city)=/.test(location.search)){
+  if(!touched&&!/[?&](q|city|place)=/.test(location.search)){
     const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(()=>{if(!touched)openHome();},reduced?0:Math.max(0,2400-(performance.now()-bootStarted))+700);
   }
@@ -2319,7 +2333,8 @@ const $=id=>document.getElementById(id);
 const FINE=['neighbourhood','quarter','suburb'],TOWN=['city','town','village'];
 let locT=0;
 function locate(){
-  if(!map.getLayer('loc-probe'))return;const fs=map.queryRenderedFeatures({layers:['loc-probe']});
+  if(!map.getLayer('loc-probe'))return;$('search').placeholder=mode==='city'&&current?title(nice(current)):'Global';
+  const fs=map.queryRenderedFeatures({layers:['loc-probe']});
   if(!fs.length){$('loc').textContent=map.getZoom()<4?'UNITED STATES':'--';return;}
   const cv=map.getCanvas(),cx=cv.clientWidth/2,cy=cv.clientHeight/2;
   const near=cls=>{let best=null,bd=1e9;for(const f of fs){if(!cls.includes(f.properties.class)||!f.properties.name)continue;
@@ -2330,7 +2345,6 @@ function locate(){
   if(!parts.length&&map.getZoom()>=8&&$('loc').dataset.known){$('loc').textContent=$('loc').dataset.known;return;}
   const name=(parts.length?parts.join(' · '):(state?state.n:'UNITED STATES')).toUpperCase();
   $('loc').textContent=name;if(parts.length)$('loc').dataset.known=name;
-  $('search').placeholder=mode==='city'&&current?title(nice(current)):'Global';
 }
 map.on('move',()=>{const t=performance.now();if(t-locT>250){locT=t;locate();}});map.on('moveend',locate);map.on('idle',locate);
 
@@ -2370,9 +2384,7 @@ setInterval(tick,1000);
 map.on('moveend',()=>{if(disp==='weather'){clearTimeout(wxTimer);wxTimer=setTimeout(weather,600);}});
 map.on('load',()=>setDisp(disp));
 $('dispSel').value=disp;
-/* The app: Explore is this map; Community, NAVI, Wallet and Profile open the
-   real LETSNAVI app (app.letsnavi.com), dark, full screen. */
-const APP=window.NAVI_CLASSIC+'/'; // Ammar, 21 Nov 2026: the new map is app.letsnavi.com; the current app stays at classic.letsnavi.com as the reference
+/* The tabs: Explore is this map; Community, NAVI, Wallet and Profile are this page's own (openTab). */
 window.NAVI_HAPTIC=(function(){
   const fire=(kind,style,ms)=>{
     try{
@@ -2423,6 +2435,28 @@ function openTab(t){
   if(q){map.once('load',()=>{const go=m=>askFromPanel(q,m?{explore:true,market:m}:{explore:true});
     if(cityIn(q.toLowerCase()))go(null);else if(known)go(c);else homeCity().then(go);});}
   else if(known){map.once('load',()=>enterCity(c));}})();
+/* Links made before this map open what they named (review, 24 Dec 2026): the welcome email's ?tab=navi is NAVI, ?mode=plan is Plan my day,
+   and the older app's Share wrote ?place=, ?person= and ?metro=1&city=. Its ?post= is a Moment's (moments_more.js). They are read when the
+   map is up, and then leave the address, so a reload opens the map. */
+const LINK_WORDS=['tab','mode','preview','place','person','metro','to','to_name','from','from_name'];
+function openLink(){
+  const u=new URLSearchParams(location.search),get=k=>(u.get(k)||'').trim(),tab=get('tab').toLowerCase(),city=get('city');
+  if(!LINK_WORDS.some(k=>u.has(k)))return;
+  if(get('mode')==='plan'||get('preview')==='planner'){openTab('navi');naviMode('plan');}
+  else if(/^(navi|community|wallet|profile)$/.test(tab))openTab(tab);
+  if(u.has('metro')&&MARKETS.some(r=>r[0]===city))cityLanded(city).then(()=>{if(!metroOn&&current===city)$('metroBtn').click();}); // the ?city= link above is flying there
+  if(get('person')&&window.NAVI_PEOPLE)NAVI_PEOPLE.open(get('person'));
+  if(u.has('place')){
+    const id=get('place'),asked=/^[0-9a-f-]{36}$/i.test(id)&&window.NAVI_DBCORE?NAVI_DBCORE.profileOf(id):Promise.resolve(null);
+    asked.then(x=>{
+      if(!x||x.latitude==null||x.longitude==null){toast('That place could not be opened.');if(!touched)openHome();return;}
+      const xy=[x.longitude,x.latitude];openSavedPlace({db:String(x.id),name:x.name,c:x.primary_navi_category,m:nearestMarket(xy)[0],xy});
+    });
+  }
+  LINK_WORDS.forEach(k=>u.delete(k));
+  try{history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:'')+location.hash);}catch(e){}
+}
+map.once('load',openLink);
 $('appFrame').addEventListener('load',()=>{$('appLoading').classList.add('nv-splash-out');});
 document.querySelector('.tabs').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b)prewarmTab(b.dataset.tab);},{passive:true});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){try{window.NAVI_HAPTIC&&window.NAVI_HAPTIC.selection();}catch(err){}openTab(b.dataset.tab);}});
@@ -2537,7 +2571,8 @@ map.getCanvas().addEventListener('webglcontextlost',ev=>{ev.preventDefault();});
 map.getCanvas().addEventListener('webglcontextrestored',()=>rebuildMap());
 map.on('webglcontextrestored',rebuildMap);
 // an error before the map is ready tells the splash the map has failed, so it leaves at 12 s, not at its 20 s safety limit (look/splash.js)
-map.on('error',ev=>{const err=ev&&ev.error;console.error(err||ev);if(!ready)window.NAVI_MAP_ERRORS=(window.NAVI_MAP_ERRORS||0)+1;const msg=(err&&err.message)||'';if(/webgl|context lost|failed to initialize/i.test(msg))rebuildMap();});
+// a picture the page itself cancelled (the night shading draws its first one again) is no failure
+map.on('error',ev=>{const err=ev&&ev.error;if(err&&(err.name==='AbortError'||err.message==='AbortError'))return;console.error(err||ev);if(!ready)window.NAVI_MAP_ERRORS=(window.NAVI_MAP_ERRORS||0)+1;const msg=(err&&err.message)||'';if(/webgl|context lost|failed to initialize/i.test(msg))rebuildMap();});
 function geography(m){
   const on=!!m&&RELIEF.has(m);if(on===reliefOn)return;if(!map.getLayer('hills')){map.once('load',()=>geography(m));return;}reliefOn=on;
   try{map.setLayoutProperty('hills','visibility',on?'visible':'none');map.setTerrain(on?{source:'dem',exaggeration:1.35}:null);}catch(e){console.error(e);}
@@ -2617,7 +2652,8 @@ function welcome(m){
   if(cbOwner==='navi'||cbOwner==='tour'||cbOwner==='plan')return; // NAVI is answering: the greeting does not talk over it
   welcomeRun++;const name=title(nice(m));
   const t=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:TZ[m]||undefined});
-  cbSay('welcome',name.toUpperCase(),`Hello ${esc(USER_NAME)}, it’s <b>${t}</b>, in <b>${esc(name)}</b>, what do you want to do today?`,12000);
+  const who=greetName();
+  cbSay('welcome',name.toUpperCase(),`Hello${who?' '+esc(who):''}, it’s <b>${t}</b>, in <b>${esc(name)}</b>, what do you want to do today?`,12000);
 }
 function hideWelcome(){welcomeRun++;cbHide('welcome');}
 $('cbX').addEventListener('click',e=>{e.stopPropagation();cbOwner==='tour'?pauseTour():cbHide();});
@@ -2636,7 +2672,8 @@ $('cityMenu').addEventListener('click',e=>{const b=e.target.closest('button');if
    by their time zone. */
 const HOME_KEY='atlas.home';
 function saveHome(m){try{localStorage.setItem(HOME_KEY,m)}catch(e){}}
-const TZ_CITY={'America/New_York':'new-york-ny','America/Detroit':'new-york-ny','America/Indiana/Indianapolis':'chicago-il','America/Chicago':'houston-tx','America/Denver':'denver-co','America/Boise':'denver-co','America/Phoenix':'phoenix-az','America/Los_Angeles':'los-angeles-ca'};
+const TZ_CITY=window.NAVI_TZ_CITY; // in <head>, where the first city to load is chosen
+const keepLast=m=>{try{m?localStorage.setItem('atlas.lastcity',m):localStorage.removeItem('atlas.lastcity')}catch(e){}}; // the city their location opened: its places load first next time
 function nearestMarket(at){return MARKETS.reduce((b,r)=>Math.hypot(r[3]-at[0],r[2]-at[1])<Math.hypot(b[3]-at[0],b[2]-at[1])?r:b);}
 /* AT-07 (5 Dec 2026, P06b, P45): a question with no city in it, asked before any city is open (a shared ?q= link, or NAVI opened first),
    is asked for the visitor's own city, found as openHome finds it: where they are, else the city they chose before, else their time
@@ -2644,14 +2681,23 @@ function nearestMarket(at){return MARKETS.reduce((b,r)=>Math.hypot(r[3]-at[0],r[
    (no prompt from a question, and no wait): otherwise the answer is at once the city chosen before or the time zone's. */
 function homeGuess(){let home=null;try{home=localStorage.getItem(HOME_KEY)}catch(e){}
   return home&&MARKETS.some(r=>r[0]===home)?home:TZ_CITY[Intl.DateTimeFormat().resolvedOptions().timeZone]||'houston-tx';}
+/* Where they are is read once (24 Dec 2026): at the start, while the globe still turns, when the browser already allows it, so the city
+   opens without waiting for it. Anyone who has not answered yet is asked in openHome, over the globe, as before; nobody is asked over a
+   blank screen. A reading that failed is not kept. */
+let hereP=null;
+const cityAt=pos=>nearestMarket([pos.coords.longitude,pos.coords.latitude])[0];
+function whereNow(){
+  if(!hereP){hereP=new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:false,timeout:6000,maximumAge:6e5}));hereP.catch(()=>{hereP=null;});}
+  return hereP;
+}
+const mayLocate=async()=>{try{return !!navigator.geolocation&&(await navigator.permissions.query({name:'geolocation'})).state==='granted';}catch(e){return false;}};
+if(!/[?&](q|city|place)=/.test(location.search))mayLocate().then(yes=>{if(yes)whereNow().then(pos=>placesFor(cityAt(pos)),()=>{});}); // and that city's places, if others came first
 let homeCityP=null;
 function homeCity(){
   if(homeCityP)return homeCityP;
   const g=homeGuess(),where=()=>new Promise(res=>{const t=setTimeout(()=>res(g),2600);
-    navigator.geolocation.getCurrentPosition(pos=>{clearTimeout(t);res(nearestMarket([pos.coords.longitude,pos.coords.latitude])[0]);},
-      ()=>{clearTimeout(t);res(g);},{enableHighAccuracy:false,timeout:6000,maximumAge:6e5});});
-  homeCityP=!navigator.geolocation||!navigator.permissions||!navigator.permissions.query?Promise.resolve(g):
-    navigator.permissions.query({name:'geolocation'}).then(p=>p&&p.state==='granted'?where():g,()=>g);
+    whereNow().then(pos=>{clearTimeout(t);res(cityAt(pos));},()=>{clearTimeout(t);res(g);});});
+  homeCityP=mayLocate().then(yes=>yes?where():g);
   return homeCityP;
 }
 function openHome(){
@@ -2662,8 +2708,8 @@ function openHome(){
   const guess=home&&MARKETS.some(r=>r[0]===home)?home:TZ_CITY[Intl.DateTimeFormat().resolvedOptions().timeZone]||'houston-tx';
   let settled=false;const fallback=setTimeout(()=>{if(!settled&&!touched){settled=true;enterCity(guess);}},2600);
   if(!navigator.geolocation){clearTimeout(fallback);settled=true;enterCity(guess);return;}
-  navigator.geolocation.getCurrentPosition(pos=>{
-    const at=[pos.coords.longitude,pos.coords.latitude],near=nearestMarket(at),inside=Math.hypot(near[3]-at[0],near[2]-at[1])<1.2;
+  whereNow().then(pos=>{
+    const at=[pos.coords.longitude,pos.coords.latitude],near=nearestMarket(at),inside=Math.hypot(near[3]-at[0],near[2]-at[1])<1.2;keepLast(near[0]);
     if(inside&&!me){const el=document.createElement('div');el.style.cssText='width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #050506;box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,255,255,.7)';me=new maplibregl.Marker({element:el}).setLngLat(at).addTo(map);}
     // Ammar's iPhone test, 4 Dec 2026: a late answer from the browser no longer takes the camera from a city already opened
     // (a question asked to NAVI opens its city, and its tour flies from there).
@@ -2671,7 +2717,7 @@ function openHome(){
     if(!settled||current!==near[0]){settled=true;enterCity(near[0]);}
   // Second review, 4 Dec 2026: no answer from the browser (refused, or its 6 s ran out) leaves an opened city alone too; it took the
   // camera from the city a NAVI answer had opened, and that city's tour then flew from another city.
-  },()=>{if(settled||(touched&&current))return;clearTimeout(fallback);settled=true;enterCity(guess);},{enableHighAccuracy:false,timeout:6000,maximumAge:6e5});
+  },()=>{keepLast(null);if(settled||(touched&&current))return;clearTimeout(fallback);settled=true;enterCity(guess);});
 }
 renderCities();
 /* Tapping a city on the globe goes into it. */
@@ -2839,7 +2885,7 @@ function buildHits(Q,items){
   pool.forEach(h=>{h.b=band(h);});
   pool.sort((a,b)=>(b.s+(b.here?0.6:0))-(a.s+(a.here?0.6:0))||b.b-a.b||(a.k??99)-(b.k??99)||(b.f.properties.r||0)-(a.f.properties.r||0));
   const cities=MARKETS.filter(r=>fold(nice(r[0])).includes(Q.q)).slice(0,3).map(r=>({city:r[0]}));
-  const ev=m&&window.NAVI_EVENTS?NAVI_EVENTS.features.filter(f=>f.properties.m===m).map(f=>({f,s:nameScore(foldOf(f),Q),here:true})).filter(x=>x.s).sort((a,b)=>b.s-a.s).slice(0,3):[];
+  const ev=m&&window.NAVI_EVENTS?NAVI_EVENTS.features.filter(f=>f.properties.m===m&&!evOver(f.properties)).map(f=>({f,s:nameScore(foldOf(f),Q),here:true})).filter(x=>x.s).sort((a,b)=>b.s-a.s).slice(0,3):[];
   const it=m&&searchItem?itemRows(m,searchItem,w.at||(()=>{const c=map.getCenter();return [c.lng,c.lat];})(),ROWS)||[]:[];
   if(it.length){
     // an item asked alone: its places first; beside other words (a name): the name's matches first
@@ -3017,7 +3063,8 @@ function setMe(at){
   me.setLngLat(at).addTo(map);
 }
 $('locBtn').addEventListener('click',()=>{
-  if(!navigator.geolocation){return;}
+  const off=()=>toast('Turn on location for LETSNAVI to find you.');
+  if(!navigator.geolocation){off();return;}
   navigator.geolocation.getCurrentPosition(pos=>{
     const at=[pos.coords.longitude,pos.coords.latitude];
     const near=MARKETS.reduce((b,r)=>Math.hypot(r[3]-at[0],r[2]-at[1])<Math.hypot(b[3]-at[0],b[2]-at[1])?r:b);
@@ -3025,7 +3072,7 @@ $('locBtn').addEventListener('click',()=>{
     if(!me){const el=document.createElement('div');el.style.cssText='width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #050506;box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,255,255,.7)';me=new maplibregl.Marker({element:el});}
     me.setLngLat(at).addTo(map);
     enterCity(near[0],inside?{center:at,zoom:15}:{});
-  },()=>{},{enableHighAccuracy:true,timeout:9000});
+  },e=>e&&e.code===1?off():toast('Could not find you. Try again.'),{enableHighAccuracy:true,timeout:9000});
 });
 $('askGo').addEventListener('click',()=>{const v=$('ask').value.trim();if(v){askFromPanel(v,{explore:true});$('ask').value='';}else replayWelcome();});
 /* NAVI's Ask panel: the app's greeting typed in red, the app's own starters
@@ -3060,7 +3107,10 @@ function typeChars(el,html,speed,done){
     if(i>=parts.length){el.innerHTML=out;done&&done();return;}
     el.innerHTML=out+'<span class="cur"></span>';setTimeout(step,speed);})();
 }
-const USER_NAME='Guest'; // signed out; the app passes the signed-in name
+/* The name on the person's own profile, as profile_social.js keeps it on this phone while they are signed in. A guest, or a member with no
+   name yet, is greeted without one (review, 24 Dec 2026: every member was greeted "Hello Guest"). */
+function greetName(){try{if(localStorage.getItem('atlas.signedin')!=='1')return '';const c=JSON.parse(localStorage.getItem('atlas.profCache.v1')||'null');
+  return String((c&&c.me&&c.me.display_name)||'').trim();}catch(e){return '';}}
 function greetLine(){
   if(mode==='city'&&current)
     return `What can NAVI sort out for you in <b>${esc(title(nice(current)))}</b>?`;
@@ -3769,8 +3819,16 @@ $('fNone').addEventListener('click',e=>{e.stopPropagation();clearFilter();});
 /* Open now (Ammar, 26 Nov 2026: "We also need open now buttons"): only places open at this minute on the city's clock, read from their hours. */
 const OPEN_HOURS={};
 window.NAVI_OPEN_OK=p=>{const d=OPEN_HOURS[p.m];if(!d)return false;const x=p.i!=null?d[p.i]:null;const st=x&&x.h&&x.h.length?NAVI_TIME.openState(x.h,localNow(p.m)):null;return !!(st&&st.open);};
-$('fOpen').addEventListener('click',async e=>{e.stopPropagation();window.NAVI_OPEN_NOW=!window.NAVI_OPEN_NOW;paintChips();
-  if(window.NAVI_OPEN_NOW&&current&&!OPEN_HOURS[current]){const m=current;OPEN_HOURS[m]=await details(m);}filter();});
+$('fOpen').addEventListener('click',e=>{e.stopPropagation();window.NAVI_OPEN_NOW=!window.NAVI_OPEN_NOW;paintChips();
+  if(window.NAVI_OPEN_NOW&&current&&!OPEN_HOURS[current])openHours(current);else filter();});
+/* A city's hours, read when Open now is tapped and, while it stays on, for every city the map moves to (cityDetails): without them the
+   next city showed no pins at all. Hours that did not load turn the filter off and say so. */
+async function openHours(m){
+  if(!OPEN_HOURS[m]){const d=await details(m);if(Object.keys(d).length)OPEN_HOURS[m]=d;}
+  if(!window.NAVI_OPEN_NOW||current!==m)return;
+  if(!OPEN_HOURS[m]){window.NAVI_OPEN_NOW=false;paintChips();toast('Opening hours did not load. Try again.');}
+  filter();
+}
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;e.stopPropagation();naviNarrowed=false;const c=b.dataset.c;
   if(picked.size>=cats.length)picked=new Set([c]);else if(picked.has(c)){picked.delete(c);if(!picked.size)picked=new Set(cats);}else picked.add(c);
   paintChips();filter();});
@@ -3822,49 +3880,51 @@ function eventHeatData(rows,selected,all,market){
   }
   return {type:'FeatureCollection',features:[]};
 }
-let eventMarket=null,eventRows=[],eventUntil=0,eventRequest=null;
-async function fetchExploreEvents(market,openNow,signal){
-  const rows=[],seen=new Set();
-  const params=new URLSearchParams({type:'event',market_slug:market,limit:'50'});
-  if(openNow)params.set('open_now','true');
-  for(let page=0;page<40;page++){
-    const response=await fetch('/api/explore?'+params,{signal,credentials:'same-origin'});
-    if(!response.ok)throw Error('Events unavailable');
-    const data=await response.json();
-    if(!Array.isArray(data.items))throw Error('Invalid event page');
-    rows.push(...data.items);
-    if(!data.next_cursor||seen.has(data.next_cursor))break;
-    seen.add(data.next_cursor);params.set('cursor',data.next_cursor);
-  }
-  return rows;
+/* The events of the city on screen, from the server: the ones on now, and the next four weeks', 50 a page (New York has 15 pages). Read when
+   the city opens and every ten minutes after (every minute until 24 Dec 2026); a list that did not come is asked for again in half a
+   minute. The first page draws at once, and what is on the map stays there until the newer list is in. */
+const EVENTS_EVERY=600000,EVENTS_AGAIN=30000,EVENTS_WAIT=12000,eventsDue={};
+let eventRequest=null;
+function eventFeature(r,m){
+  const p={t:r.title,c:r.primary_category||'Entertainment',m,s:r.start_at,v:r.venue_name||'',im:r.image_url||''},cost=parseFloat((/[\d.]+/.exec(r.price_text||'')||[])[0]);
+  if(r.end_at)p.e=r.end_at;if(r.ticket_url)p.tk=1;
+  if(cost>0)p.p=cost;else if(/^free$/i.test(r.price_text||''))p.p=0; // "From $0" is a price nobody gave, not a free show
+  return {type:'Feature',geometry:{type:'Point',coordinates:[r.longitude,r.latitude]},properties:p};
+}
+function useEvents(m,rows){
+  rows=NAVI_HEAT.readyEvents(rows,t=>NAVI_TIME.instantOf(t,TZQ(m)));
+  const features=rows.map(r=>eventFeature(r,m));prepEvents(features);EV_LIVE[m]={rows,features};joinEvents();
+  drawEventHeat();if(mode==='city'&&current===m)refreshPins();
+}
+function drawEventHeat(){
+  const m=mode==='city'?current:null;
+  map.getSource('eventHeat')?.setData(eventHeatData(m&&EV_LIVE[m]?EV_LIVE[m].rows:[],picked,picked.size>=cats.length,m));
 }
 async function refreshEventHeat(){
-  const source=map.getSource('eventHeat');
-  if(!source)return;
-  const market=mode==='city'?current:null;
-  if(market!==eventMarket){
-    eventRequest?.abort();eventRequest=null;eventMarket=market;eventRows=[];eventUntil=0;
-  }
-  const draw=()=>map.getSource('eventHeat')?.setData(eventHeatData(eventRows,picked,picked.size>=cats.length,market));
-  if(Date.now()>=eventUntil)eventRows=[];
-  draw();
-  if(!market||document.hidden||eventRequest||Date.now()<eventUntil)return;
-  const controller=new AbortController();
-  eventRequest=controller;
-  const timeout=setTimeout(()=>controller.abort(),12000);
-  try{
-    const [liveRows,upcomingRows]=await Promise.all([
-      fetchExploreEvents(market,true,controller.signal),
-      fetchExploreEvents(market,false,controller.signal).catch(()=>[])
-    ]);
-    if(controller!==eventRequest||controller.signal.aborted)return;
-    eventRows=liveRows.concat(upcomingRows);eventUntil=Date.now()+60000;draw();
-  }catch(_){
-    if(controller===eventRequest){eventRows=[];eventUntil=Date.now()+15000;draw();}
-  }finally{
-    clearTimeout(timeout);
-    if(controller===eventRequest)eventRequest=null;
-  }
+  if(!map.getSource('eventHeat'))return;
+  const m=mode==='city'?current:null;
+  drawEventHeat();
+  if(!m||document.hidden||(eventRequest&&eventRequest.city===m)||Date.now()<(eventsDue[m]||0))return;
+  if(eventRequest)eventRequest.abort(); // the city left behind
+  const ask=eventRequest=new AbortController(),had=EV_LIVE[m]?EV_LIVE[m].rows:null,got=[];ask.city=m;
+  let timer=0;const wait=()=>{clearTimeout(timer);timer=setTimeout(()=>ask.abort(),EVENTS_WAIT);}; // from one page to the next
+  const read=async on=>{
+    const q=new URLSearchParams({type:'event',market_slug:m,limit:'50'}),seen=new Set();if(on)q.set('open_now','true');
+    for(let page=0;page<40;page++){
+      const r=await fetch('/api/explore?'+q,{signal:ask.signal,credentials:'same-origin'});if(!r.ok)throw Error('Events unavailable');
+      const d=await r.json();if(!Array.isArray(d.items))throw Error('Invalid event page');
+      if(ask!==eventRequest)return;
+      wait();got.push(...d.items);
+      if(!d.next_cursor||seen.has(d.next_cursor))return;
+      seen.add(d.next_cursor);q.set('cursor',d.next_cursor);
+      if(!on&&!page&&!had)useEvents(m,got);
+    }
+  };
+  wait();
+  const whole=(await Promise.allSettled([read(true),read(false)])).every(x=>x.status==='fulfilled');
+  clearTimeout(timer);if(ask!==eventRequest)return;
+  eventRequest=null;eventsDue[m]=Date.now()+(whole?EVENTS_EVERY:EVENTS_AGAIN);
+  if(whole||got.length)useEvents(m,whole?got:got.concat(had||[]));
 }
 map.on('load',filter);
 map.on('style.load',refreshEventHeat);
@@ -3886,7 +3946,8 @@ window.addEventListener('navi:more',()=>{if($('search').value.trim()&&!$('search
 /* Selecting a place */
 let sel=null;
 const DETAILS={};
-function details(m){return DETAILS[m]||(DETAILS[m]=fetch(`details/${m}.json?v=0a7a0853`).then(r=>r.ok?r.json():{}).catch(()=>({})));}
+// a file that did not come is asked for again the next time it is needed, not remembered as empty
+function details(m){return DETAILS[m]||(DETAILS[m]=fetch(`details/${m}.json?v=0a7a0853`).then(r=>r.ok?r.json():Promise.reject()).catch(()=>{delete DETAILS[m];return {};}));}
 /* Pins need only what each place is ('pt'). details/pt/<city>.json holds just that, in the same shape (Houston: about 14 KB compressed
    instead of 277 KB), and is read during the city flight; the full file follows when the browser is idle, or at once when a card, an
    answer or a plan asks for it (23 Nov 2026). Both come from tools/split_places.mjs's run over the same details files. */
@@ -3894,7 +3955,7 @@ const DETAILS_PT={};
 function detailsPt(m){return DETAILS[m]||DETAILS_PT[m]||(DETAILS_PT[m]=fetch(`details/pt/${m}.json?v=0a7a0853`).then(r=>r.ok?r.json():details(m)).catch(()=>details(m)).then(d=>withMorePt(m,d)));}
 // the extra places' types come in their more file (moreFor), whichever of the two arrives first
 const withMorePt=(m,d)=>{const x=MORE_PT[m];if(d&&x)for(const k in x)if(!d[k])d[k]={pt:x[k]};return d;};
-function cityDetails(m){detailsPt(m);whenIdle(()=>details(m),4000);}
+function cityDetails(m){detailsPt(m);if(window.NAVI_OPEN_NOW)openHours(m);whenIdle(()=>details(m),4000);}
 // each curated place's database id (details/id, tools/place_ids.mjs), read by the database pins (dbpins.js); the URL is made here so the
 // release step's 0a7a0853 swap reaches it, which it does not in a separate script
 const detailsIdUrl=m=>`details/id/${m}.json?v=0a7a0853`;
@@ -4325,7 +4386,7 @@ $('apLog').addEventListener('click',async e=>{
   const old=box.querySelector('.menu');if(old)old.remove();
   if(act==='up'||act==='down'){const on=b.getAttribute('aria-pressed')!=='true';box.querySelectorAll('[data-act=up],[data-act=down]').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on);
     if(on){try{const f=JSON.parse(localStorage.getItem('atlas.feedback')||'[]');f.unshift({q,v:act,at:new Date().toISOString()});localStorage.setItem('atlas.feedback',JSON.stringify(f.slice(0,100)))}catch(x){}
-      toast(act==='up'?'Thanks. That helps NAVI get better.':'Thanks. NAVI will learn from that.');}}
+      toast('Saved on this device.');}}
   else if(act==='copy'){try{await navigator.clipboard.writeText(answerText(box));toast('Copied.');}catch(x){toast('Copy is blocked in this browser.');}}
   // Share opens LETSNAVI's share selector and + the plan menu (concierge_controls.js, Ammar's order of 29 Nov 2026)
   else if((act==='share'||act==='plus')&&window.NAVI_CTRL){NAVI_CTRL[act](box,b);}
@@ -4672,19 +4733,32 @@ PAGES.community=()=>{
   if($('cmUseMap'))$('cmUseMap').onclick=()=>{const c=map.getCenter();cmCenter=[c.lng,c.lat];PAGES.community();toast('Center set to where the map is pointing.');};
   if(cmCenter)cmFeed(body,'nearby',m,cmCenter);
 };
-/* Community's posts, from the same feeds as the app's own Community (social.js feedInto); the empty state stays only when there are none.
+/* Community's posts, from the same feeds as the app's own Community (social.js feedInto); the empty state shows only when there are none,
+   and posts that did not load say so.
    Each load draws into its own holder: a tab changed while it loads replaces the page, the holder goes with it, and nothing lands late. */
 function cmFeed(body,kind,m,center){
   if(!window.NAVI_SOCIAL||!NAVI_SOCIAL.feedInto)return;
-  const host=document.createElement('div');body.appendChild(host);
-  NAVI_SOCIAL.feedInto(host,kind,m,center).then(n=>{if(n&&host.isConnected)body.querySelectorAll('.cmempty,.cmcard').forEach(e=>e.remove());}).catch(()=>{});
+  const host=document.createElement('div'),box=body.querySelector('.cmempty'),none=box.innerHTML;body.appendChild(host);
+  box.innerHTML='<p style="margin:0">Loading…</p>';
+  NAVI_SOCIAL.feedInto(host,kind,m,center).catch(()=>null).then(n=>{if(!host.isConnected)return;
+    if(n)body.querySelectorAll('.cmempty,.cmcard').forEach(e=>e.remove());
+    else if(n===0)box.innerHTML=none;
+    else{box.innerHTML='<h4 style="margin-top:0">Did not load.</h4><button type="button" class="plgo">Try again</button>';box.querySelector('button').addEventListener('click',()=>PAGES.community());}
+  });
 }
+/* Quest ideas until the server's quests are in (wallet.js). They come from the city's places; while those are on their way the box waits,
+   and nothing else does. Wallet is also drawn ahead of time, at the start: there it fetched every city's places and kept the splash up
+   until they had come, for a member anywhere but Houston (24 Dec 2026). */
 PAGES.wallet=()=>{
-  const m=cityOf();document.querySelectorAll('.wlcity').forEach(e=>e.textContent=title(nice(m)));
-  const cats=cityInts(m).slice(0,3);if(!placesReady(m)){if(window.NAVI_SPLASH)NAVI_SPLASH.hold();placesFor(m).then(ok=>{if(window.NAVI_SPLASH)NAVI_SPLASH.release();if(ok&&!$('pgWallet').hidden)PAGES.wallet();});}
+  const m=cityOf(),box=$('wlQuests');document.querySelectorAll('.wlcity').forEach(e=>e.textContent=title(nice(m)));
   if(window.NAVI_BOOKING)NAVI_BOOKING.renderWallet($('wlBookings'),m); // Wallet › Bookings (bookings_ui.js)
-  $('wlQuests').innerHTML=cats.map(c=>`<div class="qrow">Check in at 3 ${esc(c)} places in ${esc(title(nice(m)))}<span>+150 XP</span></div>`).join('')+'<div class="faint" style="margin-top:8px">Quest ideas for your city.</div>';
+  if(placesReady(m)){walletIdeas(box,m);return;}
+  box.innerHTML='<span data-wait></span>';const draw=()=>{if(box.querySelector('[data-wait]'))walletIdeas(box,m);}; // never over the server's quests
+  if($('pgWallet').hidden)window.addEventListener('navi:places',draw,{once:true});else placesFor(m).then(ok=>{if(ok)draw();});
 };
+function walletIdeas(box,m){
+  box.innerHTML=cityInts(m).slice(0,3).map(c=>`<div class="qrow">Check in at 3 ${esc(c)} places in ${esc(title(nice(m)))}<span>+150 XP</span></div>`).join('')+'<div class="faint" style="margin-top:8px">Quest ideas for your city.</div>';
+}
 /* A saved place opens its card on the map: Profile, then the place, two taps. With per-city data (23 Nov 2026) a place saved in a
    city that is not loaded yet is found once that city's places are in (placesFor), so it opens as its own pin with its full details,
    not as a bare name. A database place comes back by its id, with its profile. A second tap while the first is still waiting wins. */
@@ -4749,13 +4823,21 @@ PAGES.profile=()=>{
   if($('pfMake'))$('pfMake').onclick=()=>{openTab('navi');naviMode('plan');};
   const seg=(id,v)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
   seg('pfTheme',NAVI_THEME.pref());seg('pfUnit',unit);seg('pfDisp',disp==='utc'?'local':disp);seg('pfMetro',metroOn?'on':'off');
-  $('pfCity').innerHTML=MARKETS.map(([k])=>`<option value="${k}"${k===cityOf()?' selected':''}>${title(nice(k))}</option>`).join('');
+  const home=homeGuess(); // the home city, not the city on the map
+  $('pfCity').innerHTML=MARKETS.map(([k])=>`<option value="${k}"${k===home?' selected':''}>${title(nice(k))}</option>`).join('');
 };
 $('pfTheme').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;NAVI_THEME.set(b.dataset.v);PAGES.profile();});
 $('pfUnit').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unit=b.dataset.v;try{localStorage.setItem(PREF_UNIT,unit)}catch(x){}PAGES.profile();});
 $('pfDisp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setDisp(b.dataset.v);$('dispSel').value=b.dataset.v;PAGES.profile();});
 $('pfMetro').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if((b.dataset.v==='on')!==metroOn)$('metroBtn').click();PAGES.profile();});
-$('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.target.value,{quiet:true});toast(`Home city set to ${title(nice(e.target.value))}. Explore opens there.`);});
+/* A member's home city goes on the account too: the city's leaderboard and alerts are read from there. When the account does not take it,
+   the list goes back to the city it had, so picking again tries again. */
+$('pfCity').addEventListener('change',async e=>{const box=e.target,m=box.value,was=localStorage.getItem(HOME_KEY);saveHome(m);enterCity(m,{quiet:true});
+  if(localStorage.getItem('atlas.signedin')==='1'){
+    let ok=false;try{ok=(await fetch('/api/auth/me/home-city',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({home_market_slug:m})})).ok;}catch(x){}
+    if(!ok){if(was)saveHome(was);else localStorage.removeItem(HOME_KEY);box.value=homeGuess();toast('Home city did not save. Try again.');return;}
+  }
+  toast(`Home city set to ${title(nice(m))}.`);});
 (function(){
   const css=document.createElement('style');
   css.textContent=`.tabs button{transition:transform .14s cubic-bezier(.22,1,.36,1),color .15s ease}.tabs button:active{transform:scale(.92)}.nvs-send:active,.nvs-dm-send:active{transform:scale(.93);transition:transform .12s cubic-bezier(.22,1,.36,1)}@media(prefers-reduced-motion:reduce){.tabs button:active,.nvs-send:active,.nvs-dm-send:active{transform:none!important}.ptr-spin{animation:none!important}}@keyframes ptr-spin{to{transform:rotate(360deg)}}.ptr-pill{position:sticky;top:10px;z-index:20;margin:0 auto 8px;width:36px;height:36px;border-radius:50%;background:#09090b;border:1px solid #222;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;transition:transform .18s cubic-bezier(.22,1,.36,1),opacity .18s ease}.ptr-pill.on{display:flex}.ptr-pill.armed{transform:scale(1.08)}.ptr-spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.24);border-top-color:var(--red,#ff1238);animation:ptr-spin .75s linear infinite}html[data-theme=light] .ptr-pill{background:#fff;border-color:#e4e5ea;color:#111216}html[data-theme=light] .ptr-spin{border-color:rgba(17,18,22,.16);border-top-color:var(--red,#ff1238)}`;

@@ -83,7 +83,8 @@ test('7. Video feed playback, Video DMs, and Message/Photo/Video reactions UI ar
 
 test('8. Critical REVIEW fixes applied across index.html, profile_social.js, heat_core.js', () => {
   const html = read('index.html');
-  assert.match(html, /own=\{[^}]*story:1/, 'story:1 must stay in allowlist');
+  // a ?story= link stays on this map: since 24 Dec 2026 no word in an address sends anyone to the older app (app-review.test.cjs, 4)
+  assert.doesNotMatch(html, /NAVI_CLASSIC/);
   assert.doesNotMatch(html, /src="camera\.js/, 'Dead camera.js script must be removed');
   assert.match(html, /body\.pageopen #wxPanel,body\.askopen #wxPanel/);
   const filterBtnLine = html.split(/\r?\n/).find(l => l.includes("$('filterBtn').addEventListener"));

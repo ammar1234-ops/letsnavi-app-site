@@ -125,7 +125,7 @@
   .nvs-write button:disabled{opacity:.45;cursor:default}
   .nvs-note{padding:8px 14px;color:var(--red,#ff1238);font-size:13px}
   .nvs-req{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--red,#ff1238);color:#fff;font:700 11px/1.4 Inter,sans-serif;vertical-align:1px}
-  .nvs-msgs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 12px 10px;display:flex;flex-direction:column;gap:10px}
+  .nvs-msgs{flex:1;min-height:0;overflow:auto;overflow-anchor:none;overscroll-behavior:contain;padding:12px 12px 10px;display:flex;flex-direction:column;gap:10px}
   /* Glass messages (Ammar, 24 Dec 2026): 44px pills with 16px sides like the Explore buttons, deep red for mine, dark glass for theirs. */
   .nvs-b{position:relative;isolation:isolate;box-sizing:border-box;flex:none;max-width:78%;min-height:44px;padding:11.5px 16px;border-radius:22px;font-size:15px;line-height:1.4;overflow-wrap:anywhere;background:var(--nv-msg-theirs);color:var(--nv-msg-theirs-text);box-shadow:var(--nv-shadow-glass),var(--nv-msg-theirs-light);align-self:flex-start;overflow:visible}
   .nvs-b::before{content:"";position:absolute;z-index:-1;inset:0;padding:1px;border-radius:inherit;pointer-events:none;background:var(--nv-msg-theirs-edge);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
@@ -190,7 +190,12 @@
     } catch (e) { return { status: 0, j: null }; }
   }
   const failed = r => r.status !== 200 || !r.j;
-  const LOAD_ERR = '<div class="nvs-empty"><b>Did not load</b>Check your connection and try again.</div>';
+  const LOADING = '<div class="nvs-empty">Loading…</div>';
+  /* What did not load says so, with a button that asks again. "None yet" is said only when the server answered. */
+  function notLoaded(box, again) {
+    box.innerHTML = '<div class="nvs-empty" style="grid-column:1/-1"><b>Did not load.</b><button type="button" class="plgo" data-again style="margin-top:14px">Try again</button></div>';
+    box.querySelector('[data-again]').addEventListener('click', () => { box.innerHTML = LOADING; again(); });
+  }
   const avatar = p => { const n = (p && (p.display_name || p.username)) || '?';
     const ch = esc(n.charAt(0).toUpperCase());
     return `<span class="nvs-av">${p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" data-fb="${ch}" onerror="this.parentNode.textContent=this.dataset.fb||'?'">` : ch}</span>`; };
@@ -207,6 +212,7 @@
       if (layers[layers.length - 1] === el) close();
     };
     el.querySelector('[data-back]').addEventListener('click', close); document.addEventListener('keydown', key);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.nvs-row[role=button]')) e.target.click(); }); // a row works from the keyboard
     document.body.appendChild(el); return { el, body: el.querySelector('.nvs-scroll'), close };
   }
   function sheet(title, onClose) {
@@ -334,11 +340,15 @@
       if (!items.length) { list.innerHTML = '<div class="nvs-empty"><b>No comments yet</b>Start the conversation.</div>'; return; }
       list.innerHTML = orderCommentsWithReplies(items).map(({ c, isReply }) => row(c, isReply)).join('');
     };
-    const r = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`);
-    const all = r.status === 200 && r.j && Array.isArray(r.j.comments) ? r.j.comments : [];
-    if (r.status === 401) { list.innerHTML = '<div class="nvs-empty"><b>Sign in to see comments</b>Comments are for people with a LETSNAVI account.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; list.querySelector('[data-nvsin]').addEventListener('click', () => { s.close(); needSignIn(); }); }
-    else if (failed(r)) list.innerHTML = LOAD_ERR;
-    else renderList(all);
+    let all = [];
+    const loadAll = async () => {
+      const r = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`);
+      all = r.status === 200 && r.j && Array.isArray(r.j.comments) ? r.j.comments : [];
+      if (r.status === 401) { list.innerHTML = '<div class="nvs-empty"><b>Sign in to see comments</b>Comments are for people with a LETSNAVI account.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; list.querySelector('[data-nvsin]').addEventListener('click', () => { s.close(); needSignIn(); }); }
+      else if (failed(r)) notLoaded(list, loadAll);
+      else renderList(all);
+    };
+    await loadAll();
     list.addEventListener('click', async e => {
       const rb = e.target.closest('[data-reply]');
       if (rb) {
@@ -390,8 +400,8 @@
       const p = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`, { method: 'POST', body: JSON.stringify({ text }) });
       if (p.status === 201 && p.j) {
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {}
-        all.push(p.j);
-        renderList(all);
+        if (list.querySelector('[data-again]')) await loadAll(); // the others never loaded: bring them all, not this one alone
+        else { all.push(p.j); renderList(all); }
         const inserted = list.querySelector(`[data-cid="${CSS && CSS.escape ? CSS.escape(String(p.j.id)) : p.j.id}"]`);
         if (inserted && inserted.scrollIntoView) inserted.scrollIntoView({ block: 'nearest' });
         else list.scrollTop = list.scrollHeight;
@@ -539,32 +549,58 @@
   /* ---- Activity (notifications) */
   const WHAT = { like: 'liked your moment', comment: 'commented on your moment', friend_request: 'wants to be friends', friend_accept: 'accepted your friend request',
     follow_request: 'asked to follow you', follow_accept: 'accepted your follow request', follow: 'started following you', tag: 'tagged you in a moment', mention: 'mentioned you',
-    message: 'sent you a message', dm: 'sent you a message', message_request: 'sent you a message request', badge: 'earned a new badge' };
+    message: 'sent you a message', dm: 'sent you a message', message_request: 'sent you a message request', badge: 'earned a new badge', guest_pass: 'sent you a day of Premium' };
+  /* The app's own notices, which nobody sent: they count on the red number, so they are listed too, in words. */
+  const OWN = {
+    welcome: () => 'Welcome to LETSNAVI. Ask NAVI what to do today.',
+    xp_earned: n => `You earned ${+n.points || 0} XP${n.title ? ` from ${esc(n.title)}` : ''}`,
+    new_quests: n => `${+n.quests || 1} new ${+n.quests > 1 ? 'quests' : 'quest'}${n.title ? ` in ${esc(n.title)}` : ''}`,
+    purchase: n => (n.title ? `You now have ${esc(n.title)}` : 'Your purchase went through'),
+    reward_redeemed: n => (window.NAVI_WALLET && NAVI_WALLET.rewardsOn && n.title ? `You redeemed ${esc(n.title)}` : 'Your XP changed'),
+  };
+  /* What a tap opens. A notice about a post opens the post (moments_more.js). */
+  function openNotice(n, L) {
+    const W = window.NAVI_WALLET || {}, tab = t => { L.close(); if (typeof openTab === 'function') openTab(t); };
+    if (n.moment_id) return;
+    if (/^(message|dm|message_request)$/.test(n.kind)) messages();
+    else if (n.actor) { if (window.NAVI_PEOPLE) NAVI_PEOPLE.open(String(n.actor.id)); }
+    else if (n.kind === 'welcome') tab('navi');
+    else if (n.kind === 'purchase') tab('wallet');
+    else if (n.kind === 'new_quests') { if (W.placeQuests) W.placeQuests(n.market_slug); }
+    else if (n.kind === 'reward_redeemed' && W.rewardsOn) W.rewards();
+    else if (n.kind === 'xp_earned' || n.kind === 'reward_redeemed') { if (W.xp) W.xp(); }
+  }
   async function activity() {
     const L = layer('Activity', paintCounts);
     if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Your activity lives here</b>Likes, comments, follows and the XP you earn. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
-    L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
-    const r = await api('/api/notifications?limit=50');
-    if (failed(r)) { L.body.innerHTML = LOAD_ERR; return; }
-    const all = Array.isArray(r.j.notifications) ? r.j.notifications : [];
-    if (!all.length) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Nothing yet</b>When people like, comment or follow, it shows here.</div>'; return; }
-    L.body.innerHTML = all.map(n => {
-      const who = n.actor ? `<b>${esc(n.actor.username)}</b> ` : '';
-      const rawPrev = n.text || n.preview || n.body || n.comment_text || n.snippet || (n.actor && n.title ? n.title : '');
-      const prev = rawPrev && /^\[\[voice:/.test(rawPrev) ? 'Voice message' : rawPrev;
-      const what = n.points ? `You earned ${n.points} XP${n.title ? ` at ${esc(n.title)}` : ''}` : n.title && !n.actor ? esc(n.title) : (WHAT[n.kind] || 'sent you an update');
-      return `<div class="nvs-row${n.read ? '' : ' unread'}">${n.actor ? avatar(n.actor) : '<span class="nvs-av">✦</span>'}<div class="t">${who}${what}${prev ? `<span style="display:block;color:var(--muted,#9b9ba1);font-size:13px;margin-top:2px">“${esc(String(prev).slice(0, 120))}”</span>` : ''}<small>${ago(n.created_at)}</small></div>${n.read ? '' : '<span class="u"></span>'}</div>`;
-    }).join('');
-    api('/api/notifications/read', { method: 'POST', body: JSON.stringify({ up_to: all[0].id }) });
+    L.body.innerHTML = LOADING;
+    const load = async () => {
+      const r = await api('/api/notifications?limit=50&all_kinds=true');
+      if (r.status === 401 && !signedIn()) { L.close(); activity(); return; } // the session ended: the way back in
+      if (failed(r)) { notLoaded(L.body, load); return; }
+      const all = Array.isArray(r.j.notifications) ? r.j.notifications : [];
+      if (!all.length) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Nothing yet</b>When people like, comment or follow, it shows here.</div>'; return; }
+      L.body.innerHTML = all.map((n, i) => {
+        const who = n.actor ? `<b>${esc(n.actor.username)}</b> ` : '';
+        const rawPrev = n.text || n.preview || n.body || n.comment_text || n.snippet || (n.actor && n.title ? n.title : '');
+        const prev = rawPrev && /^\[\[voice:/.test(rawPrev) ? 'Voice message' : rawPrev;
+        const what = OWN[n.kind] ? OWN[n.kind](n) : n.actor ? WHAT[n.kind] || 'sent you an update' : n.title ? esc(n.title) : 'You have an update';
+        return `<div class="nvs-row${n.read ? '' : ' unread'}" data-n="${i}"${n.kind === 'tag' ? '' : ' role="button" tabindex="0"'}>${n.actor ? avatar(n.actor) : '<span class="nvs-av">✦</span>'}<div class="t">${who}${what}${prev ? `<span style="display:block;color:var(--muted,#9b9ba1);font-size:13px;margin-top:2px">“${esc(String(prev).slice(0, 120))}”</span>` : ''}<small>${ago(n.created_at)}</small></div>${n.read ? '' : '<span class="u"></span>'}</div>`;
+      }).join('');
+      L.body.addEventListener('click', e => { const row = e.target.closest('[data-n]'); if (row) openNotice(all[+row.dataset.n], L); });
+      api('/api/notifications/read', { method: 'POST', body: JSON.stringify({ up_to: all[0].id }) });
+    };
+    await load();
   }
 
   /* ---- Messages */
   async function messages() {
     const L = layer('Messages', paintCounts);
     if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('messages') + '<b>Your messages live here</b>Talk with friends about where to go. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
-    L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
-    const r = await api('/api/conversations');
-    if (failed(r)) { L.body.innerHTML = LOAD_ERR; return; }
+    L.body.innerHTML = LOADING;
+    let r = await api('/api/conversations');
+    if (r.status === 401 && !signedIn()) { L.close(); messages(); return; } // the session ended: the way back in
+    while (failed(r)) { await new Promise(again => notLoaded(L.body, again)); r = await api('/api/conversations'); }
     const all = Array.isArray(r.j.conversations) ? r.j.conversations : [];
     if (!all.length) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('messages') + '<b>No messages yet</b>Open someone’s profile and tap Message to start a conversation.</div>'; return; }
     const kinds = { photo: 'Photo', post: 'Shared a post', place: 'Shared a place', profile: 'Shared a profile' };
@@ -854,16 +890,51 @@
         if (m) setReaction(m, '❤️', false);
       } else { lastTapId = mid; lastTapAt = now; }
     });
-    const r = await api(`/api/conversations/${encodeURIComponent(c.id)}/messages?limit=50`);
-    const msgs = r.status === 200 && r.j && Array.isArray(r.j.messages) ? r.j.messages.slice() : [];
-    if (msgs.length > 1 && new Date(msgs[0].created_at) > new Date(msgs[msgs.length - 1].created_at)) msgs.reverse();
-    box.innerHTML = msgs.length ? msgs.map(bubble).join('') : failed(r) ? LOAD_ERR : '<div class="nvs-empty">Say hello.</div>';
-    box.querySelectorAll('img,video').forEach(el => {
-      el.addEventListener('load', scrollEnd, { once: true });
-      el.addEventListener('loadedmetadata', scrollEnd, { once: true });
+    const msgs = [], url = `/api/conversations/${encodeURIComponent(c.id)}/messages?limit=50`;
+    let older = null, asking = false; // older: where the page before the oldest message here starts; null when there is none
+    const pageOf = r => { // one page of messages, oldest first
+      const got = Array.isArray(r.j.messages) ? r.j.messages.slice() : [];
+      if (got.length > 1 && new Date(got[0].created_at) > new Date(got[got.length - 1].created_at)) got.reverse();
+      older = r.j.next_cursor || null; return got;
+    };
+    /* What is being read stays where it is while the messages above it change height: older ones arriving, and photos and videos, which take
+       their height when they come. At the end of the chat the end stays in view. (The browser's own way of holding the place is off in the
+       style above: iPhones do not have it, and two would add up.) */
+    let atEnd = true, held = null, heldAt = 0;
+    const markPlace = () => {
+      atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60; if (atEnd) return;
+      const t = box.getBoundingClientRect().top, rows = [...box.children], y = x => x.getBoundingClientRect().top;
+      held = rows.find(x => y(x) >= t) || rows[rows.length - 1]; heldAt = y(held);
+    };
+    const keepPlace = () => { if (atEnd) box.scrollTop = box.scrollHeight; else if (held && held.isConnected) box.scrollTop += held.getBoundingClientRect().top - heldAt; };
+    const sized = window.ResizeObserver ? new ResizeObserver(keepPlace) : null; // runs before the new height is painted
+    const watchMedia = () => box.querySelectorAll('img,video').forEach(el => {
+      if (el.nvSeen) return; el.nvSeen = true;
+      if (sized) sized.observe(el); else ['load', 'loadedmetadata'].forEach(t => el.addEventListener(t, keepPlace, { once: true }));
     });
-    scrollEnd();
-    if (!failed(r)) api(`/api/conversations/${encodeURIComponent(c.id)}/read`, { method: 'POST' });
+    const load = async () => {
+      const r = await api(url);
+      if (failed(r)) { notLoaded(box, load); return; }
+      msgs.splice(0, msgs.length, ...pageOf(r));
+      box.innerHTML = msgs.length ? msgs.map(bubble).join('') : '<div class="nvs-empty">Say hello.</div>';
+      atEnd = true; watchMedia(); scrollEnd();
+      api(`/api/conversations/${encodeURIComponent(c.id)}/read`, { method: 'POST' });
+    };
+    /* The chat stopped at its last 50 messages (24 Dec 2026): the ones before come as the person scrolls up. */
+    const loadOlder = async () => {
+      if (!older || asking) return; asking = true; const from = older, r = await api(`${url}&cursor=${encodeURIComponent(from)}`);
+      if (older !== from) { asking = false; return; } // the chat was read again meanwhile
+      if (failed(r)) { setTimeout(() => { asking = false; }, 3000); if (L.el.isConnected) said('Older messages did not load. Scroll up to try again.'); return; }
+      const got = pageOf(r); asking = false; markPlace();
+      msgs.unshift(...got); box.insertAdjacentHTML('afterbegin', got.map(bubble).join('')); watchMedia(); keepPlace();
+    };
+    box.addEventListener('scroll', () => { markPlace(); if (box.scrollTop < 600) loadOlder(); }, { passive: true });
+    const addMsg = m => {
+      if (box.querySelector('[data-again]')) { load(); return; } // the chat never loaded: bring all of it, not this message alone
+      if (!msgs.length) box.innerHTML = '';
+      msgs.push(m); box.insertAdjacentHTML('beforeend', bubble(m));
+    };
+    await load();
     input.addEventListener('input', ready);
     if (mic) {
       voice = NAVI_VOICE.recorder({ form, note, send: async (blob, secs, name) => {
@@ -872,8 +943,7 @@
         try { const r2 = await fetch(`/api/conversations/${encodeURIComponent(c.id)}/voice`, { method: 'POST', body: fd, credentials: 'same-origin' }); p = { status: r2.status, j: await r2.json().catch(() => null) }; }
         catch (x) { p = { status: 0, j: null }; }
         if (p.status === 201 && p.j) {
-          if (!msgs.length) box.innerHTML = '';
-          msgs.push(p.j); box.insertAdjacentHTML('beforeend', bubble(p.j)); scrollEnd(); return '';
+          addMsg(p.j); scrollEnd(); return '';
         }
         return p.status === 401 ? 'Sign in again to send this.' : p.status === 413 ? 'That voice message is too long.' : p.status === 429 ? 'Too many messages this hour. Wait and try again.'
           : p.status === 503 ? 'Voice messages are not available right now. Try again soon.' : p.status === 409 ? errDetail(p.j, 'Choose a username first.') : 'Your voice message did not send. Try again.';
@@ -906,8 +976,7 @@
       sending = false;
       if (p.status === 201 && p.j) {
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {}
-        if (!msgs.length) box.innerHTML = '';
-        msgs.push(p.j); box.insertAdjacentHTML('beforeend', bubble(p.j));
+        addMsg(p.j);
         const lastMedia = box.lastElementChild && box.lastElementChild.querySelector('img,video');
         if (lastMedia) { lastMedia.addEventListener('load', scrollEnd, { once: true }); lastMedia.addEventListener('loadedmetadata', scrollEnd, { once: true }); }
         scrollEnd(); if (input.value.trim() === text) input.value = '';
@@ -991,17 +1060,19 @@
 
   /* ---- Community's own feeds (the page showed "No posts yet" whatever was posted): Trending is the city's public moments (for you when
      signed in, the public preview when not), Friends is the people you follow, Nearby is five miles around a center you pick. Each draws
-     the same posts as a feed, with the same buttons. Returns how many it drew, so the page keeps its empty state when there are none. */
+     the same posts as a feed, with the same buttons. Returns how many it drew, so the page keeps its empty state when there are none, and
+     null when they did not load, so the page never calls that none. */
   async function feedInto(box, kind, market, center) {
     let r;
     if (kind === 'following' || kind === 'friends') { if (!signedIn()) return 0; r = await api('/api/community/following?limit=20'); }
     else if (kind === 'nearby') { if (!center || !signedIn()) return 0; r = await api('/api/community/nearby', { method: 'POST', body: JSON.stringify({ longitude: center[0], latitude: center[1], limit: 20 }) }); }
     else r = await api(signedIn() ? `/api/community/for-you?limit=20&market_slug=${encodeURIComponent(market)}` : `/api/community/preview?market_slug=${encodeURIComponent(market)}`);
-    const moments = r && r.status === 200 && r.j && Array.isArray(r.j.moments) ? r.j.moments.filter(m => m && m.photo_url) : [];
+    if (failed(r) || !Array.isArray(r.j.moments)) return null;
+    const moments = r.j.moments.filter(m => m && m.photo_url);
     if (!moments.length || !box.isConnected) return 0;
     const feed = document.createElement('div'); feed.className = 'nvs-feed'; feed.innerHTML = moments.map(card).join('');
     box.appendChild(feed); wire(feed, moments); return moments.length;
   }
 
-  window.NAVI_SOCIAL = { covers, openFeed, comments, activity, messages, thread, compose, feedInto, report, block, menu, sheet, said, shrink, signedIn, needSignIn, icons: I };
+  window.NAVI_SOCIAL = { covers, notLoaded, openFeed, comments, activity, messages, thread, compose, feedInto, report, block, menu, sheet, said, shrink, signedIn, needSignIn, icons: I };
 })();

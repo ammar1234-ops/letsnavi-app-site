@@ -27,7 +27,7 @@ function page() {
     get textContent() { return this.html; }
     set textContent(v) { this.innerHTML = v; }
     get isConnected() { return this === body || !!(this.parent && this.parent.isConnected); }
-    insertAdjacentHTML(at, h) { this.html += h; }
+    insertAdjacentHTML(at, h) { if (at === 'afterbegin') this.html = h + this.html; else if (at === 'beforeend' || !this.parent) this.html += h; else this.parent.html += h; }
     appendChild(k) { k.parent = this; this.kids.push(k); return k; }
     before() {} after() {} replaceWith() {} select() {} load() {} setPointerCapture() {} scrollIntoView() {}
     remove() { if (this.parent) this.parent.kids = this.parent.kids.filter(k => k !== this); this.parent = null; }
@@ -138,6 +138,135 @@ test('Activity, Messages, a chat and Comments say they did not load, and only sa
     look(p.top('nvs-layer').querySelector('.nvs-msgs').innerHTML, 'Say hello.');
     assert.equal(p.sent('/c1/read', 'POST').length, status === 200 ? 1 : 0);
   }
+});
+
+test('Activity, Messages, a chat and Comments that did not load ask again when Try again is pressed', async () => {
+  const p = page(); p.load('social.js');
+  const N = p.ctx.NAVI_SOCIAL, scroll = () => p.top('nvs-layer').querySelector('.nvs-scroll');
+  p.answer('/api/people/me', [200, { id: ME }]);
+  for (const [has, open, at, good, shows] of [
+    ['/api/notifications?', () => N.activity(), scroll, { notifications: [] }, 'Nothing yet'],
+    ['/api/conversations', () => N.messages(), scroll, { conversations: [] }, 'No messages yet'],
+    ['/comments', () => N.comments({ id: 'm1' }), () => p.top('nvs-sheet').querySelector('.nvs-list'), { comments: [] }, 'No comments yet'],
+    ['/c1/messages', () => N.thread({ id: 'c1', person: { id: THEM, username: 'bo' } }), () => p.top('nvs-layer').querySelector('.nvs-msgs'), { messages: [] }, 'Say hello.'],
+  ]) {
+    p.answer(has, [500]); open(); await flush();
+    const box = at(); assert.match(box.innerHTML, /Did not load\..*Try again/, has);
+    await box.querySelector('[data-again]').click(); assert.match(box.innerHTML, /Did not load\./, has + ' failed twice');
+    p.answer(has, [200, good]); await box.querySelector('[data-again]').click();
+    assert.ok(box.innerHTML.includes(shows) && !box.innerHTML.includes('Did not load'), has);
+  }
+});
+test('Activity lists every notice the red number counts, in words, and a tap opens what it is about', async () => {
+  const p = page(); p.load('social.js'); const did = [], max = { id: THEM, username: 'max' };
+  Object.assign(p.ctx, { NAVI_PEOPLE: { open: id => did.push('person ' + id) }, openTab: t => did.push('tab ' + t),
+    NAVI_WALLET: { rewardsOn: false, xp: () => did.push('xp'), rewards: () => did.push('rewards'), placeQuests: m => did.push('quests ' + m) } });
+  const note = (kind, more = {}) => ({ id: kind, kind, actor: null, moment_id: null, created_at: '2026-12-24T10:00:00Z', read: false, title: null, points: null, quests: null, market_slug: null, ...more });
+  const want = [
+    [note('welcome'), 'Welcome to LETSNAVI. Ask NAVI what to do today.', 'tab navi'],
+    [note('xp_earned', { title: 'Blue Door Cafe', points: 50 }), 'You earned 50 XP from Blue Door Cafe', 'xp'],
+    [note('new_quests', { title: 'Houston', quests: 2, market_slug: 'houston-tx' }), '2 new quests in Houston', 'quests houston-tx'],
+    [note('new_quests', { title: 'Austin', quests: 1, market_slug: 'austin-tx' }), '1 new quest in Austin', 'quests austin-tx'],
+    [note('purchase', { title: 'LetsNavi Premium' }), 'You now have LetsNavi Premium', 'tab wallet'],
+    [note('reward_redeemed', { title: 'Free coffee' }), 'Your XP changed', 'xp'],
+    [note('guest_pass', { actor: max }), 'max sent you a day of Premium', 'person ' + THEM],
+    [note('follow_request', { actor: max }), 'max asked to follow you', 'person ' + THEM],
+    [note('friend_request', { actor: max }), 'max wants to be friends', 'person ' + THEM],
+    [note('like', { actor: max, moment_id: 'm1' }), 'max liked your moment', undefined], // moments_more.js opens the post
+    [note('like', { actor: max }), 'max liked your moment', 'person ' + THEM],
+    [note('something_new'), 'You have an update', undefined],
+    [note('message', { actor: max }), 'max sent you a message', undefined],
+  ];
+  p.answer('/api/notifications?', [200, { notifications: want.map(w => w[0]) }]);
+  for (const [i, [n, says, opens]] of want.entries()) {
+    p.ctx.NAVI_SOCIAL.activity(); await flush();
+    const L = p.top('nvs-layer'), body = L.querySelector('.nvs-scroll'), rows = body.innerHTML.split('<div class="nvs-row').slice(1);
+    assert.equal(rows.length, want.length); assert.ok(rows[i].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').includes(says), `${says}: ${rows[i]}`);
+    did.length = 0; await body.fire('click', hit({ '[data-n]': { dataset: { n: String(i) } } }));
+    assert.equal(did[0], opens, says); assert.equal(L.isConnected, !/^tab/.test(opens || ''), 'another tab closes Activity');
+  }
+  assert.ok(p.sent('/api/notifications?').every(c => c.url.includes('all_kinds=true')));
+  assert.equal(p.sent('/api/conversations').length, 1); // the message opened Messages
+  assert.equal(JSON.parse(p.sent('/api/notifications/read')[0].body).up_to, 'welcome');
+  p.ctx.NAVI_WALLET.rewardsOn = true; p.ctx.NAVI_SOCIAL.activity(); await flush();
+  assert.match(p.top('nvs-layer').querySelector('.nvs-scroll').innerHTML, /You redeemed Free coffee/);
+});
+test('Activity and Messages show the way back in when the session has ended', async () => {
+  for (const [name, has, says] of [['activity', '/api/notifications?', 'Your activity lives here'], ['messages', '/api/conversations', 'Your messages live here']]) {
+    const p = page(); p.load('social.js');
+    p.answer(has, () => { p.stored.delete('atlas.signedin'); return [401, {}]; }); // what auth_state.js does on a 401
+    p.ctx.NAVI_SOCIAL[name](); await flush();
+    assert.ok(p.top('nvs-layer').querySelector('.nvs-scroll').innerHTML.includes(says), name);
+    assert.equal(p.body.kids.filter(k => k.className === 'nvs-layer').length, 1);
+  }
+});
+test('a message or a comment sent after a failed load brings back everything, not only itself', async () => {
+  const p = page(); p.load('social.js'); p.answer('/api/people/me', [200, { id: ME }]);
+  const say = (id, text, who = THEM) => ({ id, text, author: { id: who, username: 'bo' }, created_at: '2026-12-24T10:0' + id + ':00Z' });
+  p.answer('/c1/messages', [500], 'GET');
+  p.ctx.NAVI_SOCIAL.thread({ id: 'c1', person: { id: THEM, username: 'bo' } }); await flush();
+  const L = p.top('nvs-layer'), form = L.querySelector('form'), input = form.querySelector('input');
+  p.answer('/c1/messages', [201, say(3, 'on my way', ME)], 'POST'); p.answer('/c1/messages', [200, { messages: [say(3, 'on my way', ME), say(2, 'where?'), say(1, 'hi')] }], 'GET');
+  input.value = 'on my way'; await form.fire('submit');
+  assert.match(L.querySelector('.nvs-msgs').innerHTML, /hi[\s\S]*where\?[\s\S]*on my way/);
+  p.answer('/m1/comments', [500], 'GET'); p.ctx.NAVI_SOCIAL.comments({ id: 'm1' }); await flush();
+  const s = p.top('nvs-sheet'), f = s.querySelector('form'), box = f.querySelector('input');
+  p.answer('/m1/comments', [201, say(2, 'me too', ME)], 'POST'); p.answer('/m1/comments', [200, { comments: [say(1, 'first'), say(2, 'me too', ME)] }], 'GET');
+  box.value = 'me too'; await f.fire('submit');
+  assert.match(s.querySelector('.nvs-list').innerHTML, /first[\s\S]*me too/);
+});
+test('followers and following that did not load say so, never none', async () => {
+  const p = page(); p.load('social.js'); p.load('follows.js');
+  const tabs = ['followers', 'following'].map(k => Object.assign(new p.El('button'), { dataset: { ctab: k } }));
+  p.El.prototype.querySelectorAll = sel => (sel === '[data-ctab]' ? tabs : []);
+  p.answer('/api/people/me', [200, { id: ME }]); p.answer('/followers', [500]); p.answer('/following', [200, { people: [{ id: '3', username: 'cy' }] }]);
+  p.ctx.NAVI_PEOPLE.connections({ id: THEM, username: 'bo' }); await flush();
+  const body = p.top('nvs-layer').querySelector('.nvs-scroll');
+  assert.match(body.innerHTML, /Did not load\./); assert.doesNotMatch(body.innerHTML, /No followers yet/);
+  assert.deepEqual(tabs.map(t => t.textContent), ['Followers', '1 following']);
+  await tabs[1].click(); assert.match(body.innerHTML, /@cy/);
+  await tabs[0].click(); p.answer('/followers', [200, { people: [] }]); await body.querySelector('[data-again]').click();
+  assert.match(body.innerHTML, /No followers yet/); assert.equal(tabs[0].textContent, '0 followers');
+});
+test('Find people: friends or a search that did not load say so, never no one', async () => {
+  const p = page(); p.load('social.js'); p.load('follows.js');
+  p.answer('/api/follows/requests', [200, { incoming: [] }]); p.answer('/api/friends', [0]);
+  p.ctx.NAVI_PEOPLE.find(); await flush();
+  const L = p.top('nvs-layer'), body = L.querySelector('.nvs-scroll'), q = L.querySelector('.nvf-search input');
+  assert.match(body.innerHTML, /Did not load\./);
+  p.answer('/api/friends', [200, { friends: [{ id: '3', username: 'cy' }] }]); await body.querySelector('[data-again]').click();
+  assert.match(body.innerHTML, /@cy/); assert.doesNotMatch(body.innerHTML, /Did not load/);
+  p.answer('/api/people?query=', [500]); q.value = 'zed'; await q.fire('input'); await p.wait(400);
+  assert.match(body.innerHTML, /Did not load\./); assert.doesNotMatch(body.innerHTML, /No one called/);
+  p.answer('/api/people?query=', [200, { people: [] }]); await body.querySelector('[data-again]').click();
+  assert.match(body.innerHTML, /No one called “zed”/);
+});
+test('a person’s page and their posts that did not load can be asked again', async () => {
+  const p = page(); p.load('social.js'); p.load('follows.js');
+  p.answer('/api/people/' + THEM, [500]); p.ctx.NAVI_PEOPLE.open(THEM); await flush();
+  const at = () => p.top('nvs-layer').querySelector('.nvs-scroll');
+  assert.match(at().innerHTML, /Did not load\./); assert.doesNotMatch(at().innerHTML, /not available/);
+  p.answer('/api/people/' + THEM, [404]); await at().querySelector('[data-again]').click();
+  assert.match(at().innerHTML, /not on LETSNAVI/); assert.equal(p.body.kids.filter(k => k.className === 'nvs-layer').length, 1);
+});
+test('Community tells posts that did not load from no posts at all', async () => {
+  const p = page(); p.load('social.js'); const N = p.ctx.NAVI_SOCIAL, box = new p.El(); p.body.appendChild(box);
+  const got = async give => { p.answer('/api/community', give); const r = []; for (const k of ['foryou', 'following', 'nearby']) r.push(await N.feedInto(box, k, 'houston-tx', [-95, 29])); return r; };
+  assert.deepEqual(await got([500]), [null, null, null]); assert.deepEqual(await got([0]), [null, null, null]);
+  assert.deepEqual(await got([200, { moments: [] }]), [0, 0, 0]);
+  p.stored.delete('atlas.signedin'); assert.equal(await N.feedInto(box, 'following'), 0); // signed out is not a failure
+  // the page: the empty card waits for the answer, and a failure has a button that loads the page again
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), a = html.indexOf('function cmFeed('), code = html.slice(a, html.indexOf('PAGES.wallet=', a));
+  const run = async n => {
+    const card = new p.El(), body = new p.El(); p.body.appendChild(body); body.appendChild(card); card.innerHTML = 'No posts for you yet'; let open = 0, seen;
+    body.querySelector = () => card; body.querySelectorAll = () => [card];
+    const env = { document: p.doc, PAGES: { community: () => { open++; } }, NAVI_SOCIAL: { feedInto: async () => { seen = card.innerHTML; return n; } }, b: body }; env.window = env;
+    vm.runInNewContext(code + ';cmFeed(b,"foryou","houston-tx")', env); await flush();
+    return { card, seen, opened: () => open };
+  };
+  const bad = await run(null); assert.match(bad.seen, /Loading/); assert.match(bad.card.innerHTML, /Did not load[\s\S]*Try again/); assert.doesNotMatch(bad.card.innerHTML, /No posts/);
+  await bad.card.querySelector('button').click(); assert.equal(bad.opened(), 1);
+  assert.equal((await run(0)).card.innerHTML, 'No posts for you yet'); assert.equal((await run(3)).card.isConnected, false);
 });
 
 async function chat() {
@@ -314,6 +443,14 @@ test('saving a draft never removes older ones', async () => {
   await c.q('[data-save-draft]').click();
   assert.equal(c.saved().length, 5); assert.match(c.p.toasts[0], /Storage full/);
 });
+test('friends to tag that did not load say so, and are asked again', async () => {
+  const c = await composer(); c.p.answer('/api/friends', [500]);
+  await c.q('[data-tag-friends2]').click();
+  const s = c.p.top('nvs-sheet'), list = s.querySelector('.ig-tag-list'), find = s.querySelector('input');
+  assert.match(list.innerHTML, /Did not load\./); find.value = 'c'; await find.fire('input'); assert.doesNotMatch(list.innerHTML, /No friends yet/);
+  c.p.answer('/api/friends', [200, { friends: [{ id: '3', username: 'cy' }] }]); await list.querySelector('[data-again]').click();
+  assert.match(list.innerHTML, /@cy/);
+});
 test('posting without a username keeps the photo as a draft', async () => {
   const c = await composer(); c.p.answer('/api/moments', [409, {}]);
   await c.q('[data-share]').click();
@@ -393,4 +530,45 @@ test('Community is drawn as soon as Premium is known, open or not', () => {
   const fn = html.match(/function prewarmTab\(t\)\{[\s\S]*?\n\}/)[0], warm = {}, w = { PAGES: { community() { throw new Error('still loading'); } } };
   new Function('window', 'PAGES', '_warmAt', fn + ';prewarmTab("community");')(w, w.PAGES, warm);
   assert.equal(warm.community, undefined, 'a page that failed to draw is not marked as drawn');
+});
+
+/* A long chat: 120 messages, each 40 high, 50 to a page, newest first as the server sends them. `watch`: the browser can tell of a new height. */
+async function longChat(watch) {
+  const p = page(), tall = {}, told = []; p.ctx.requestAnimationFrame = f => { f(); return 0; }; p.load('social.js');
+  if (watch) p.ctx.ResizeObserver = class { constructor(f) { told.push(f); } observe() {} };
+  const some = (from, to) => Array.from({ length: from - to + 1 }, (_, i) => ({ id: 'm' + (from - i), author: { id: (from - i) % 2 ? ME : THEM }, text: 'words', created_at: new Date(1e12 + (from - i) * 6e4).toISOString() }));
+  p.answer('/api/people/me', [200, { id: ME }]); p.answer('/messages?limit=50', [200, { messages: some(120, 71), next_cursor: 'c2' }], 'GET');
+  p.answer('cursor=c2', [200, { messages: some(70, 21), next_cursor: 'c3' }]); p.answer('cursor=c3', [200, { messages: some(20, 1), next_cursor: null }]);
+  p.ctx.NAVI_SOCIAL.thread({ id: 'c1', person: { id: THEM, username: 'bo' } });
+  const box = p.top('nvs-layer').querySelector('.nvs-msgs'), ids = () => [...box.innerHTML.matchAll(/data-mid="m(\d+)"/g)].map(x => +x[1]);
+  const high = list => list.reduce((s, n) => s + 40 + (tall[n] || 0), 0), row = n => ({ n, isConnected: true, getBoundingClientRect: () => ({ top: 60 - box.scrollTop + high(ids().slice(0, ids().indexOf(n))) }) }), rows = new Map();
+  Object.defineProperty(box, 'scrollHeight', { get: () => high(ids()) }); box.getBoundingClientRect = () => ({ top: 60 });
+  Object.defineProperty(box, 'children', { get: () => ids().map(n => rows.get(n) || rows.set(n, row(n)).get(n)) }); await flush();
+  const scroll = async y => { box.scrollTop = y; await box.fire('scroll'); };
+  return { p, box, ids, scroll, tall, told, asked: () => p.sent('cursor=').length };
+}
+const upTo = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+test('older messages come as you scroll up, and what you are reading stays where it is', async () => {
+  const c = await longChat(); assert.deepEqual(c.ids(), upTo(71, 120)); assert.equal(c.box.scrollTop, 2000, 'it opens at the newest');
+  await c.scroll(1200); assert.equal(c.asked(), 0, 'nothing is asked for near the end');
+  c.box.scrollTop = 300; c.box.fire('scroll'); await c.box.fire('scroll'); // two scrolls, one question
+  assert.deepEqual(c.ids(), upTo(21, 120)); assert.equal(c.asked(), 1); assert.equal(c.box.scrollTop, 300 + 50 * 40, 'the same message is under the finger');
+  await c.scroll(100); assert.deepEqual(c.ids(), upTo(1, 120)); assert.equal(c.box.scrollTop, 100 + 20 * 40);
+  await c.scroll(0); assert.equal(c.asked(), 2, 'the first message is the end of it');
+});
+test('older messages that do not load say so, and scrolling up again tries again', async () => {
+  const c = await longChat(); c.p.answer('cursor=c2', [0]);
+  await c.scroll(200); await c.scroll(150); assert.equal(c.asked(), 1); assert.deepEqual(c.p.toasts, ['Older messages did not load. Scroll up to try again.']);
+  assert.deepEqual(c.ids(), upTo(71, 120)); assert.equal(c.box.scrollTop, 150);
+  c.p.answer('cursor=c2', [200, { messages: [{ id: 'm70', author: { id: ME }, text: 'words', created_at: '2001-09-09T02:56:40Z' }], next_cursor: null }]);
+  await c.p.wait(3000); await c.scroll(100); assert.deepEqual(c.ids(), upTo(70, 120)); assert.equal(c.p.toasts.length, 1);
+});
+test('a photo that arrives late never moves what you are reading, and at the end the end stays in view', async () => {
+  for (const watch of [true, false]) {
+    const c = await longChat(watch), photos = [1, 2, 3].map(() => new c.p.El('img')); c.box.querySelectorAll = () => photos;
+    const arrives = async n => { c.tall[n] = 240; if (watch) c.told.forEach(f => f()); else await photos.pop().fire('load'); };
+    await c.scroll(300); const y = c.box.scrollTop; // the page before is here, its photos are not
+    await arrives(110); assert.equal(c.box.scrollTop, y, 'below'); await arrives(30); assert.equal(c.box.scrollTop, y + 240, 'above');
+    await c.scroll(c.box.scrollHeight - 400); await arrives(118); assert.equal(c.box.scrollTop, c.box.scrollHeight, 'at the end');
+  }
 });

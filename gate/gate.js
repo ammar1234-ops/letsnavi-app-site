@@ -33,7 +33,8 @@
       return { status: r.status, j };
     } catch (e) { return { status: 0, j: null }; } finally { clearTimeout(t); }
   }
-  function go(path) { location.replace(path); }
+  // the part after the # stays in the browser (a shared plan is in it), so it is carried on from here
+  function go(path) { location.replace(path + (path.includes('#') ? '' : location.hash || '')); }
 
   // Already signed in (a session that still works): straight on.
   call('/api/auth/me', 'GET').then(r => { if (r.status === 200 && r.j && r.j.id) { store.set(SIGNED, '1'); go(next); } });

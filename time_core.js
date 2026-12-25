@@ -79,5 +79,20 @@ function departures(o,horizon,tz,nowMs){
     return i?fmt(at):m<=0?`${fmt(at)} (now)`:m<60?`${fmt(at)} (in ${m} min)`:fmt(at);}).join(', ');
 }
 
-window.NAVI_TIME={DAYN,cityNow,clock,closeClock,hoursOf,spans,openState,apiStatus,departures};
+/* The moment a time on a poster stands for: the server gives an event's start as the city's own clock reads, with no zone
+   ("2026-12-26T19:30:00"). In ms, or NaN for a time it cannot read. The zone's distance from UTC is read twice, so a day the clocks
+   change on comes out right too. */
+const ZONE_FMT={};
+function zoneOff(ms,tz){
+  const f=ZONE_FMT[tz]||(ZONE_FMT[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}));
+  const v={};for(const x of f.formatToParts(new Date(ms)))v[x.type]=+x.value;
+  return Date.UTC(v.year,v.month-1,v.day,v.hour%24,v.minute,v.second)-ms;
+}
+function instantOf(local,tz){
+  const a=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(local||'');if(!a)return NaN;
+  const wall=Date.UTC(+a[1],a[2]-1,+a[3],+a[4],+a[5],+(a[6]||0));
+  return wall-zoneOff(wall-zoneOff(wall,tz),tz);
+}
+
+window.NAVI_TIME={DAYN,cityNow,clock,closeClock,hoursOf,spans,openState,apiStatus,departures,instantOf};
 })();

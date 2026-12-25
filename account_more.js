@@ -3,8 +3,7 @@
    1. Forgot password. A "Forgot password?" link under every sign in form (navi_api.js signForm), then the two steps of
       /api/auth/password/forgot {identifier} (a code is emailed; 202 whether or not the address has an account) and
       /api/auth/password/reset {identifier, code, new_password} (204; every device is signed out). Reset is by email only.
-      A link that lands with #reset (optionally #reset&email=..&code=..) opens it. A query string would not reach this page:
-      index.html's first script sends any unknown query key to the classic app.
+      A link that lands with #reset (optionally #reset&email=..&code=..) opens it.
    2. Settings > Personal information: verify the email or phone (/api/auth/verify/{email|phone}, then .../confirm {code}),
       and add or change the phone number (PUT /api/auth/phone {password, phone}).
    3. Saved places follow the account: GET/POST /api/saves, DELETE /api/saves/{id}. A save is kept by its record id, so only a
@@ -395,7 +394,8 @@
     if (!force && plansCache && Date.now() - plansAt < 60000) return plansCache;
     if (plansLoad) return plansLoad;
     plansLoad = api('/api/itineraries').then(r => {
-      plansCache = r.status === 200 && r.j && Array.isArray(r.j.items) ? r.j.items : []; plansAt = Date.now(); return plansCache;
+      if (r.status !== 200 || !r.j || !Array.isArray(r.j.items)) return null; // did not load: not kept, so it is asked again
+      plansCache = r.j.items; plansAt = Date.now(); return plansCache;
     }).finally(() => { plansLoad = null; });
     return plansLoad;
   }
@@ -416,12 +416,13 @@
     if (!signedIn()) { host.querySelectorAll('[data-amplans]').forEach(x => x.remove()); return; }
     if (host.querySelector('[data-amplans]')) return;
     plansDrawing = true;
-    let items = []; try { items = await accountPlans(); } finally { plansDrawing = false; }
-    if (!items.length || host.querySelector('[data-amplans]')) return;
-    const box = document.createElement('div'); box.className = 'amplans'; box.dataset.amplans = '1'; box.innerHTML = plansBlock(items);
-    // the page's empty state says there are no plans; with plans on the account it would be wrong
-    host.querySelectorAll(':scope>.empty,:scope>#pfMake').forEach(x => x.remove());
+    let items = null; try { items = await accountPlans(); } finally { plansDrawing = false; }
+    if ((items && !items.length) || host.querySelector('[data-amplans]')) return;
+    const box = document.createElement('div'); box.className = 'amplans'; box.dataset.amplans = '1'; if (items) box.innerHTML = plansBlock(items);
+    // the page's empty state says there are no plans; with plans on the account, or when they did not load, it would be wrong
+    host.querySelectorAll(items ? ':scope>.empty,:scope>#pfMake' : ':scope>.empty').forEach(x => x.remove());
     host.appendChild(box);
+    if (!items) { NAVI_SOCIAL.notLoaded(box, () => { box.remove(); drawPlans(); }); return; }
     const localCount = host.querySelectorAll('.pfplan:not([data-amplan])').length;
     const plab = document.getElementById('pfPlansLabel');
     if (plab) plab.textContent = 'Your plans (' + (localCount + items.length) + ')';
