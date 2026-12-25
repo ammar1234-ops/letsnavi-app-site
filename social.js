@@ -190,7 +190,12 @@
     } catch (e) { return { status: 0, j: null }; }
   }
   const failed = r => r.status !== 200 || !r.j;
-  const LOAD_ERR = '<div class="nvs-empty"><b>Did not load</b>Check your connection and try again.</div>';
+  const LOADING = '<div class="nvs-empty">Loading…</div>';
+  /* What did not load says so, with a button that asks again. "None yet" is said only when the server answered. */
+  function notLoaded(box, again) {
+    box.innerHTML = '<div class="nvs-empty" style="grid-column:1/-1"><b>Did not load.</b><button type="button" class="plgo" data-again style="margin-top:14px">Try again</button></div>';
+    box.querySelector('[data-again]').addEventListener('click', () => { box.innerHTML = LOADING; again(); });
+  }
   const avatar = p => { const n = (p && (p.display_name || p.username)) || '?';
     const ch = esc(n.charAt(0).toUpperCase());
     return `<span class="nvs-av">${p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" data-fb="${ch}" onerror="this.parentNode.textContent=this.dataset.fb||'?'">` : ch}</span>`; };
@@ -334,11 +339,15 @@
       if (!items.length) { list.innerHTML = '<div class="nvs-empty"><b>No comments yet</b>Start the conversation.</div>'; return; }
       list.innerHTML = orderCommentsWithReplies(items).map(({ c, isReply }) => row(c, isReply)).join('');
     };
-    const r = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`);
-    const all = r.status === 200 && r.j && Array.isArray(r.j.comments) ? r.j.comments : [];
-    if (r.status === 401) { list.innerHTML = '<div class="nvs-empty"><b>Sign in to see comments</b>Comments are for people with a LETSNAVI account.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; list.querySelector('[data-nvsin]').addEventListener('click', () => { s.close(); needSignIn(); }); }
-    else if (failed(r)) list.innerHTML = LOAD_ERR;
-    else renderList(all);
+    let all = [];
+    const loadAll = async () => {
+      const r = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`);
+      all = r.status === 200 && r.j && Array.isArray(r.j.comments) ? r.j.comments : [];
+      if (r.status === 401) { list.innerHTML = '<div class="nvs-empty"><b>Sign in to see comments</b>Comments are for people with a LETSNAVI account.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; list.querySelector('[data-nvsin]').addEventListener('click', () => { s.close(); needSignIn(); }); }
+      else if (failed(r)) notLoaded(list, loadAll);
+      else renderList(all);
+    };
+    await loadAll();
     list.addEventListener('click', async e => {
       const rb = e.target.closest('[data-reply]');
       if (rb) {
@@ -390,8 +399,8 @@
       const p = await api(`/api/moments/${encodeURIComponent(m.id)}/comments`, { method: 'POST', body: JSON.stringify({ text }) });
       if (p.status === 201 && p.j) {
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {}
-        all.push(p.j);
-        renderList(all);
+        if (list.querySelector('[data-again]')) await loadAll(); // the others never loaded: bring them all, not this one alone
+        else { all.push(p.j); renderList(all); }
         const inserted = list.querySelector(`[data-cid="${CSS && CSS.escape ? CSS.escape(String(p.j.id)) : p.j.id}"]`);
         if (inserted && inserted.scrollIntoView) inserted.scrollIntoView({ block: 'nearest' });
         else list.scrollTop = list.scrollHeight;
@@ -543,28 +552,33 @@
   async function activity() {
     const L = layer('Activity', paintCounts);
     if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Your activity lives here</b>Likes, comments, follows and the XP you earn. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
-    L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
-    const r = await api('/api/notifications?limit=50');
-    if (failed(r)) { L.body.innerHTML = LOAD_ERR; return; }
-    const all = Array.isArray(r.j.notifications) ? r.j.notifications : [];
-    if (!all.length) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Nothing yet</b>When people like, comment or follow, it shows here.</div>'; return; }
-    L.body.innerHTML = all.map(n => {
-      const who = n.actor ? `<b>${esc(n.actor.username)}</b> ` : '';
-      const rawPrev = n.text || n.preview || n.body || n.comment_text || n.snippet || (n.actor && n.title ? n.title : '');
-      const prev = rawPrev && /^\[\[voice:/.test(rawPrev) ? 'Voice message' : rawPrev;
-      const what = n.points ? `You earned ${n.points} XP${n.title ? ` at ${esc(n.title)}` : ''}` : n.title && !n.actor ? esc(n.title) : (WHAT[n.kind] || 'sent you an update');
-      return `<div class="nvs-row${n.read ? '' : ' unread'}">${n.actor ? avatar(n.actor) : '<span class="nvs-av">✦</span>'}<div class="t">${who}${what}${prev ? `<span style="display:block;color:var(--muted,#9b9ba1);font-size:13px;margin-top:2px">“${esc(String(prev).slice(0, 120))}”</span>` : ''}<small>${ago(n.created_at)}</small></div>${n.read ? '' : '<span class="u"></span>'}</div>`;
-    }).join('');
-    api('/api/notifications/read', { method: 'POST', body: JSON.stringify({ up_to: all[0].id }) });
+    L.body.innerHTML = LOADING;
+    const load = async () => {
+      const r = await api('/api/notifications?limit=50');
+      if (r.status === 401 && !signedIn()) { L.close(); activity(); return; } // the session ended: the way back in
+      if (failed(r)) { notLoaded(L.body, load); return; }
+      const all = Array.isArray(r.j.notifications) ? r.j.notifications : [];
+      if (!all.length) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Nothing yet</b>When people like, comment or follow, it shows here.</div>'; return; }
+      L.body.innerHTML = all.map(n => {
+        const who = n.actor ? `<b>${esc(n.actor.username)}</b> ` : '';
+        const rawPrev = n.text || n.preview || n.body || n.comment_text || n.snippet || (n.actor && n.title ? n.title : '');
+        const prev = rawPrev && /^\[\[voice:/.test(rawPrev) ? 'Voice message' : rawPrev;
+        const what = n.points ? `You earned ${n.points} XP${n.title ? ` at ${esc(n.title)}` : ''}` : n.title && !n.actor ? esc(n.title) : (WHAT[n.kind] || 'sent you an update');
+        return `<div class="nvs-row${n.read ? '' : ' unread'}">${n.actor ? avatar(n.actor) : '<span class="nvs-av">✦</span>'}<div class="t">${who}${what}${prev ? `<span style="display:block;color:var(--muted,#9b9ba1);font-size:13px;margin-top:2px">“${esc(String(prev).slice(0, 120))}”</span>` : ''}<small>${ago(n.created_at)}</small></div>${n.read ? '' : '<span class="u"></span>'}</div>`;
+      }).join('');
+      api('/api/notifications/read', { method: 'POST', body: JSON.stringify({ up_to: all[0].id }) });
+    };
+    await load();
   }
 
   /* ---- Messages */
   async function messages() {
     const L = layer('Messages', paintCounts);
     if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('messages') + '<b>Your messages live here</b>Talk with friends about where to go. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
-    L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
-    const r = await api('/api/conversations');
-    if (failed(r)) { L.body.innerHTML = LOAD_ERR; return; }
+    L.body.innerHTML = LOADING;
+    let r = await api('/api/conversations');
+    if (r.status === 401 && !signedIn()) { L.close(); messages(); return; } // the session ended: the way back in
+    while (failed(r)) { await new Promise(again => notLoaded(L.body, again)); r = await api('/api/conversations'); }
     const all = Array.isArray(r.j.conversations) ? r.j.conversations : [];
     if (!all.length) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('messages') + '<b>No messages yet</b>Open someone’s profile and tap Message to start a conversation.</div>'; return; }
     const kinds = { photo: 'Photo', post: 'Shared a post', place: 'Shared a place', profile: 'Shared a profile' };
@@ -854,16 +868,27 @@
         if (m) setReaction(m, '❤️', false);
       } else { lastTapId = mid; lastTapAt = now; }
     });
-    const r = await api(`/api/conversations/${encodeURIComponent(c.id)}/messages?limit=50`);
-    const msgs = r.status === 200 && r.j && Array.isArray(r.j.messages) ? r.j.messages.slice() : [];
-    if (msgs.length > 1 && new Date(msgs[0].created_at) > new Date(msgs[msgs.length - 1].created_at)) msgs.reverse();
-    box.innerHTML = msgs.length ? msgs.map(bubble).join('') : failed(r) ? LOAD_ERR : '<div class="nvs-empty">Say hello.</div>';
-    box.querySelectorAll('img,video').forEach(el => {
-      el.addEventListener('load', scrollEnd, { once: true });
-      el.addEventListener('loadedmetadata', scrollEnd, { once: true });
-    });
-    scrollEnd();
-    if (!failed(r)) api(`/api/conversations/${encodeURIComponent(c.id)}/read`, { method: 'POST' });
+    const msgs = [];
+    const load = async () => {
+      const r = await api(`/api/conversations/${encodeURIComponent(c.id)}/messages?limit=50`);
+      if (failed(r)) { notLoaded(box, load); return; }
+      const got = Array.isArray(r.j.messages) ? r.j.messages.slice() : [];
+      if (got.length > 1 && new Date(got[0].created_at) > new Date(got[got.length - 1].created_at)) got.reverse();
+      msgs.splice(0, msgs.length, ...got);
+      box.innerHTML = msgs.length ? msgs.map(bubble).join('') : '<div class="nvs-empty">Say hello.</div>';
+      box.querySelectorAll('img,video').forEach(el => {
+        el.addEventListener('load', scrollEnd, { once: true });
+        el.addEventListener('loadedmetadata', scrollEnd, { once: true });
+      });
+      scrollEnd();
+      api(`/api/conversations/${encodeURIComponent(c.id)}/read`, { method: 'POST' });
+    };
+    const addMsg = m => {
+      if (box.querySelector('[data-again]')) { load(); return; } // the chat never loaded: bring all of it, not this message alone
+      if (!msgs.length) box.innerHTML = '';
+      msgs.push(m); box.insertAdjacentHTML('beforeend', bubble(m));
+    };
+    await load();
     input.addEventListener('input', ready);
     if (mic) {
       voice = NAVI_VOICE.recorder({ form, note, send: async (blob, secs, name) => {
@@ -872,8 +897,7 @@
         try { const r2 = await fetch(`/api/conversations/${encodeURIComponent(c.id)}/voice`, { method: 'POST', body: fd, credentials: 'same-origin' }); p = { status: r2.status, j: await r2.json().catch(() => null) }; }
         catch (x) { p = { status: 0, j: null }; }
         if (p.status === 201 && p.j) {
-          if (!msgs.length) box.innerHTML = '';
-          msgs.push(p.j); box.insertAdjacentHTML('beforeend', bubble(p.j)); scrollEnd(); return '';
+          addMsg(p.j); scrollEnd(); return '';
         }
         return p.status === 401 ? 'Sign in again to send this.' : p.status === 413 ? 'That voice message is too long.' : p.status === 429 ? 'Too many messages this hour. Wait and try again.'
           : p.status === 503 ? 'Voice messages are not available right now. Try again soon.' : p.status === 409 ? errDetail(p.j, 'Choose a username first.') : 'Your voice message did not send. Try again.';
@@ -906,8 +930,7 @@
       sending = false;
       if (p.status === 201 && p.j) {
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.notify('success'); } catch (err) {}
-        if (!msgs.length) box.innerHTML = '';
-        msgs.push(p.j); box.insertAdjacentHTML('beforeend', bubble(p.j));
+        addMsg(p.j);
         const lastMedia = box.lastElementChild && box.lastElementChild.querySelector('img,video');
         if (lastMedia) { lastMedia.addEventListener('load', scrollEnd, { once: true }); lastMedia.addEventListener('loadedmetadata', scrollEnd, { once: true }); }
         scrollEnd(); if (input.value.trim() === text) input.value = '';
@@ -991,17 +1014,19 @@
 
   /* ---- Community's own feeds (the page showed "No posts yet" whatever was posted): Trending is the city's public moments (for you when
      signed in, the public preview when not), Friends is the people you follow, Nearby is five miles around a center you pick. Each draws
-     the same posts as a feed, with the same buttons. Returns how many it drew, so the page keeps its empty state when there are none. */
+     the same posts as a feed, with the same buttons. Returns how many it drew, so the page keeps its empty state when there are none, and
+     null when they did not load, so the page never calls that none. */
   async function feedInto(box, kind, market, center) {
     let r;
     if (kind === 'following' || kind === 'friends') { if (!signedIn()) return 0; r = await api('/api/community/following?limit=20'); }
     else if (kind === 'nearby') { if (!center || !signedIn()) return 0; r = await api('/api/community/nearby', { method: 'POST', body: JSON.stringify({ longitude: center[0], latitude: center[1], limit: 20 }) }); }
     else r = await api(signedIn() ? `/api/community/for-you?limit=20&market_slug=${encodeURIComponent(market)}` : `/api/community/preview?market_slug=${encodeURIComponent(market)}`);
-    const moments = r && r.status === 200 && r.j && Array.isArray(r.j.moments) ? r.j.moments.filter(m => m && m.photo_url) : [];
+    if (failed(r) || !Array.isArray(r.j.moments)) return null;
+    const moments = r.j.moments.filter(m => m && m.photo_url);
     if (!moments.length || !box.isConnected) return 0;
     const feed = document.createElement('div'); feed.className = 'nvs-feed'; feed.innerHTML = moments.map(card).join('');
     box.appendChild(feed); wire(feed, moments); return moments.length;
   }
 
-  window.NAVI_SOCIAL = { covers, openFeed, comments, activity, messages, thread, compose, feedInto, report, block, menu, sheet, said, shrink, signedIn, needSignIn, icons: I };
+  window.NAVI_SOCIAL = { covers, notLoaded, openFeed, comments, activity, messages, thread, compose, feedInto, report, block, menu, sheet, said, shrink, signedIn, needSignIn, icons: I };
 })();

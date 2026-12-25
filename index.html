@@ -4705,12 +4705,18 @@ PAGES.community=()=>{
   if($('cmUseMap'))$('cmUseMap').onclick=()=>{const c=map.getCenter();cmCenter=[c.lng,c.lat];PAGES.community();toast('Center set to where the map is pointing.');};
   if(cmCenter)cmFeed(body,'nearby',m,cmCenter);
 };
-/* Community's posts, from the same feeds as the app's own Community (social.js feedInto); the empty state stays only when there are none.
+/* Community's posts, from the same feeds as the app's own Community (social.js feedInto); the empty state shows only when there are none,
+   and posts that did not load say so.
    Each load draws into its own holder: a tab changed while it loads replaces the page, the holder goes with it, and nothing lands late. */
 function cmFeed(body,kind,m,center){
   if(!window.NAVI_SOCIAL||!NAVI_SOCIAL.feedInto)return;
-  const host=document.createElement('div');body.appendChild(host);
-  NAVI_SOCIAL.feedInto(host,kind,m,center).then(n=>{if(n&&host.isConnected)body.querySelectorAll('.cmempty,.cmcard').forEach(e=>e.remove());}).catch(()=>{});
+  const host=document.createElement('div'),box=body.querySelector('.cmempty'),none=box.innerHTML;body.appendChild(host);
+  box.innerHTML='<p style="margin:0">Loading…</p>';
+  NAVI_SOCIAL.feedInto(host,kind,m,center).catch(()=>null).then(n=>{if(!host.isConnected)return;
+    if(n)body.querySelectorAll('.cmempty,.cmcard').forEach(e=>e.remove());
+    else if(n===0)box.innerHTML=none;
+    else{box.innerHTML='<h4 style="margin-top:0">Did not load.</h4><button type="button" class="plgo">Try again</button>';box.querySelector('button').addEventListener('click',()=>PAGES.community());}
+  });
 }
 PAGES.wallet=()=>{
   const m=cityOf();document.querySelectorAll('.wlcity').forEach(e=>e.textContent=title(nice(m)));

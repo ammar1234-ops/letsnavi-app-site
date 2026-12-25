@@ -831,8 +831,8 @@
     const loadFriends = async () => {
       if (friendsCache) return friendsCache;
       const r = await req('/api/friends');
-      friendsCache = (r.status === 200 && r.j && Array.isArray(r.j.friends)) ? r.j.friends : [];
-      return friendsCache;
+      if (r.status !== 200 || !r.j || !Array.isArray(r.j.friends)) return null; // did not load: not kept, so it is asked again
+      return (friendsCache = r.j.friends);
     };
     const pickFriends = async () => {
       const sh = S().sheet('Tag friends');
@@ -843,8 +843,9 @@
       </div>`);
       const q = sh.el.querySelector('input'), listEl = sh.el.querySelector('.ig-tag-list');
       sh.el.querySelector('[data-done-tags]').addEventListener('click', () => sh.close());
-      const friends = await loadFriends();
+      let friends = null;
       const drawList = () => {
+        if (!friends) return;
         if (!friends.length) { listEl.innerHTML = '<p class="nst-none">No friends yet. Follow each other to tag friends in posts.</p>'; return; }
         const term = q.value.trim().replace(/^@/, '').toLowerCase();
         const shown = term ? friends.filter(p => (p.username || '').toLowerCase().includes(term) || (p.display_name || '').toLowerCase().includes(term)) : friends;
@@ -854,7 +855,8 @@
           return `<button type="button" class="ig-friend-row" data-fid="${esc(p.id)}" aria-pressed="${on ? 'true' : 'false'}"><span><b>${esc(p.display_name || p.username)}</b><small>@${esc(p.username)}</small></span><span class="ig-friend-chk">${on ? '✓' : ''}</span></button>`;
         }).join('');
       };
-      drawList();
+      const load = async () => { friends = await loadFriends(); if (friends) drawList(); else S().notLoaded(listEl, load); };
+      load();
       q.addEventListener('input', drawList);
       listEl.addEventListener('click', e => {
         const row = e.target.closest('[data-fid]'); if (!row) return;
@@ -1036,7 +1038,7 @@
         const capText = cap.value.trim();
         const mentionMatches = capText.match(/@([a-zA-Z0-9._]{2,30})/g);
         if (mentionMatches && mentionMatches.length) {
-          const friends = await loadFriends();
+          const friends = await loadFriends() || [];
           mentionMatches.forEach(tok => {
             const uname = tok.slice(1).toLowerCase();
             const match = friends.find(f => String(f.username || '').toLowerCase() === uname);

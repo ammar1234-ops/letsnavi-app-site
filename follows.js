@@ -19,6 +19,7 @@
       return { status: r.status, j };
     } catch (e) { return { status: 0, j: null }; }
   }
+  const notLoaded = (box, again) => S().notLoaded(box, again); // "Did not load." with Try again (social.js)
   const detail = (r, fallback) => { const d = r && r.j && r.j.detail; return typeof d === 'string' ? d : (d && d.message) || fallback; };
   const askUsername = () => { said('Choose a username first.'); try { window.NAVI_SETTINGS && NAVI_SETTINGS.username && NAVI_SETTINGS.username(); } catch (e) {} };
   const BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -136,7 +137,8 @@
     document.querySelector('.nvs-sheet [data-x]')?.click(); // a sheet (Comments) sits above this page and would hide it
     const L = layer('Profile'); L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
     const r = await api(`/api/people/${encodeURIComponent(id)}`);
-    if (r.status !== 200 || !r.j) { L.body.innerHTML = `<div class="nvs-empty"><b>Profile not available</b>${r.status === 404 ? 'This person is not on LETSNAVI or you cannot see them.' : 'Check your connection and try again.'}</div>`; return; }
+    if (r.status === 404) { L.body.innerHTML = '<div class="nvs-empty"><b>Profile not available</b>This person is not on LETSNAVI or you cannot see them.</div>'; return; }
+    if (r.status !== 200 || !r.j) { notLoaded(L.body, () => { L.close(); open(id); }); return; }
     const p = r.j; ids.set(String(p.username).toLowerCase(), String(p.id));
     if (p.is_me) { L.close(); document.querySelectorAll('.nvs-layer').forEach(x => x.remove()); document.querySelector('nav.tabs [data-tab="profile"]')?.click(); return; }
     L.el.querySelector('.nvs-top h2').textContent = p.username ? `@${p.username}` : 'Profile';
@@ -192,7 +194,8 @@
     let list = r.status === 200 && r.j && Array.isArray(r.j.moments) ? r.j.moments : [];
     if (tab === 'orbits') list = list.filter(m => /\.(mp4|mov|m4v|webm)(\?|$)|[?&]media=video\b/i.test(m.photo_url || ''));
     if (!box.isConnected) return;
-    if (!list.length) { box.innerHTML = `<div class="nvs-empty" style="grid-column:1/-1">${r.status === 200 ? (tab === 'tagged' ? 'No tagged posts yet.' : tab === 'orbits' ? 'No Orbits yet.' : 'No posts yet.') : 'Posts did not load. Try again.'}</div>`; return; }
+    if (r.status !== 200) { notLoaded(box, () => grid(box, p, tab)); return; }
+    if (!list.length) { box.innerHTML = `<div class="nvs-empty" style="grid-column:1/-1">${tab === 'tagged' ? 'No tagged posts yet.' : tab === 'orbits' ? 'No Orbits yet.' : 'No posts yet.'}</div>`; return; }
     box.innerHTML = list.map((m, i) => {
       const vid = !!(m.photo_url && /\.(mp4|mov|m4v|webm)(\?|$)/i.test(m.photo_url));
       const media = vid
@@ -239,10 +242,11 @@
       tabs.forEach(b => {
         const k = b.dataset.ctab;
         b.setAttribute('aria-selected', k === tab ? 'true' : 'false');
-        b.textContent = `${num(lists[k].length)} ${k === 'followers' ? 'followers' : 'following'}`;
+        b.textContent = lists[k] ? `${num(lists[k].length)} ${k}` : k === 'followers' ? 'Followers' : 'Following';
       });
+      if (!lists[tab]) { notLoaded(L.body, load); return; }
       const q = input.value.trim().toLowerCase().replace(/^@/, '');
-      const src = lists[tab] || [];
+      const src = lists[tab];
       const shown = q ? src.filter(p => (p.username || '').toLowerCase().includes(q) || (p.display_name || '').toLowerCase().includes(q)) : src;
       if (!shown.length) {
         L.body.innerHTML = `<div class="nvs-empty">${q ? `No one matching “${esc(q)}”.` : (tab === 'followers' ? 'No followers yet.' : 'Not following anyone yet.')}</div>`;
@@ -274,15 +278,17 @@
       }
     });
     L.body.innerHTML = '<div class="nvs-empty">Loading…</div>';
-    const id = encodeURIComponent(person.id);
-    const [meRes, flRes, fgRes] = await Promise.all([api('/api/people/me'), api(`/api/people/${id}/followers`), api(`/api/people/${id}/following`)]);
-    if (!L.el.isConnected) return;
-    myId = meRes.status === 200 && meRes.j && meRes.j.id ? String(meRes.j.id) : null;
-    isMine = !!(myId && String(person.id) === myId);
-    lists.followers = flRes.status === 200 && flRes.j && Array.isArray(flRes.j.people) ? flRes.j.people : [];
-    lists.following = fgRes.status === 200 && fgRes.j && Array.isArray(fgRes.j.people) ? fgRes.j.people : [];
-    [...lists.followers, ...lists.following].forEach(p => { if (p && p.id) byId.set(String(p.id), p); });
-    render();
+    const id = encodeURIComponent(person.id), got = r => r.status === 200 && r.j && Array.isArray(r.j.people) ? r.j.people : null; // null: did not load
+    async function load() {
+      const [meRes, flRes, fgRes] = await Promise.all([api('/api/people/me'), api(`/api/people/${id}/followers`), api(`/api/people/${id}/following`)]);
+      if (!L.el.isConnected) return;
+      myId = meRes.status === 200 && meRes.j && meRes.j.id ? String(meRes.j.id) : null;
+      isMine = !!(myId && String(person.id) === myId);
+      lists.followers = got(flRes); lists.following = got(fgRes);
+      [...(lists.followers || []), ...(lists.following || [])].forEach(p => { if (p && p.id) byId.set(String(p.id), p); });
+      render();
+    }
+    await load();
   }
 
   /* ---- @mention autocomplete for captions & comments from following/followers */
@@ -393,20 +399,25 @@
       let html = '';
       if (incoming.length) html += `<div class="nvf-sec">Follow requests</div>` + incoming.map(p => personRow(p, '<button type="button" class="nvf-btn" data-accept>Accept</button><button type="button" class="nvf-btn on" data-decline>Decline</button>')).join('');
       if (friends.length) html += `<div class="nvf-sec">Friends</div>` + friends.map(p => personRow(p, right(opts.forMessage ? 'Message' : 'View'))).join('');
+      const lost = fr.status !== 200 || (!opts.forMessage && rq.status !== 200);
+      if (!html && lost) { notLoaded(body, home); return; }
       body.innerHTML = html || `<div class="nvs-empty">${NAVI_FOLK.html('friends')}<b>${opts.forMessage ? 'Who do you want to message?' : 'Find people you know'}</b>Search for a username above.</div>`;
+      if (lost) { const box = document.createElement('div'); body.appendChild(box); notLoaded(box, home); }
     };
     let t = 0, seq = 0;
     input.addEventListener('input', () => {
       clearTimeout(t); const q = input.value.trim().replace(/^@/, '');
       if (q.length < 2) { seq++; home(); return; }
-      t = setTimeout(async () => {
+      const search = async () => {
         const mine = ++seq; body.innerHTML = '<div class="nvs-empty">Searching…</div>';
         const r = await api(`/api/people?query=${encodeURIComponent(q)}`); if (mine !== seq) return;
         if (r.status === 429) { body.innerHTML = '<div class="nvs-empty">Too many searches. Wait a minute and try again.</div>'; return; }
-        const list = r.status === 200 && r.j && Array.isArray(r.j.people) ? r.j.people : [];
+        const list = r.status === 200 && r.j && Array.isArray(r.j.people) ? r.j.people : null;
+        if (!list) { notLoaded(body, search); return; }
         remember(list);
         body.innerHTML = list.length ? list.map(p => personRow(p, right(opts.forMessage ? 'Message' : 'View'))).join('') : `<div class="nvs-empty">No one called “${esc(q)}”.</div>`;
-      }, 280);
+      };
+      t = setTimeout(search, 280);
     });
     home(); setTimeout(() => input.focus(), 250);
   }
