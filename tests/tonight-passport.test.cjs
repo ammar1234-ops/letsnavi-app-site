@@ -82,3 +82,4 @@ test('both load after what they use', () => {
   assert.ok(i('people.js') < i('tonight.js') && i('weather.js') < i('tonight.js') && i('wallet.js') < i('passport.js'));
 });
 test('an answer that comes late never replaces a newer one', () => assert.match(read('tonight.js'), /^\s*if \(mine !== run\) return;/m));
+test('every postcard button can be reached: the sheet scrolls when it is taller than the screen', () => assert.match(read('postcard.js'), /\.nvpc\{[^}]*min-height:0;overflow:auto/));
