@@ -370,8 +370,7 @@ test('a failed upload gives every button back', async () => {
 test('a failed posts request keeps the posts and the saved copy, and tries again next time', async () => {
   for (const saved of [[{ id: 'm1', photo_url: '/1.jpg' }], undefined]) {
     const p = page(), pg = new p.El(); pg.html = '<div class="pgin">'; p.ids.set('pgProfile', pg);
-    ['pfsAv', 'pfsGrid', 'pfsPosts', 'pfsFollowers', 'pfsFollowing', 'pfsName', 'pfsUser', 'pfsBio', 'pfsXp', 'pfsAct'].forEach(id => p.ids.set(id, new p.El()));
-    p.ids.get('pfsXp').html = '<b>';
+    ['pfsAv', 'pfsGrid', 'pfsPosts', 'pfsFollowers', 'pfsFollowing', 'pfsName', 'pfsUser', 'pfsBio', 'pfsAct'].forEach(id => p.ids.set(id, new p.El()));
     p.stored.set('atlas.profCache.v1', JSON.stringify({ me: { id: ME, username: 'al' }, moments: saved }));
     p.answer('/api/people/' + ME, [200, { moment_count: 1 }]); p.answer('/api/people/me', [200, { id: ME, username: 'al' }]); p.answer('/moments?', [500]);
     p.load('profile_social.js'); await p.wait(10);

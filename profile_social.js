@@ -33,10 +33,8 @@
   .pfsname{margin:16px 0 0;min-width:0}
   .pfsname h1{margin:0;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pfsname .u{display:block;color:var(--muted,#9b9ba1);font-size:14px;margin-top:2px;overflow-wrap:anywhere}
-  .pfsxp[hidden],.pfsname p[hidden]{display:none}
+  .pfsname p[hidden]{display:none}
   .pfsname p{margin:10px 0 0;color:var(--text-body,#e8e8e8);font-size:15px;line-height:1.45;overflow-wrap:anywhere}
-  .pfsxp{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);font:600 13px/1 var(--mono,"Roboto Mono",monospace);color:var(--text,#fff)}
-  .pfsxp i{color:var(--red,#ff1238);font-style:normal}
   .pfsact{display:flex;gap:10px;margin:18px 0 0}
   .pfsact .plgo{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none;border-radius:999px}
   .pfstabs{display:grid;grid-template-columns:1fr 1fr;margin:22px 0 2px;border-bottom:1px solid var(--line-2,#2a2c33)}
@@ -80,7 +78,7 @@
   social.innerHTML = `<div class="pfstop"><span class="cmeye">PROFILE</span><span class="pfstr"><button type="button" class="pfgear pfmsg" data-topmsg aria-label="Messages">${(window.NAVI_SOCIAL && NAVI_SOCIAL.icons && NAVI_SOCIAL.icons.send) || "Messages"}</button><button type="button" class="pfgear pfedit" data-topedit hidden>Edit profile</button><button type="button" class="pfgear" data-topset aria-label="Settings">${GEAR}</button></span></div>
     <div class="pfsme"><div class="pfsav" id="pfsAv">N</div>
       <div class="pfsnums"><div><b id="pfsPosts">0</b><span>Posts</span></div><div role="button" tabindex="0" data-conn="followers" style="cursor:pointer"><b id="pfsFollowers">0</b><span>Followers</span></div><div role="button" tabindex="0" data-conn="following" style="cursor:pointer"><b id="pfsFollowing">0</b><span>Following</span></div></div></div>
-    <div class="pfsname"><h1 id="pfsName">Your profile</h1><span class="u" id="pfsUser"></span><p id="pfsBio" hidden></p><span class="pfsxp" id="pfsXp" hidden><i>✦</i><b></b> XP</span></div>
+    <div class="pfsname"><h1 id="pfsName">Your profile</h1><span class="u" id="pfsUser"></span><p id="pfsBio" hidden></p></div>
     <div class="pfsact" id="pfsAct"></div>
     <div class="pfstabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-t="moments">${GRID}Posts</button><button type="button" role="tab" aria-selected="false" data-t="tagged">${TAG}Tagged</button></div>
     <div class="pfsgrid" id="pfsGrid"></div>`;
@@ -136,14 +134,12 @@
   }
   function paintPage(p) {
     $('pfsPosts').textContent = num(p.moment_count); $('pfsFollowers').textContent = num(p.follower_count); $('pfsFollowing').textContent = num(p.following_count);
-    if (p.show_xp && p.xp != null) { $('pfsXp').hidden = false; $('pfsXp').querySelector('b').textContent = num(p.xp); }
-    else { $('pfsXp').hidden = true; }
   }
   function signedOut() {
     me = null; lastLoadAt = 0; writeProfCache(null);
     $('pfsAv').classList.remove('mine'); $('pfsAv').removeAttribute('role'); $('pfsAv').removeAttribute('tabindex'); $('pfsAv').textContent = 'N'; $('pfsAv').dataset.has = ''; $('pfsName').textContent = 'Your profile';
-    $('pfsUser').textContent = 'Sign in to post moments, follow people and earn XP.';
-    $('pfsBio').hidden = true; $('pfsXp').hidden = true;
+    $('pfsUser').textContent = 'Sign in to post moments, follow people and earn badges.';
+    $('pfsBio').hidden = true;
     ['pfsPosts', 'pfsFollowers', 'pfsFollowing'].forEach(id => { $(id).textContent = '0'; });
     social.querySelector('[data-topedit]').hidden = true;
     $('pfsAct').innerHTML = '<button type="button" class="plgo" data-signin>Sign in</button>';
