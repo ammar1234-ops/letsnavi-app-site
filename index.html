@@ -122,8 +122,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .app iframe{width:100%;height:100%;border:0;background:#000}
   .app .back{position:absolute;top:10px;left:10px;z-index:2}
   .app .loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--red);font-family:var(--mono);font-size:12px;letter-spacing:.24em;pointer-events:none}
-  /* NAVI's city tour: the crowd, the holographic card, the tour controls. */
-  #crowd{position:fixed;inset:0;z-index:2;pointer-events:none}
+  /* NAVI's city tour: the holographic card, the tour controls. */
   .holo{position:fixed;z-index:6;left:0;top:0;width:min(330px,calc(100vw - 32px));pointer-events:none;opacity:0;transform-origin:50% 100%;
     transition:opacity .45s ease;font-family:var(--pixel);color:#ffffff}
   .holo.on{opacity:1}
@@ -139,7 +138,8 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .holo pre{margin:0;white-space:pre-wrap;font-family:var(--font-mono);font-size:12px;line-height:1.55;min-height:7.8em;text-shadow:none}
   .holo pre b{color:#fff;font-weight:700} .holo pre i{font-style:normal;font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--accent)}
   .holo .cur{display:inline-block;width:7px;height:13px;background:var(--accent);vertical-align:-2px;animation:blink var(--motion-blink) steps(2) infinite}
-  .holo .stem{position:absolute;left:50%;bottom:-38px;width:1px;height:38px;background:linear-gradient(var(--accent),transparent)}
+  /* the stem hangs over the stop's pin: cardscene.js sets --stem */
+  .holo .stem{position:absolute;left:var(--stem,50%);bottom:-38px;width:1px;height:38px;background:linear-gradient(var(--accent),transparent)}
   .tourbar{position:fixed;z-index:7;left:50%;top:176px;transform:translateX(-50%);display:none;gap:8px;align-items:center;padding:6px 8px}
   body.touring .tourbar{display:flex}
   .tourbar .label{white-space:nowrap} .tourbar .btn{padding:6px 12px;font-size:13px}
@@ -699,7 +699,7 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .plwatch{display:flex;align-items:center;justify-content:center;gap:8px}
 
   .holo .shots{height:176px}
-  /* On a phone the tour card is compact so a clear gap stays between it and the chat bar for the place's crowd and scene (Ammar, 23 Nov 2026). */
+  /* On a phone the tour card is compact so a clear gap stays between it and the chat bar for the place's pin and scene (Ammar, 23 Nov 2026). */
   @media (max-height:900px){.holo .shots{height:110px}.holo .bars{height:28px;margin-top:6px}.holo pre{min-height:0}}
   .holo.tight .shots{height:78px}.holo.tight .shots .cap{padding-top:14px}
   /* See more on the tour card: the listing card's own button (listing.js .lbtns .lmore), the only thing on the card that takes a tap. Its place is
@@ -708,9 +708,6 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   .holo .lmore{min-height:26px}.holo.on .lbtns.ready .lmore{pointer-events:auto}
   /* the whole tour card opens its listing once it has finished typing (Ammar, 23 Nov 2026) */
   .holo.on .frame.tap{pointer-events:auto;cursor:pointer}
-  /* the place's live scene, inside the card so a phone always sees it */
-  .holoscene{display:none;position:absolute;left:0;right:0;top:0;height:118px;margin:0;z-index:3;pointer-events:none;border:0;background:none}
-  .holo.hasscene .holoscene{display:block}
   .holo .shots .cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:30px 12px 10px;background:linear-gradient(180deg,transparent,rgba(10,10,10,.92));font-family:var(--mono)}
   .holo .shots .cap b{display:block;font-size:17px;font-weight:700;color:#fff;letter-spacing:-.2px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
   .holo .shots .cap span{display:block;margin-top:2px;font-size:12px;color:#ececee}
@@ -1319,7 +1316,6 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
     html[data-theme=light] .tabs button[aria-current=page]:hover{color:var(--red-text)}
   }
   html[data-theme=light] .plmap{border:1px solid rgba(17,18,22,.12);background:#f6f6f8}
-  html[data-theme=light] .holoscene{border:0;background:none}
   html[data-theme=light] .holo .shots .cap{background:linear-gradient(180deg,transparent,rgba(255,255,255,.94))}
   html[data-theme=light] .holo .shots .cap b{color:#111216;text-shadow:0 1px 8px rgba(255,255,255,.6)}
   html[data-theme=light] .holo .shots .cap span{color:#2b2d36}
@@ -1742,9 +1738,8 @@ html body #toast{z-index:95}
   <div class="say" id="ansSay"></div>
   <ol id="ansList"></ol>
 </section>
-<canvas id="crowd" aria-hidden="true"></canvas>
 <div class="tourresume" id="tourResume" hidden><button id="trGo"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M7 5v14l12-7z"/></svg>Resume tour</button><button id="trEnd" aria-label="End the tour">End</button></div>
-<div class="holo" id="holo" aria-live="polite"><div class="frame"><div class="hd"><span><i class="spk">✦</i> NAVI // SCAN</span><span id="holoIdx">1/5</span></div><div class="shots" id="holoShots" hidden></div><canvas class="holoscene" id="holoScene" aria-hidden="true"></canvas><pre id="holoTxt"></pre><div id="holoBars"></div><div class="lbtns"><button data-more="1" class="lmore" id="holoMore">See more</button></div></div><div class="stem"></div></div>
+<div class="holo" id="holo" aria-live="polite"><div class="frame"><div class="hd"><span><i class="spk">✦</i> NAVI // SCAN</span><span id="holoIdx">1/5</span></div><div class="shots" id="holoShots" hidden></div><pre id="holoTxt"></pre><div id="holoBars"></div><div class="lbtns"><button data-more="1" class="lmore" id="holoMore">See more</button></div></div><div class="stem"></div></div>
 <nav class="tabs" aria-label="LETSNAVI"><button data-tab="explore" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</button><button data-tab="community"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5M11 19c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5"/></svg>Community</button><button data-tab="navi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>NAVI</button><button data-tab="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/></svg>Wallet</button><button data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></svg>Profile</button></nav>
 
 <section class="page" id="pgCommunity" aria-label="Community" hidden>
@@ -1844,7 +1839,7 @@ html body #toast{z-index:95}
 <script src="auth_state.js?v=20261224-sweep1"></script>
 <script src="demo.js?v=0a7a0853"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="tour_core.js?v=20261224-errand1"></script>
+<script src="tour_core.js?v=20261224-tour1"></script>
 <!-- The start city's places, or every city's (see NAVI_START in <head>). Written here so it still runs before the app script, as data.js did. -->
 <script>document.write('<script src="'+window.NAVI_DATA_URL+'"><\/script>');</script>
 <!-- If a city's file did not arrive, every city's places instead, so the map still works. -->
@@ -2315,7 +2310,7 @@ map.on('load',()=>{
   // the other cities' places arrive after the start city's pins (enterCity); at the latest 8 s from here
   if(!placesAll)setTimeout(()=>whenIdle(()=>placesFor(null),2000),8000);
 });
-['mousedown','touchstart','wheel'].forEach(e=>map.getCanvasContainer().addEventListener(e,()=>{touched=true;setOrbit(false);if(tourAt>=0)pauseTour();},{passive:true}));
+['mousedown','touchstart','wheel'].forEach(e=>map.getCanvasContainer().addEventListener(e,()=>{touched=true;setOrbit(false);if(tourAt>=0){touchedPin=fpAt[0];touchedAt=Date.now();pauseTour();}},{passive:true}));
 
 /* HUD readouts */
 const $=id=>document.getElementById(id);
@@ -3298,8 +3293,12 @@ function ask(raw,box,noTour,waited){
    busy, fade in and out per view of each location, have a holographic card
    come up, type some facts, AI code terminal style, letter by letter").
    Busy is read from each place's review signal (the data this map holds);
-   live crowd counts plug in here when the API serves them. */
-let tourRun=0,tourStops=[],tourAt=-1,tourTimer=0,tourDue=0,holoCur=null,tourFocus=null,crowdFolk=[],crowdOn=0,crowdAt=null,holoAt=null,scene=null,sceneA=0,sceneT=0;
+   live crowd counts plug in here when the API serves them.
+   Since 24 Dec 2026 a stop shows exactly what a tapped pin shows: its lit pin with the place's scene beside it, drawn by cardscene.js at the
+   screen's full sharpness, on the calm map (Ammar: "when you are doing a tour, the animations come out blurry. But when you actually click
+   the pin, the animation is able to fully load and it isn't blurry. Fix this inconsistency."). The crowd is the card's CROWD line; the up to
+   48 tiny walkers drawn round and over the scene are gone. */
+let tourRun=0,tourStops=[],tourAt=-1,tourTimer=0,tourDue=0,holoCur=null,holoAt=null;
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const BUSY=r=>r>=4000?'PACKED':r>=1500?'BUSY':r>=500?'STEADY':'QUIET';
 /* Tap a pin (Ammar, 19 Nov): the camera flies to it and everything else fades;
@@ -3307,12 +3306,16 @@ const BUSY=r=>r>=4000?'PACKED':r>=1500?'BUSY':r>=500?'STEADY':'QUIET';
 let focusSaved=null;
 function pitchFor(z){return z<=12.3?0:Math.min(72,(z-12.3)*21);}
 const EV_FADE=['events-glow','events-ping','events-ping2'];
+const dimRings=()=>EV_FADE.forEach(l=>map.getLayer(l)&&map.setPaintProperty(l,l==='events-glow'?'circle-opacity':'circle-stroke-opacity',0.08));
+// how close in, and how tilted, one place is seen: a tapped pin and every stop of the tour, so the scene beside the pin is the same size in both
+const CLOSE_UP={zoom:17,pitch:62};
 function focusOn(p,xy){
   if(!focusSaved)focusSaved={center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()};
+  tourPin=null; // the tapped pin has taken the light already (pins.js, dbpins.js): the tour it ends has nothing to put out
   touched=true;setOrbit(false);if(tourAt>=0)pauseTour();
   try{focusPins(p.pid!=null?p.pid:'__none__',true);}catch(e){console.error(e);}
-  if(map.isStyleLoaded())EV_FADE.forEach(l=>map.getLayer(l)&&map.setPaintProperty(l,l==='events-glow'?'circle-opacity':'circle-stroke-opacity',0.08));
-  flyFlat({center:xy,zoom:Math.max(17,map.getZoom()),pitch:62,bearing:map.getBearing(),padding:viewPad(true),speed:1.8});
+  dimRings();
+  flyFlat({center:xy,zoom:Math.max(CLOSE_UP.zoom,map.getZoom()),pitch:CLOSE_UP.pitch,bearing:map.getBearing(),padding:viewPad(true),speed:1.8});
 }
 /* The event rings at rest: out in Metro mode (nothing pulses over a pin in shadow), else as the map draws them. With motion on, ping() below
    sets them again every frame by the same rule. */
@@ -3335,13 +3338,18 @@ const CALM=[['bg','background-color','#383E40','#121214'],['water','fill-color',
 // light: the ground goes whiter instead of darker; the halo and the border are lighter to start with
 const CALM_L=[['bg','background-color','#EAECE7','#FAF9F7'],['water','fill-color',GROUND.light.water,GROUND.light.calmWater],['water-over','fill-color',GROUND.light.water,GROUND.light.calmWater],['land-park','fill-color',GROUND.light.park,GROUND.light.calmPark],['landuse','fill-color','#E1E5DB','#F7F6F3']];
 let calmed=false,fpAt=[null,false]; // kept so a theme switch can set the same state again (mapTheme)
+/* The pin with the light on it. A finger on the map pauses the tour, and so puts its pin out, before the tap itself is read: for that tap
+   the pin still counts as lit. */
+let touchedPin=null,touchedAt=0;
+const litPin=()=>touchedPin!=null&&Date.now()-touchedAt<1000?touchedPin:fpAt[0];
 function calm(on){
   calmed=!!on;const lt=LT();
   for(const [id,prop,red,grey] of lt?CALM_L:CALM)if(map.getLayer(id))map.setPaintProperty(id,prop,on?grey:red);
   const set=(id,prop,v)=>{if(map.getLayer(id))map.setPaintProperty(id,prop,v);};
   set('clusters','circle-opacity',on?0.1:1);set('clusters','circle-stroke-opacity',on?0.1:1);set('cluster-count','text-opacity',on?0.1:1);
   const off=on&&!(metroOn&&fpAt[0]==='__none__'); // in Metro mode NAVI's numbered answers still show over the shadow
-  set('hits-halo','circle-opacity',off?0:lt?0.11:0.22);set('hits-ring','circle-stroke-opacity',off?0:1);
+  // the answer's number goes with its ring: it was drawn over the lit pin's icon
+  set('hits-halo','circle-opacity',off?0:lt?0.11:0.22);set('hits-ring','circle-stroke-opacity',off?0:1);set('hits-num','text-opacity',off?0:1);
   set('country','line-opacity',on?0.1:lt?['interpolate',['linear'],['zoom'],1,0.5,6,0.3]:['interpolate',['linear'],['zoom'],1,0.9,6,0.5]);
 }
 /* The ground under the pins (glow, shadow, foot), faded with them. Light: the glow at half and a light shadow. */
@@ -3352,7 +3360,7 @@ function pinGround(pid,listing){
 }
 /* In Metro mode a tap on the map is for a line or a stop. A pin answers only when it is the one lit, or one of NAVI's numbered answers. */
 function pinsAway(e,pid){
-  if(!metroOn||(pid!=null&&fpAt[0]===pid))return false;
+  if(!metroOn||(pid!=null&&litPin()===pid))return false;
   const p=e&&e.point;if(!p||!map.getLayer('hits-ring'))return true;
   return !map.queryRenderedFeatures([[p.x-16,p.y-16],[p.x+16,p.y+16]],{layers:['hits-ring']}).length;
 }
@@ -3368,6 +3376,20 @@ function focusPins(pid,listing){
   pinGround(pid,listing);
   map.setPaintProperty('heat','heatmap-opacity',pid==null?HEAT_OP:listing?0:0.35);
   calm(pid!=null&&!!listing);
+}
+/* A stop of the tour takes the light as a tapped pin does, from the start of its flight: its pin stands alone in front (pins.js and dbpins.js
+   hold), every other pin and name, the rings and the heat step back, and the ground goes calm. tourPin is the pin the tour lit; it is put
+   out when the tour leaves, unless another pin has taken its place by then. */
+let tourPin=null;
+function lightStop(p){
+  dropStop();const db=p.kind==='dbplace',P=db?window.NAVI_DBPINS:window.NAVI_PINS;tourPin={db,id:db?p.id:p.pid};
+  if(P&&P.hold)P.hold(tourPin.id,false); // drawn when the camera lands (nextStop)
+  try{focusPins(p.pid!=null?p.pid:'__none__',true);}catch(e){console.error(e);}
+  dimRings();
+}
+function dropStop(){
+  const t=tourPin;tourPin=null;if(!t)return;
+  const P=t.db?window.NAVI_DBPINS:window.NAVI_PINS;if(P&&P.drop)P.drop(t.id);
 }
 function tour(stops,m,kind){
   // A question about the open place is answered in the bar and the place stays for the next question: no tour away from it (Ammar, 23 Nov 2026).
@@ -3417,9 +3439,11 @@ let tourHome=null,tourKind='answer';
 map.on('dragstart',e=>{if(e.originalEvent&&tourAt<0&&!tourPaused)tourHome=null;});
 function haltTour(){
   tourRun++;holoTok++;clearTimeout(tourTimer);const was=document.body.classList.contains('touring');document.body.classList.remove('touring');cbHide('tour');
-  $('holo').classList.remove('on');clearInterval(shotTimer);crowdOn=0;crowdAt=null;holoAt=null;tourAt=-1;if(map.getLayer('pins3d'))focusPins(null);
-  // the pins were held still during the tour (refreshPins); drawn for the view it left, unless the camera is flying on (endTour flies back)
-  if(was)setTimeout(()=>{if(!map.isMoving()&&!document.body.classList.contains('touring'))refreshPins();},0);
+  $('holo').classList.remove('on');clearInterval(shotTimer);holoAt=null;tourAt=-1;dropStop();
+  if(map.getLayer('pins3d')){focusPins(null);eventRings();}
+  // the pins were held still during the tour (refreshPins); drawn for the view it left, unless the camera is flying on (endTour flies back),
+  // and only after the tap when a finger on the map stopped it: the pin under the finger stays where it was pressed
+  if(was)setTimeout(()=>{if(!map.isMoving()&&!document.body.classList.contains('touring'))refreshPins();},Date.now()-touchedAt<50?400:0);
 }
 function stopTour(){
   const was=document.body.classList.contains('touring')||!!tourPaused,home=tourHome;
@@ -3489,10 +3513,10 @@ function nextStop(){
   $('tourStep').textContent=`STOP ${tourAt+1}/${tourStops.length}`;$('holoIdx').textContent=`${tourAt+1}/${tourStops.length}`;
   // on a short phone the hint is left out: the Next button is right beside it, and the place needs the room
   cbSay('tour','TOUR',`Taking you to <b>${esc(p.n)}</b>${where?`, ${esc(where)}`:''}.${tourAt+1<tourStops.length?(innerHeight<=740?'':' Tap Next to skip ahead.'):' Last stop.'}`);
-  // fade out the last place's card and crowd, then fly low between the buildings
-  $('holo').classList.remove('on');crowdOn=0;scene=null;
+  // the last place's card and scene fade out and this stop's pin takes the light, then the camera flies low between the buildings
+  $('holo').classList.remove('on');lightStop(p);
   const b0=map.getBearing();
-  const flight={center:xy,zoom:17.3,pitch:72,bearing:b0+40,padding:viewPad(true),speed:1.4,curve:1.05,essential:true};if(REDUCED)flight.duration=0;
+  const flight={center:xy,...CLOSE_UP,bearing:b0+40,padding:viewPad(true),speed:1.4,curve:1.05,essential:true};if(REDUCED)flight.duration=0;
   // Review, 4 Dec 2026: this stop's own tiles at the exact bearing it lands at, in case it was fetched ahead at another one (Next pressed
   // early stops the orbit short); tiles already fetched or on their way are not asked for again.
   const warmAt=(f,bearing)=>{if(f&&f.geometry&&window.NAVI_MAP&&typeof NAVI_MAP.warm==='function')try{NAVI_MAP.warm(f.geometry.coordinates,{bearing});}catch(e){console.error(e);}};
@@ -3503,32 +3527,30 @@ function nextStop(){
     // so it lands sharp; satellite.js warm does nothing in Map mode or with an older cached script.
     const ah=window.NAVI_TOUR&&NAVI_TOUR.warmAhead?NAVI_TOUR.warmAhead(at,tourStops.length):-1;
     if(ah>=0)warmAt(tourStops[ah],flight.bearing+(NAVI_TOUR.NEXT_TURN||0));
-    refreshPins(true);focusPins(p.pid);crowdAt=xy;holoAt=xy;
-    detailOf(p).then(d=>{if(!here())return;const level=levelOf(p,d);crowdOn=level==='QUIET'||REDUCED?0:1;seedCrowd(level);scene=window.NAVI_SCENES&&!REDUCED?NAVI_SCENES.sceneOf(p,d):null;sceneT=0;$('placeCard').hidden=true;holo(p,level,d);});
-    // a slow orbit around the place: the pan between the buildings
-    // the slow orbit starts once the card is laid out and the place is centred in the gap below it (tourCenter)
+    refreshPins(true);holoAt=xy;
+    detailOf(p).then(d=>{if(!here())return;$('placeCard').hidden=true;holo(p,levelOf(p,d),d);});
+    // the slow orbit around the place starts once the card is laid out and the pin and its scene are in the gap below it (tourCenter)
     tourDue=performance.now()+13400;tourTimer=setTimeout(()=>{if(here())nextStop();},13400);
   });
 }
 let shotTimer=0;
-/* The tour card sits at the top, under the search bar; the camera puts the place, its crowd and its scene in the middle of the gap between
-   the card's foot and the chat bar (Ammar, 23 Nov 2026: "Center the animation to fit the gap"). Measured once, with the card at full size,
-   so the camera moves once; then the slow orbit turns round the place with it held there. */
+/* The tour card sits at the top, under the search bar; the camera puts the place's pin, with its scene beside it, in the gap between the
+   card's foot and the chat bar (Ammar, 23 Nov 2026: "Center the animation to fit the gap"). cardscene.js draws the scene and moves the
+   camera, as it does for a tapped pin's card, measured once with the card at full size, so the camera moves once; then the slow orbit
+   turns round the pin with both of them held where they are. */
 let holoH=0,holoTok=0; // holoTok: the card on show; Next, Stop and a new card each move it on, and the old card's work checks it and stops
 function holoTop(){const tb=document.querySelector('.topbar');return Math.round(Math.max(64,(tb?tb.getBoundingClientRect().bottom:54)+10));}
-function tourCenter(run,tok){
-  if(run!==tourRun||tok!==holoTok||!holoAt||!$('holo').classList.contains('on'))return;
-  const top=holoTop()+holoH+38,bottom=$('askbar').getBoundingClientRect().top,H=innerHeight;
-  // The place is never put behind the chat bar: with little room it sits just above the bar (tour review, 23 Nov 2026: on a 375x667 phone it
-  // landed 20px under the bar's top, so its pin and scene were hidden).
-  const want=Math.max(holoTop()+40,Math.min(bottom-30,(top+bottom)/2));
-  const pad=want*2>=H?{top:Math.round(want*2-H),bottom:0,left:0,right:0}:{top:0,bottom:Math.round(H-want*2),left:0,right:0};
-  const b=map.getBearing();
-  map.easeTo({center:holoAt,padding:pad,duration:REDUCED?0:650,essential:true});
-  if(REDUCED)return;
+// where the card ends once it has finished typing
+const holoFoot=()=>holoTop()+Math.max(holoH,$('holo').offsetHeight);
+function placeHolo(){const el=$('holo');el.style.transform=`translate(${Math.round((innerWidth-el.offsetWidth)/2)}px,${holoTop()}px)`;}
+addEventListener('resize',placeHolo);
+function tourCenter(run,tok,p,d){
+  const on=()=>run===tourRun&&tok===holoTok&&!!holoAt;
+  if(!on()||!$('holo').classList.contains('on'))return;
   // The circle starts after this stop has finished drawing, up to 4 seconds. The map's idle event does not fire
   // (event pings repaint every frame), so the tiles are polled. On the cap the circle starts anyway.
-  map.once('moveend',()=>{if(run!==tourRun||tok!==holoTok||!holoAt)return;whenDrawn(()=>{if(run!==tourRun||tok!==holoTok||!holoAt)return;map.easeTo({bearing:b+70,duration:13000,easing:t=>t,essential:true});});});
+  const circle=()=>{if(!on()||REDUCED)return;const b=map.getBearing();whenDrawn(()=>{if(on())map.easeTo({bearing:b+70,duration:13000,easing:t=>t,essential:true});});};
+  try{NAVI_CARDSCENE.stop(p,holoAt,d,holoFoot,circle);}catch(e){console.error(e);circle();}
 }
 /* True once the viewport's tiles have loaded, or once DRAW_WAIT_MS has passed. A read that throws is logged and treated as ready,
    so a broken map does not hold the camera. */
@@ -3572,24 +3594,27 @@ function holo(p,level,d={}){
   for(const f of (d.f||[]).slice(0,2))lines.push(`> ${esc(factLine(f))}`);
   if(d.ts)lines.push(`> People usually spend ${esc(d.ts)} here`);
   if(p.t)lines.splice(1,0,`${esc(evWhen(p))}${p.v?' · '+esc(p.v):''}`);
-  // on a phone, at most five facts after the name, so the card leaves room for the crowd
+  // on a phone, at most five facts after the name, so the card leaves room for the pin and its scene
   if(innerHeight<=900&&lines.length>6)lines.length=6;
   lines.push(`> CROWD <b>${level}</b>${d.b?'':p.t?' · live event':' · est. from reviews'}`);
   el.classList.toggle('withshots',!!ph.length);el.className=el.className.replace(/\bg-\w+/g,'').trim();if(p.c||p.k)el.classList.add('g-'+groupOf(p.k||p.c));el.classList.remove('flick');void el.offsetWidth;el.classList.add('on','flick');
   // the busy bars for today, grown in once the words are typed
-  let rows=busyRows(d);const bars=$('holoBars');bars.innerHTML='';el.classList.remove('tight');
+  let rows=busyRows(d);const bars=$('holoBars');bars.innerHTML='';el.classList.remove('tight');placeHolo();
+  const drawBars=()=>{const n=localNow(p.m);bars.innerHTML=`<div class="bars">${rows[n.wd].map((v,h)=>`<span class="${h===n.h?'now':v==null?'x':''}" data-v="${v==null?0.6:v}"></span>`).join('')}</div><div class="axis"><span>6A</span><span>12P</span><span>6P</span><span>12A</span></div>`;};
   // typed a line at a time, a letter at a time, in red; the review count stays as written and stars fill as each line lands
   // The card leaves room under it for the place and its scene, above the chat bar (tour review, 23 Nov 2026: on a 375x667 phone the card
   // and the chat bar left the place a 40px strip). On a short phone the last facts drop out first (the name, kind, stars and crowd stay),
   // then the busy bars, then the photos get shorter. Its See more stays above the chat bar too.
-  let barsH=rows&&rows.length?34:0;const ab=$('askbar').getBoundingClientRect(),free=ab.height?ab.top-holoTop():1e9;
+  // the busy bars are drawn after the typing; their height is measured here, so the pin and its scene are placed under the card's final foot
+  let barsH=0;if(rows){const bare=el.offsetHeight;drawBars();barsH=el.offsetHeight-bare;bars.innerHTML='';}
+  const ab=$('askbar').getBoundingClientRect(),free=ab.height?ab.top-holoTop():1e9;
   const room=free-38-Math.min(140,Math.max(0,free*0.32)); // 38: the card's stem; then about a third of the space, up to 140px, for the place
   const fits=()=>el.offsetHeight+barsH<=room;
   txt.innerHTML=lines.join('\n');
   while(lines.length>4&&!fits()){lines.splice(lines.length-2,1);txt.innerHTML=lines.join('\n');}
   if(!fits()&&barsH){rows=null;barsH=0;}
   if(!fits()&&ph.length)el.classList.add('tight');
-  holoH=el.offsetHeight+barsH;tourCenter(run,tok); // +34: the busy bars' times, filled in after typing
+  holoH=el.offsetHeight+barsH;tourCenter(run,tok,p,d);
   // The card is laid out whole, then its words are emptied and typed back in. The review count is the place's own
   // count, written once and left as it is: the photo used to show the full number while this line counted up from 0
   // (tour review, 23 Nov 2026). Stars fill when their line is typed. Typing adds letters to the text, never rewrites
@@ -3599,8 +3624,7 @@ function holo(p,level,d={}){
   for(const [n] of nodes)if(!n.parentNode.matches('.stars i, .rc'))n.nodeValue='';
   const settle=()=>{
     txt.querySelectorAll('.stars').forEach(fill);
-    if(rows){const n=localNow(p.m),day=rows[n.wd];
-      bars.innerHTML=`<div class="bars">${day.map((v,h)=>`<span class="${h===n.h?'now':v==null?'x':''}" data-v="${v==null?0.6:v}"></span>`).join('')}</div><div class="axis"><span>6A</span><span>12P</span><span>6P</span><span>12A</span></div>`;
+    if(rows){drawBars();
       requestAnimationFrame(()=>bars.querySelectorAll('.bars span').forEach((b,k)=>setTimeout(()=>{if(live())b.style.height=(Math.max(0.6,+b.dataset.v)/9*100)+'%';},k*28)));}
     $('holoMore').parentNode.classList.add('ready');el.querySelector('.frame').classList.add('tap');
   };
@@ -3622,67 +3646,6 @@ function holo(p,level,d={}){
     setTimeout(step,12);
   })();
 }
-/* The crowd: people walking around the place, as many as its signal says. */
-function seedCrowd(level){
-  // Smaller (Ammar, 23 Nov 2026: "make the animation smaller"): fewer, smaller people in a tighter ring round the door.
-  const n={PACKED:48,BUSY:30,STEADY:14,QUIET:0}[level];
-  crowdFolk=Array.from({length:n},()=>{const a=Math.random()*Math.PI*2,r=5+Math.random()*24;
-    return {x:Math.cos(a)*r,y:Math.sin(a)*r,h:Math.random()*Math.PI*2,v:0.35+Math.random()*0.9,ph:Math.random()*6,a:0};});
-}
-const cv=$('crowd'),cx2=cv.getContext('2d');
-function sizeCrowd(){const d=devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';cx2.setTransform(d,0,0,d,0,0);}
-addEventListener('resize',sizeCrowd);sizeCrowd();
-let lastT=performance.now();
-(function frame(t){
-  const dt=Math.min(0.05,(t-lastT)/1000);lastT=t;
-  cx2.clearRect(0,0,innerWidth,innerHeight);
-  if(crowdAt&&crowdFolk.length){
-    const lat=crowdAt[1],mLat=1/111320,mLng=1/(111320*Math.cos(lat*Math.PI/180));
-    const scale=Math.max(0.5,Math.min(1.6,(map.getZoom()-14)/2.2)),lt=LT(); // light: ink people, a light shadow, the red glow at half
-    // While the place's scene plays, the crowd walks round it, not through it, and is drawn in the scene's chibi kit (in-map check, 23 Nov 2026).
-    const S3=window.NAVI_SCENES3D&&NAVI_SCENES3D.folk?NAVI_SCENES3D:null,inner=S3&&scene&&sceneA>0.02?S3.reach():0,outer=Math.max(30,inner+12);
-    let fi=0;
-    for(const f of crowdFolk){
-      fi++;f.a+=((crowdOn?1:0)-f.a)*Math.min(1,dt*2.2);if(f.a<0.02)continue;
-      // a wander: drift the heading, walk, and stay near the door
-      f.h+=(Math.random()-0.5)*1.6*dt;const d=Math.hypot(f.x,f.y);if(d>outer)f.h=Math.atan2(-f.y,-f.x)+(Math.random()-0.5);
-      if(d<inner){const k=inner/Math.max(0.1,d);f.x*=k;f.y*=k;f.h=Math.atan2(f.y,f.x)+(Math.random()-0.5);}
-      f.x+=Math.cos(f.h)*f.v*dt;f.y+=Math.sin(f.h)*f.v*dt;f.ph+=dt*f.v*7;
-      const pt=map.project([crowdAt[0]+f.x*mLng,lat+f.y*mLat]);
-      if(pt.x<-20||pt.y<-20||pt.x>innerWidth+20||pt.y>innerHeight+20)continue;
-      if(S3){S3.folk(cx2,pt.x,pt.y,scale,f.ph,fi,f.a*0.95);continue;}
-      const bob=Math.sin(f.ph)*0.8*scale,s=scale*2.1;
-      cx2.globalAlpha=f.a*0.95;
-      cx2.fillStyle=lt?'rgba(17,18,22,.18)':'rgba(0,0,0,.55)';cx2.beginPath();cx2.ellipse(pt.x,pt.y+0.6*s,1.4*s,0.5*s,0,0,7);cx2.fill();
-      cx2.shadowColor=lt?'rgba(255,18,56,.45)':'rgba(255,18,56,.9)';cx2.shadowBlur=6;
-      cx2.fillStyle=lt?'#2B2D36':'#ffffff';cx2.fillRect(pt.x-0.55*s,pt.y-3.2*s+bob,1.1*s,2.6*s);
-      cx2.beginPath();cx2.arc(pt.x,pt.y-3.9*s+bob,0.75*s,0,7);cx2.fill();
-      cx2.shadowBlur=0;
-    }
-    cx2.globalAlpha=1;
-  }
-  // the place's own scene (a dog walk, a dance floor, a game, a stage...), faded in on landing
-  sceneT+=dt;
-  // The scene fades in on landing and keeps playing for as long as the tour stays at the place (Ammar, 23 Nov 2026: "Have the animation always playing").
-  sceneA+=(((scene&&crowdAt)?1:0)-sceneA)*Math.min(1,dt*3);
-  // The tour's scene plays on the map itself, in 3D, standing on the ground around the place like the crowd (Ammar, 19 Nov). The card comes over it and it fades, as before.
-  $('holo').classList.remove('hasscene');
-  // Drawn as large as a listing card draws it, scaled as vector drawing around the place, so it is as sharp (Ammar's build 38
-  // review, 27 Nov 2026: "animations are blurry on a plan tour but not when clicking a listing"). At the tour's height the map's own
-  // scale left the scene's lines under a pixel wide.
-  if(scene&&crowdAt&&window.NAVI_SCENES3D&&sceneA>0.02){
-    const P=map.project(crowdAt),U=Math.max(0.5,Math.min(1.6,(map.getZoom()-14)/2.2))*3.5,K=Math.max(1,Math.min(3,6.2/U));
-    cx2.save();cx2.translate(P.x,P.y);cx2.scale(K,K);cx2.translate(-P.x,-P.y);
-    try{NAVI_SCENES3D.draw(cx2,map,crowdAt,scene,sceneT,sceneA);}catch(err){console.error(err);}
-    cx2.restore();
-  }
-  // the card rides above the place
-  if(holoAt&&$('holo').classList.contains('on')){
-    const w=$('holo').offsetWidth,x=Math.round((innerWidth-w)/2),y=holoTop();
-    $('holo').style.transform=`translate(${x}px,${y}px)`;
-  }
-  requestAnimationFrame(frame);
-})(lastT);
 $('tourNext').addEventListener('click',nextStop);
 /* See more on the tour card (Ammar, 23 Nov 2026: "cards in tour mode should have the see more button as well"): it opens the same full
    listing as the listing card's See more. The tour holds at this stop while the listing is open; Back returns to the same stop with the card
@@ -3973,8 +3936,10 @@ async function showCard(p,xy){
 }
 map.on('click','events-pins',e=>{const f=e.features[0];if(pinsAway(e,f.properties.pid))return;focusOn(f.properties,f.geometry.coordinates);showCard(f.properties,f.geometry.coordinates);});
 map.on('mouseenter','events-pins',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','events-pins',()=>map.getCanvas().style.cursor='');
+// two places at one address stand on one spot: a tap there is for the lit pin, not for the faded one with it
+const litOr=fs=>{const id=litPin();return id!=null&&fs.find(f=>f.properties.pid===id)||fs[0];};
 map.on('click','pins3d',e=>{
-  const f=e.features[0],p=f.properties;
+  const f=litOr(e.features),p=f.properties;
   if(pinsAway(e,p.pid))return;
   if(p.kind==='bundle'){openBundle(pinBundles[+p.bid]||[]);return;}
   focusOn(p,f.geometry.coordinates);showCard(p,f.geometry.coordinates);
@@ -4006,7 +3971,7 @@ map.on('zoomend',()=>{if(map.getZoom()>=6)return;const p=map.getPadding(),tilt=m
 /* Zooming out always settles the map flat (Ammar, 23 Nov 2026: "When zooming out, always fix camera position to flat view").
    While the person zooms out (a pinch, the wheel, a two-finger tap, the - key, the zoom buttons) the tilt goes down with the zoom, so it is
    gone by zoom 11, a whole city in view, and a state, a country or the globe is never tilted. From the landing (13.4, 56 deg) the tilt is
-   47 at zoom 13, 33 at 12.4 and 0 at 11; from a tour stop (17.3, 72 deg) about 43 at 16, 19 at 14 and 0 at 11. The heading stays.
+   47 at zoom 13, 33 at 12.4 and 0 at 11; from a tour stop (17, 62 deg) about 42 at 16, 19 at 14 and 0 at 11. The heading stays.
    Zooming in never tilts the map back; two fingers still tilt it. The app's own flights (a city, the tour, the plan, NAVI) keep their tilt:
    only a zoom that comes with the person's input event counts. MapLibre runs transformCameraUpdate on every camera step before it draws,
    so the tilt follows the fingers frame by frame instead of easing after them. flatPitch is the tilt left after a zoom-out from z0 to z1.
@@ -4610,7 +4575,7 @@ function drawMini(day){
     miniMap.addLayer({id:'sn',type:'symbol',source:'s',layout:{'text-field':['get','n'],'text-font':['Noto Sans Regular'],'text-size':12,'text-allow-overlap':true},paint:{'text-color':LT()?'#111216':'#fff'}});
   });
 }
-/* then NAVI takes you through the day on the big map, crowd and all */
+/* then NAVI takes you through the day on the big map */
 function planTourStops(day){return day.stops.map(x=>x.kind==='place'?x.f:{type:'Feature',geometry:x.e.geometry,properties:{...x.e.properties,n:x.e.properties.t,lc:x.e.properties.v}});}
 function watchDay(day){clearTimeout(plan._tour);if(!tourHome)tourHome={center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing(),padding:map.getPadding()};
   drawPlan(day);naviDown();setTimeout(()=>tour(planTourStops(day),day.o.m,'plan'),REDUCED?0:900);}
@@ -4848,12 +4813,12 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="tonight.js?v=20261224-sweep1"></script>
 <script src="metro.js?v=20261224-metro1"></script>
 <script src="listing.js?v=20261224-sweep1"></script>
-<script src="cardscene.js?v=0a7a0853"></script>
+<script src="cardscene.js?v=20261224-tour1"></script>
 <script src="tiers.js?v=0a7a0853"></script>
 <script src="pin_look_core.js?v=0a7a0853"></script>
-<script src="pins.js?v=20261224-metro1"></script>
+<script src="pins.js?v=20261224-tour1"></script>
 <script src="dbpins_core.js?v=0a7a0853"></script>
-<script src="dbpins.js?v=20261224-metro1"></script>
+<script src="dbpins.js?v=20261224-tour1"></script>
 <script src="satellite.js?v=0a7a0853"></script>
 <script src="sun.js?v=0a7a0853"></script>
 <script src="concierge.js?v=20261224-keys1"></script>

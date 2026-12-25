@@ -310,6 +310,8 @@ function setup(){
   if(typeof metroOn!=='undefined'&&metroOn&&!focusSaved)focusPins(null);
 }
 function hold(id){held=id||null;render();}
+// a stop of the tour lets its pin go when the tour leaves it, unless another is held by then (index.html dropStop)
+function drop(id){if(held===id)hold(null);}
 const _unfocus=unfocus;
 unfocus=function(){held=null;tapTok++;cardP=null;render();return _unfocus.apply(this,arguments);};
 window.unfocus=unfocus;
@@ -318,11 +320,11 @@ window.unfocus=unfocus;
 let cardAt=-1e9;
 const _showCard=showCard;
 showCard=function(p){tapTok++;cardAt=performance.now();cardP=p&&p.kind==='dbplace'?p:null;return _showCard.apply(this,arguments);};
-/* A database place lights only when its pin is the held one on screen. A NAVI stop or tour stop with no pin to light leaves the map at
-   full strength, as it always did. */
+/* A database place lights only when its pin is the held one on screen: a tapped one, or a stop of the tour (index.html lightStop). One with
+   no pin to light leaves the map at full strength, as it always did. */
 const _focusPins=focusPins;
 focusPins=function(pid,listing){
-  if(typeof pid==='string'&&pid.startsWith('db:')&&(touring()||pid.slice(3)!==held))pid=null;
+  if(typeof pid==='string'&&pid.startsWith('db:')&&pid.slice(3)!==held)pid=null;
   return _focusPins.call(this,pid,listing);
 };
 const _flyFlat=flyFlat;
@@ -340,7 +342,7 @@ function sample(kind){
   const b=badge(kind),cv=document.createElement('canvas');cv.width=b.img.width;cv.height=b.img.height;cv.getContext('2d').putImageData(b.img,0,0);
   return {url:cv.toDataURL(),w:b.img.width/b.PR,h:b.img.height/b.PR,opacity:OPACITY};
 }
-window.NAVI_DBPINS={get:id=>reg.get(String(id).replace(/^db:/,'')),sample,put:(p,xy)=>{const e=put(p,xy);if(e&&e.id)ext.add(e.id);return e;},prefetch,hold,refresh:()=>{load();render();},opacity:OPACITY,
+window.NAVI_DBPINS={get:id=>reg.get(String(id).replace(/^db:/,'')),sample,put:(p,xy)=>{const e=put(p,xy);if(e&&e.id)ext.add(e.id);return e;},prefetch,hold,drop,refresh:()=>{load();render();},opacity:OPACITY,
   stats:()=>{const t=tiles.values();return {requests,flying:flying.size,queued:queue.length,tiles:t.length,places:reg.size,listed:new Set(t.flatMap(x=>x.ids)).size,kept:ext.size,capped:t.filter(x=>x.capped).map(x=>x.k),byZoom:t.reduce((o,x)=>(o[x.z]=(o[x.z]||0)+1,o),{}),shown,disabled};}};
 const go=()=>{setup();map.on('moveend',settle);settle();};
 ready?go():map.once('load',()=>setTimeout(go,0));

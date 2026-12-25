@@ -258,8 +258,9 @@ function order(z,now){
   }
   near.sort((a,b)=>a.t-b.t);soon.sort((a,b)=>a.t-b.t);
   for(const f of window.NAVI_PLACES.features){
-    const p=f.properties;if(p.m!==current||!picked.has(p.c))continue;
-    if(window.NAVI_OPEN_NOW&&!(window.NAVI_OPEN_OK&&NAVI_OPEN_OK(p)))continue; // Open now in Filter
+    const p=f.properties;if(p.m!==current)continue;
+    // Filter's kinds and Open now leave places out, never the one whose card is up: a tour goes to places the filter hides (24 Dec 2026)
+    if(p.pid!==front&&(!picked.has(p.c)||(window.NAVI_OPEN_NOW&&!(window.NAVI_OPEN_OK&&NAVI_OPEN_OK(p)))))continue;
     const pt=seen(f);if(!pt)continue;
     tiers[p.r>0?tierOf(p):3].push({f,p,pt,xy:f.geometry.coordinates,isEvent:false});
   }
@@ -544,9 +545,12 @@ function redraw(){
   for(const id of made.keys())if(/^(nb|neb)-/.test(id)){if(map.hasImage(id))map.removeImage(id);made.delete(id);}
   refresh();
 }
-/* A place picked from search comes in front the same way, without the camera move a press makes; closing its card lets it go. */
-function hold(pid){front=pid!=null?pid:null;refresh();}
-window.NAVI_PINS={refresh,redraw,boxOf,tierOf,underMode,lifter,silhouettes,hold,sample,taken:()=>lastTaken,BEHIND,
+/* A place picked from search comes in front the same way, without the camera move a press makes; closing its card lets it go. A stop of the
+   tour does too (index.html lightStop): held at the start of its flight, drawn when the camera lands (draw false), and let go by drop when the
+   tour leaves it, unless another pin is held by then. */
+function hold(pid,draw=true){front=pid!=null?pid:null;if(draw)refresh();}
+function drop(pid){if(front===pid)front=null;}
+window.NAVI_PINS={refresh,redraw,boxOf,tierOf,underMode,lifter,silhouettes,hold,drop,sample,taken:()=>lastTaken,BEHIND,
   // the badge helpers, so the database pins are drawn in the same family
   draw:{canvas,rr,glyph,bevel,shade,PR,light:L,RED,RED_SIDE,L_SIDE,fill:fillOf,ink:inkOf,GLYPH,skin,mode:lookMode}};
 /* The theme changed: every pin, bundle, event circle and name this file drew is let go and drawn again in the new colours. */

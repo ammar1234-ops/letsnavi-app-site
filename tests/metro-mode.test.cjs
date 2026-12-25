@@ -15,7 +15,7 @@ const plain = v => JSON.parse(JSON.stringify(v));
 // the heat's opacity as the map's own layer has it
 const HEAT = vm.runInNewContext('(' + /'heatmap-opacity':(\[.*\]),\r?\n/.exec(html)[1] + ')');
 const LAYERS = ['pins3d', 'pins-under', 'pins-db', 'pin-names', 'names-under', 'pin-glow', 'pin-shadow', 'pin-foot', 'heat', 'events-glow', 'events-ping', 'events-ping2',
-  'bg', 'water', 'water-over', 'land-park', 'landuse', 'clusters', 'cluster-count', 'hits-halo', 'hits-ring', 'country', 'metro-casing', 'metro-lines', 'metro-stations', 'metro-labels'];
+  'bg', 'water', 'water-over', 'land-park', 'landuse', 'clusters', 'cluster-count', 'hits-halo', 'hits-ring', 'hits-num', 'country', 'metro-casing', 'metro-lines', 'metro-stations', 'metro-labels'];
 
 function page({ zoom = 14, light = false } = {}) {
   const paint = {}, layout = {}, flights = [], hidden = [], el = {};
@@ -85,7 +85,7 @@ test('in Metro mode a pin in shadow takes no tap; the lit pin and NAVI’s numbe
   p.press(); assert.equal(away('a'), true); assert.equal(away(undefined), true);
   p.run("focusPins('a',true)"); assert.equal(away('a'), false); assert.equal(away('b'), true);
   p.run('focusPins(null)'); p.env.map.hits = [{}]; assert.equal(away('a'), false);
-  assert.equal(p.paint['hits-ring']['circle-stroke-opacity'], 1, 'NAVI’s numbers stay over the shadow');
+  for (const [id, o] of [['hits-ring', 'circle-stroke-opacity'], ['hits-num', 'text-opacity']]) assert.equal(p.paint[id][o], 1, 'NAVI’s numbers stay over the shadow');
   for (const [f, n] of [['index.html', 2], ['pins.js', 2], ['dbpins.js', 1]]) assert.equal(read(f).match(/pinsAway\(e,/g).length - (f === 'index.html' ? 1 : 0), n, f);
 });
 

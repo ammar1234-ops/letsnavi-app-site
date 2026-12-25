@@ -21,9 +21,10 @@
   /* A stop fits when the day's spend with it stays within the limit. */
   function fits(spent,cost,cap){return spent+cost<=cap;}
 
-  /* The view a tour ends on. The tour's own camera is low and steep between the buildings (zoom 17.3, pitch 72) and a card opened on it
-     flies to zoom 17 at pitch 62. A home saved at one of those, or far from the city (saved mid-flight), or missing, is not a view to
-     go back to: the city's own opening view is used instead (critic review, 24 Nov 2026: after a tour the camera stayed inside a building). */
+  /* The view a tour ends on. The tour's own camera is low and steep between the buildings, where a card opened on a place stands too
+     (zoom 17, pitch 62; until 24 Dec 2026 the tour's was 17.3 and 72). A home saved there, or far from the city (saved mid-flight), or
+     missing, is not a view to go back to: the city's own opening view is used instead (critic review, 24 Nov 2026: after a tour the
+     camera stayed inside a building). */
   function km(a,b){
     const R=6371,r=x=>x*Math.PI/180,dLat=r(b[1]-a[1]),dLng=r(b[0]-a[0]);
     const h=Math.sin(dLat/2)**2+Math.cos(r(a[1]))*Math.cos(r(b[1]))*Math.sin(dLng/2)**2;
@@ -101,15 +102,15 @@
     return String(tpl).replace(/{z}/g,String(t.z)).replace(/{x}/g,String(t.x)).replace(/{y}/g,String(t.y))
       .replace(/{bbox-epsg-3857}/g,tileBBox(t.x,t.y,t.z));
   }
-  /* The tiles a stop's camera (zoom 17.3, pitch 72, bearing o.bearing, the tour's padding) draws. Ammar's iPhone test, 4 Dec 2026,
+  /* The tiles a stop's camera (zoom 17, pitch 62, bearing o.bearing, the tour's padding) draws. Ammar's iPhone test, 4 Dec 2026,
      review: tilted, MapLibre 5.8 picks a zoom per tile, so the close-in photos (sat-hi, 512 px tiles) between the camera and the stop are
      z18 and the stop and just past it z17; a 3x3 round the stop fetched none of the z18 tiles and most of its ring was never drawn. Each
      row is [source, zoom, nearest and farthest tile centre along the view in tiles (- towards the camera), half width in tiles], measured
-     with MapLibre 5.8.0 at 390x844 over 120 stops and headings: 97% of the sat z16 tiles it draws, 96-100% of sat-hi z17/z18 and over
-     90% of the far sat-hi z15/z16, about 30 tiles (10 sat, 20 sat-hi). The far photo map (sat z15 and out) is left to the map: it is
-     quick (about 0.3 s). Nearest tile first in each row; x wraps at the antimeridian, no tile twice; hi:false leaves sat-hi out; no
-     bearing is north. */
-  const STOP_TILES=[['sat',16,-1.2,3,1.2],['sat-hi',18,-2.6,0.5,1.3],['sat-hi',17,-0.5,1.6,1.25],['sat-hi',16,0.4,2.2,1],['sat-hi',15,0.7,2.4,0.95]];
+     with MapLibre 5.8.0 at 390x844 over 120 stops and headings: 96% of the sat z16 and sat-hi z17/z18 tiles it draws and over 90% of the
+     far sat-hi z15/z16, about 28 tiles (10 sat, 18 sat-hi); measured again on 24 Dec 2026, when the tour's camera moved to where a tapped
+     pin is seen from. The far photo map (sat z15 and out) is left to the map: it is quick (about 0.3 s). Nearest tile first in each row;
+     x wraps at the antimeridian, no tile twice; hi:false leaves sat-hi out; no bearing is north. */
+  const STOP_TILES=[['sat',16,-1.1,3.5,1.15],['sat-hi',18,-2.8,-0.6,1.35],['sat-hi',17,-0.7,1.6,1.25],['sat-hi',16,0.4,2.3,1.15],['sat-hi',15,0.9,1.9,0.95]];
   function stopTiles(lng,lat,o={}){
     const out=[],seen=new Set();if(!isFinite(lng)||!isFinite(lat))return out;
     lat=Math.max(-85.05,Math.min(85.05,lat));
