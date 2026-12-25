@@ -2676,14 +2676,23 @@ function nearestMarket(at){return MARKETS.reduce((b,r)=>Math.hypot(r[3]-at[0],r[
    (no prompt from a question, and no wait): otherwise the answer is at once the city chosen before or the time zone's. */
 function homeGuess(){let home=null;try{home=localStorage.getItem(HOME_KEY)}catch(e){}
   return home&&MARKETS.some(r=>r[0]===home)?home:TZ_CITY[Intl.DateTimeFormat().resolvedOptions().timeZone]||'houston-tx';}
+/* Where they are is read once (24 Dec 2026): at the start, while the globe still turns, when the browser already allows it, so the city
+   opens without waiting for it. Anyone who has not answered yet is asked in openHome, over the globe, as before; nobody is asked over a
+   blank screen. A reading that failed is not kept. */
+let hereP=null;
+const cityAt=pos=>nearestMarket([pos.coords.longitude,pos.coords.latitude])[0];
+function whereNow(){
+  if(!hereP){hereP=new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:false,timeout:6000,maximumAge:6e5}));hereP.catch(()=>{hereP=null;});}
+  return hereP;
+}
+const mayLocate=async()=>{try{return !!navigator.geolocation&&(await navigator.permissions.query({name:'geolocation'})).state==='granted';}catch(e){return false;}};
+if(!/[?&](q|city|place)=/.test(location.search))mayLocate().then(yes=>{if(yes)whereNow().then(pos=>placesFor(cityAt(pos)),()=>{});}); // and that city's places, if others came first
 let homeCityP=null;
 function homeCity(){
   if(homeCityP)return homeCityP;
   const g=homeGuess(),where=()=>new Promise(res=>{const t=setTimeout(()=>res(g),2600);
-    navigator.geolocation.getCurrentPosition(pos=>{clearTimeout(t);res(nearestMarket([pos.coords.longitude,pos.coords.latitude])[0]);},
-      ()=>{clearTimeout(t);res(g);},{enableHighAccuracy:false,timeout:6000,maximumAge:6e5});});
-  homeCityP=!navigator.geolocation||!navigator.permissions||!navigator.permissions.query?Promise.resolve(g):
-    navigator.permissions.query({name:'geolocation'}).then(p=>p&&p.state==='granted'?where():g,()=>g);
+    whereNow().then(pos=>{clearTimeout(t);res(cityAt(pos));},()=>{clearTimeout(t);res(g);});});
+  homeCityP=mayLocate().then(yes=>yes?where():g);
   return homeCityP;
 }
 function openHome(){
@@ -2694,7 +2703,7 @@ function openHome(){
   const guess=home&&MARKETS.some(r=>r[0]===home)?home:TZ_CITY[Intl.DateTimeFormat().resolvedOptions().timeZone]||'houston-tx';
   let settled=false;const fallback=setTimeout(()=>{if(!settled&&!touched){settled=true;enterCity(guess);}},2600);
   if(!navigator.geolocation){clearTimeout(fallback);settled=true;enterCity(guess);return;}
-  navigator.geolocation.getCurrentPosition(pos=>{
+  whereNow().then(pos=>{
     const at=[pos.coords.longitude,pos.coords.latitude],near=nearestMarket(at),inside=Math.hypot(near[3]-at[0],near[2]-at[1])<1.2;
     if(inside&&!me){const el=document.createElement('div');el.style.cssText='width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #050506;box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,255,255,.7)';me=new maplibregl.Marker({element:el}).setLngLat(at).addTo(map);}
     // Ammar's iPhone test, 4 Dec 2026: a late answer from the browser no longer takes the camera from a city already opened
@@ -2703,7 +2712,7 @@ function openHome(){
     if(!settled||current!==near[0]){settled=true;enterCity(near[0]);}
   // Second review, 4 Dec 2026: no answer from the browser (refused, or its 6 s ran out) leaves an opened city alone too; it took the
   // camera from the city a NAVI answer had opened, and that city's tour then flew from another city.
-  },()=>{if(settled||(touched&&current))return;clearTimeout(fallback);settled=true;enterCity(guess);},{enableHighAccuracy:false,timeout:6000,maximumAge:6e5});
+  },()=>{if(settled||(touched&&current))return;clearTimeout(fallback);settled=true;enterCity(guess);});
 }
 renderCities();
 /* Tapping a city on the globe goes into it. */

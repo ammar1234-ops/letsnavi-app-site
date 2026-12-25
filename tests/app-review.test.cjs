@@ -342,3 +342,31 @@ test('the names the globe never shows start at zoom 4, and the globe is still re
   env.locate(); assert.equal(seen.loc.textContent, 'UNITED STATES'); assert.equal(seen.search.placeholder, 'Global');
   env.mode = 'city'; env.current = 'Austin'; env.locate(); assert.equal(seen.search.placeholder, 'Austin'); // the flight has begun
 });
+
+/* ---------------------------------------------------------------- Speed 1. Where you are is read while the globe turns, if it is already allowed */
+function opening({ state, search = '', geo = true, kept = {} }) {
+  const calls = [], entered = [], fetched = [], timers = [], env = { MARKETS: [['houston-tx', 1, 29.76, -95.37], ['austin-tx', 1, 30.27, -97.74]], location: { search }, localStorage: box(kept), Promise, Intl: { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: 'America/Chicago' }) }) },
+    navigator: { geolocation: geo ? { getCurrentPosition: (ok, no) => calls.push({ ok, no }) } : undefined, permissions: state ? { query: async () => ({ state }) } : undefined }, setTimeout: f => timers.push(f), clearTimeout() {},
+    touched: false, current: null, me: true, enterCity: m => { entered.push(m); env.touched = true; env.current = m; }, placesFor: m => fetched.push(m) };
+  env.window = env; vm.createContext(env); vm.runInContext(cut(html, "const HOME_KEY='atlas.home';", 'renderCities();\n/* Tapping'), env);
+  const there = { coords: { longitude: -97.7, latitude: 30.3 } }, tick = () => new Promise(r => setImmediate(r));
+  return { env, calls, entered, fetched, there, tick, kept: env.localStorage };
+}
+test('a person who already allows location is read at once, and the city opens without a second wait', async () => {
+  const o = opening({ state: 'granted' }); await o.tick();
+  assert.equal(o.calls.length, 1, 'read while the globe turns'); assert.deepEqual(o.entered, [], 'the globe is not cut short');
+  o.calls[0].ok(o.there); await o.tick(); assert.deepEqual(o.fetched, ['austin-tx'], 'its places are on their way');
+  o.env.openHome(); await o.tick(); assert.deepEqual(o.entered, ['austin-tx']); assert.equal(o.calls.length, 1, 'not read twice');
+});
+test('anyone else is asked only when the globe has turned, as before', async () => {
+  for (const state of ['prompt', 'denied', undefined]) {
+    const o = opening({ state }); await o.tick(); assert.equal(o.calls.length, 0, 'never over a blank screen: ' + state);
+    o.env.openHome(); assert.equal(o.calls.length, 1); o.calls[0].no({ code: 1 }); await o.tick(); assert.deepEqual(o.entered, ['houston-tx']);
+  }
+  const link = opening({ state: 'granted', search: '?city=austin-tx' }); await link.tick(); assert.equal(link.calls.length, 0, 'a link has its own city');
+  const none = opening({ geo: false }); await none.tick(); none.env.openHome(); assert.deepEqual(none.entered, ['houston-tx']);
+});
+test('a first reading that failed is asked for again', async () => {
+  const o = opening({ state: 'granted' }); await o.tick(); o.calls[0].no({ code: 3 }); await o.tick();
+  o.env.openHome(); assert.equal(o.calls.length, 2); o.calls[1].ok(o.there); await o.tick(); assert.deepEqual(o.entered, ['austin-tx']);
+});
