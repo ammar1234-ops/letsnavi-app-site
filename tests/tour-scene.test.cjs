@@ -109,7 +109,8 @@ test('a stop is seen from where a tapped pin is seen, and the page draws nothing
   const next = cut(html, 'function nextStop(){', 'let shotTimer=0;'); assert.match(next, /flight=\{center:xy,\.\.\.CLOSE_UP,/); assert.match(next, /lightStop\(p\)/);
   assert.match(cut(html, 'function tourCenter(', 'function whenDrawn'), /NAVI_CARDSCENE\.stop\(p,holoAt,d,holoFoot,circle\)/);
   assert.doesNotMatch(html, /id="crowd"|seedCrowd|crowdFolk|holoScene|NAVI_SCENES3D\.draw/, 'no second drawing of the scene and no crowd over it');
-  for (const f of ['cardscene.js', 'pins.js', 'dbpins.js', 'tour_core.js']) assert.match(html, new RegExp(`<script src="${f.replace('.', '\\.')}\\?v=20261224-`), f);
+  // each of these files changed for this, so its mark is from 24 December or later: a phone fetches it again
+  for (const f of ['cardscene.js', 'pins.js', 'dbpins.js', 'tour_core.js']) assert.ok(+(new RegExp(`<script src="${f.replace('.', '\\.')}\\?v=(\\d{8})-`).exec(html) || [])[1] >= 20261224, f);
 });
 
 test('each stop’s own pin is the one lit from the start of its flight, and none when the tour lets go', () => {
