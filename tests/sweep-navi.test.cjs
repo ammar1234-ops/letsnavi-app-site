@@ -250,3 +250,9 @@ test('Back closes Share or History before NAVI', () => {
   back([])();
   assert.deepEqual(clicked, ['close', 'back', 'explore']);
 });
+
+test('offline, a cat cafe is never passed off as a plain cafe', () => {
+  const B = brain([place(1, FOOD)]);
+  assert.match(B.understand('cat cafe').notes.join(' '), /can't check for a cat cafe/);
+  assert.equal(B.understand('coffee downtown').notes.length, 0);
+});
