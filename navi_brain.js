@@ -182,6 +182,9 @@ function understand(raw){
   // the cuisine and budget belong to the food part
   parts.forEach(p=>{if(p.type==='place'&&p.kind.food){p.cuisines=it.cuisines;p.cuisineWords=it.cuisineWords;p.budget=it.budget;}
     if(p.type==='place'&&!p.kind.food&&p.kind.k==='drinks'&&it.budget&&!parts.some(o=>o.kind&&o.kind.food))p.budget=it.budget;});
+  // "Cat cafe" is no plain cafe: this offline copy cannot check it, so it says so (24 December 2026)
+  const sk=lq.match(/\b(cats?|kitty|kitten|dogs?|puppy|board ?games?|gaming|internet|speakeasy|karaoke|arcade|hookah) (caf[eé]|bar|lounge)s?\b/);
+  if(sk&&parts.length)it.notes.push(`I can't check for a ${sk[0]} without the live service, so these are the plain kind.`);
   it.parts=parts;
   it.serve=parts.length>0;
   return it;
@@ -224,7 +227,7 @@ function cuisineHit(cu,f,d){
 const KIND_TEST={
   brunch:(f,d)=>/breakfast|brunch|diner|pancake|waffle/.test(ptOf(d))||/brunch|breakfast|pancake|waffle/.test(f.properties.n.toLowerCase())||(d.f||[]).some(x=>x[0]==='brunch'&&x[2]>=2)||((d.d||[]).some(x=>/benedict|pancake|waffle|mimosa|french toast|omelet|chilaquiles|brunch/.test(String(x[0]).toLowerCase())&&x[1]>=3)&&(d.f||[]).some(x=>x[0]==='breakfast'&&x[2]>=3)),
   breakfast:(f,d)=>/breakfast|cafe|coffee|bakery|diner|pancake|donut/.test(ptOf(d))||/breakfast|pancake|waffle|\begg|diner|donut|kolache/.test(f.properties.n.toLowerCase())||(d.f||[]).some(x=>x[0]==='breakfast'&&x[2]>=3),
-  coffee:(f,d)=>/coffee|cafe|espresso|tea/.test(ptOf(d))||/coffee|caf[eé]|espresso|roast/.test(f.properties.n.toLowerCase()),
+  coffee:(f,d)=>/coffee|cafe|espresso|\btea(?:_|\b)/.test(ptOf(d))||/coffee|caf[eé]|espresso|roast/.test(f.properties.n.toLowerCase()),
   drinks:(f,d)=>f.properties.c==='Nightlife'||/\bbar\b|bar$|\bpub\b|lounge|brew|wine|cocktail|biergarten|beer|tavern|taproom|nightclub|speakeasy/.test(ptOf(d))||/\bbar\b|lounge|tavern|\bpub\b|cocktail|brewery|speakeasy|wine bar/.test(f.properties.n.toLowerCase())||((d.f||[]).some(x=>x[0]==='cocktails'&&x[2]>=4)&&(d.fe||[]).includes('great_cocktails')),
   dessert:(f,d)=>/dessert|ice_cream|ice cream|bakery|gelato|frozen|donut|cake|chocolate/.test(ptOf(d))||/dessert|ice cream|gelato|bakery|cake|creamery|sweet/.test(f.properties.n.toLowerCase()),
 };
