@@ -297,6 +297,7 @@ function setup(){
       const xy=pos.get(f.properties.id);if(!xy)continue;const s=map.project(xy),d=Math.hypot(s.x-x,s.y-y);if(d<=bd){bd=d;best=f;}
     }
     const p=best&&reg.get(best.properties.id),xy=best&&pos.get(best.properties.id);if(!p||!xy)return;
+    if(typeof pinsAway==='function'&&pinsAway(e,p.pid))return; // Metro mode: the pins are in shadow, the tap is the line's
     hold(p.id);focusOn(p,xy);const tok=++tapTok;
     // the card opens with what the profile gives in 0.9 s; what lands later fills that same card in (refreshListing), unless another
     // card, a search hit or a close came first (each moves tapTok on)
@@ -305,6 +306,8 @@ function setup(){
     more.then(()=>{if(tok===tapTok&&opened&&cardP===p&&typeof refreshListing==='function')setTimeout(()=>{if(tok===tapTok)refreshListing(p);},0);});
   });
   map.on('mouseenter','pins-db',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','pins-db',()=>map.getCanvas().style.cursor='');
+  // Metro was pressed before this layer was there: it joins the others in shadow
+  if(typeof metroOn!=='undefined'&&metroOn&&!focusSaved)focusPins(null);
 }
 function hold(id){held=id||null;render();}
 const _unfocus=unfocus;

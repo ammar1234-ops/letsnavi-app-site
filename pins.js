@@ -518,11 +518,12 @@ function wire(){
     if(map.queryRenderedFeatures(e.point,{layers:['pins3d','pin-names'].filter(id=>map.getLayer(id))}).length)return;
     // a pin behind a building shows over it, so pressing that pin opens it before the building is asked
     const f=map.queryRenderedFeatures(e.point,{layers:['pins-under','names-under'].filter(id=>map.getLayer(id))})[0];
+    if(typeof pinsAway==='function'&&pinsAway(e,f&&f.properties.pid))return; // Metro mode: the pins are in shadow, the tap is the line's
     if(!f){pressBuilding(e);return;}
     if(f.layer.id==='names-under'){const s=placeOf(f.properties.pid);if(s){focusOn(s.properties,s.geometry.coordinates);showCard(s.properties,s.geometry.coordinates);}}
     else openFeature(f);
   });
-  map.on('click','pin-names',e=>{const s=placeOf(e.features[0].properties.pid);if(s){focusOn(s.properties,s.geometry.coordinates);showCard(s.properties,s.geometry.coordinates);}});
+  map.on('click','pin-names',e=>{if(typeof pinsAway==='function'&&pinsAway(e,e.features[0].properties.pid))return;const s=placeOf(e.features[0].properties.pid);if(s){focusOn(s.properties,s.geometry.coordinates);showCard(s.properties,s.geometry.coordinates);}});
   for(const id of ['pin-names']){map.on('mouseenter',id,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id,()=>map.getCanvas().style.cursor='');}
   // the buildings take the front, or give it back, as soon as the tilt or the zoom crosses the line, not only once the map rests
   // not in a tour's flight: the tour draws the pins when it lands (refreshPins in index.html)

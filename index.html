@@ -2175,7 +2175,7 @@ function mapTheme(){
     if(lt&&!map.getLayer(cid))map.addLayer(caseLayer(r),'roads-minor');else if(!lt&&map.getLayer(cid))map.removeLayer(cid);}
   // the values that move with a pressed place or a listing are set again by their own code, in the new theme
   calm(calmed);pinGround(...fpAt);
-  if(map.getLayer('events-glow'))map.setPaintProperty('events-glow','circle-opacity',focusSaved?0.08:lt?0.18:0.35);
+  if(map.getLayer('events-glow'))map.setPaintProperty('events-glow','circle-opacity',metroOn?0:focusSaved?0.08:lt?0.18:0.35);
 }
 map.on('style.load',()=>{if(LT())mapTheme();});
 window.addEventListener('navitheme',()=>{try{mapTheme();}catch(e){console.error(e);}try{refreshIcons();}catch(e){console.error(e);}});
@@ -3001,11 +3001,17 @@ $('zoomOut').addEventListener('click',()=>zoomBy(-1));
 map.on('moveend',()=>{if(document.body.classList.contains('touring'))return;const z=map.getZoom(),c=map.getCenter();
   if(z>=8.5){const near=MARKETS.reduce((b,r)=>Math.hypot(r[3]-c.lng,r[2]-c.lat)<Math.hypot(b[3]-c.lng,b[2]-c.lat)?r:b);if(current!==near[0]||mode!=='city'){current=near[0];mode='city';cityDetails(near[0]);placesFor(near[0]);moreFor(near[0]);geography(near[0]);refreshPins();renderCities();$('search').placeholder=title(nice(near[0]));}}
   else if(z<6&&mode==='city'){mode='global';current=null;renderCities();$('search').placeholder='Global';}});
+/* Metro mode puts every pin in shadow the moment the button is pressed (Ammar, 24 Dec 2026: "it should work as soon as you press the Metro
+   button"; before, only a tapped stop did it). The pins, their names and glow, the event rings and the red heat step back exactly as they do
+   behind a tapped stop, and stay back until Metro is switched off: focusPins below rests there while metroOn is true. A place opened on
+   purpose (search, NAVI, a tour) lights its own pin; when it closes, the shadow is back. */
 let metroOn=false;
 $('metroBtn').addEventListener('click',()=>{metroOn=!metroOn;$('metroBtn').setAttribute('aria-pressed',metroOn);
   ['metro-casing','metro-lines','metro-stations','metro-labels'].forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',metroOn?'visible':'none'));
-  // the lines are white on black, so the red heat steps back while Metro is on
-  map.setPaintProperty('heat','heatmap-opacity',metroOn?0.3:HEAT_OP);
+  // switched off with a stop's card open: the card goes with the lines, so the pins are back at once
+  if(!metroOn&&cbOwner==='listing'&&$('cbMsg').dataset.owner==='metro')cbHide('listing');
+  if(!focusSaved)focusPins(null);
+  eventRings();
   // too far out to see a line: go into the nearest city
   if(metroOn&&map.getZoom()<11.5){touched=true;setOrbit(false);const c=map.getCenter(),near=MARKETS.reduce((b,r)=>Math.hypot(r[3]-c.lng,r[2]-c.lat)<Math.hypot(b[3]-c.lng,b[2]-c.lat)?r:b),L=LAND[near[0]];
     flyFlat({center:L?[L[0],L[1]]:[near[3],near[2]],zoom:13,pitch:pitchFor(13),bearing:0,padding:viewPad(),speed:1.8});}});
@@ -3305,14 +3311,22 @@ function focusOn(p,xy){
   if(map.isStyleLoaded())EV_FADE.forEach(l=>map.getLayer(l)&&map.setPaintProperty(l,l==='events-glow'?'circle-opacity':'circle-stroke-opacity',0.08));
   flyFlat({center:xy,zoom:Math.max(17,map.getZoom()),pitch:62,bearing:map.getBearing(),padding:viewPad(true),speed:1.8});
 }
+/* The event rings at rest: out in Metro mode (nothing pulses over a pin in shadow), else as the map draws them. With motion on, ping() below
+   sets them again every frame by the same rule. */
+function eventRings(){
+  EV_FADE.forEach(l=>map.getLayer(l)&&map.setPaintProperty(l,l==='events-glow'?'circle-opacity':'circle-stroke-opacity',
+    metroOn?0:l==='events-glow'?(LT()?0.18:0.35):REDUCED?(l==='events-ping'?0.45:0):l==='events-ping'?0.8:0.5));
+}
 function unfocus(back=true){
-  if(!focusSaved)return;const v=focusSaved;focusSaved=null;
+  // a card opened without a flight (a search hit) lit its pin in Metro mode: the shadow is back when it closes
+  if(!focusSaved){if(metroOn)try{focusPins(null);}catch(e){}return;}
+  const v=focusSaved;focusSaved=null;
   try{focusPins(null);}catch(e){}
-  if(map.isStyleLoaded())EV_FADE.forEach(l=>map.getLayer(l)&&map.setPaintProperty(l,l==='events-glow'?'circle-opacity':'circle-stroke-opacity',l==='events-glow'?(LT()?0.18:0.35):l==='events-ping'?0.8:0.5));
+  if(map.isStyleLoaded())eventRings();
   if(back){flyRun++;map.flyTo({center:v.center,zoom:v.zoom,pitch:v.pitch,bearing:v.bearing,padding:{top:0,bottom:0,left:0,right:0},speed:1.9,curve:1.2,essential:true});}
 }
 window.focusOn=focusOn;window.unfocus=unfocus;
-const HEAT_OP=['interpolate',['linear'],['zoom'],6.5,0,8.5,1,13,1,16,0.8,18.6,0.6];
+const HEAT_OP=jclone(layerOf('heat').paint['heatmap-opacity']); // the layer's own value: an older copy here took the heat off the zoomed-out map once any place had been opened and closed
 /* A listing opened from its icon (Ammar, 19 Nov): everything else fades, the red included. The heat goes out, the water dims, the other pins and bubbles pull right back. */
 const CALM=[['bg','background-color','#383E40','#121214'],['water','fill-color',GROUND.dark.water,GROUND.dark.calmWater],['water-over','fill-color',GROUND.dark.water,GROUND.dark.calmWater],['land-park','fill-color',GROUND.dark.park,GROUND.dark.calmPark],['landuse','fill-color','#3B4441','#121214']];
 // light: the ground goes whiter instead of darker; the halo and the border are lighter to start with
@@ -3323,7 +3337,8 @@ function calm(on){
   for(const [id,prop,red,grey] of lt?CALM_L:CALM)if(map.getLayer(id))map.setPaintProperty(id,prop,on?grey:red);
   const set=(id,prop,v)=>{if(map.getLayer(id))map.setPaintProperty(id,prop,v);};
   set('clusters','circle-opacity',on?0.1:1);set('clusters','circle-stroke-opacity',on?0.1:1);set('cluster-count','text-opacity',on?0.1:1);
-  set('hits-halo','circle-opacity',on?0:lt?0.11:0.22);set('hits-ring','circle-stroke-opacity',on?0:1);
+  const off=on&&!(metroOn&&fpAt[0]==='__none__'); // in Metro mode NAVI's numbered answers still show over the shadow
+  set('hits-halo','circle-opacity',off?0:lt?0.11:0.22);set('hits-ring','circle-stroke-opacity',off?0:1);
   set('country','line-opacity',on?0.1:lt?['interpolate',['linear'],['zoom'],1,0.5,6,0.3]:['interpolate',['linear'],['zoom'],1,0.9,6,0.5]);
 }
 /* The ground under the pins (glow, shadow, foot), faded with them. Light: the glow at half and a light shadow. */
@@ -3332,7 +3347,14 @@ function pinGround(pid,listing){
   if(map.getLayer('pin-glow'))map.setPaintProperty('pin-glow','circle-opacity',['interpolate',['linear'],['zoom'],9,fade(lt?0.07:0.14),13,fade(lt?0.15:0.3)]);
   for(const [id,o] of [['pin-shadow',lt?0.22:0.6],['pin-foot',0.85]])if(map.getLayer(id))map.setPaintProperty(id,'circle-opacity',fade(o));
 }
+/* In Metro mode a tap on the map is for a line or a stop. A pin answers only when it is the one lit, or one of NAVI's numbered answers. */
+function pinsAway(e,pid){
+  if(!metroOn||(pid!=null&&fpAt[0]===pid))return false;
+  const p=e&&e.point;if(!p||!map.getLayer('hits-ring'))return true;
+  return !map.queryRenderedFeatures([[p.x-16,p.y-16],[p.x+16,p.y+16]],{layers:['hits-ring']}).length;
+}
 function focusPins(pid,listing){
+  if(pid==null&&metroOn){pid='__none__';listing=true;} // Metro mode rests in shadow, as behind a tapped stop
   fpAt=[pid,listing];
   // the place in view at full strength, the rest pulled back
   // a pin behind a building on a tilt (pins-under, names-under) rests a little faded: BEHIND in pins.js
@@ -3946,10 +3968,11 @@ async function showCard(p,xy){
   const d=await detailOf(p),st=openState(d,p.m),more=[['Price',PRICE(d.pl)||null],['Hours',st&&st.text],['Known for',d.d&&d.d.map(x=>x[0]).slice(0,2).join(', ')]];
   $('cardKv').insertAdjacentHTML('beforeend',more.filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''));
 }
-map.on('click','events-pins',e=>{const f=e.features[0];focusOn(f.properties,f.geometry.coordinates);showCard(f.properties,f.geometry.coordinates);});
+map.on('click','events-pins',e=>{const f=e.features[0];if(pinsAway(e,f.properties.pid))return;focusOn(f.properties,f.geometry.coordinates);showCard(f.properties,f.geometry.coordinates);});
 map.on('mouseenter','events-pins',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','events-pins',()=>map.getCanvas().style.cursor='');
 map.on('click','pins3d',e=>{
   const f=e.features[0],p=f.properties;
+  if(pinsAway(e,p.pid))return;
   if(p.kind==='bundle'){openBundle(pinBundles[+p.bid]||[]);return;}
   focusOn(p,f.geometry.coordinates);showCard(p,f.geometry.coordinates);
 });
@@ -4027,6 +4050,7 @@ function viewPad(tour){
   const ring=(t)=>({r:['interpolate',['linear'],['zoom'],9,4+10*t,13,7+18*t,16,10+26*t],o:0.85*(1-t)*(1-t)});
   function frame(now){
     requestAnimationFrame(frame);if(now-lastP<33||!ready||!map.getLayer('events-ping'))return;lastP=now;
+    if(metroOn)return; // Metro mode: no ring pulses over a pin in shadow (eventRings)
     const a=(now%BEAT)/BEAT,b=((now+BEAT/2)%BEAT)/BEAT,ra=ring(a),rb=ring(b);
     map.setPaintProperty('events-ping','circle-radius',ra.r);map.setPaintProperty('events-ping','circle-stroke-opacity',ra.o);
     map.setPaintProperty('events-ping2','circle-radius',rb.r);map.setPaintProperty('events-ping2','circle-stroke-opacity',rb.o*0.7);
@@ -4818,14 +4842,14 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="scenes3d.js?v=0a7a0853"></script>
 <script src="weather.js?v=20261224-sweep1"></script>
 <script src="tonight.js?v=20261224-sweep1"></script>
-<script src="metro.js?v=20261224-sweep1"></script>
+<script src="metro.js?v=20261224-metro1"></script>
 <script src="listing.js?v=20261224-sweep1"></script>
 <script src="cardscene.js?v=0a7a0853"></script>
 <script src="tiers.js?v=0a7a0853"></script>
 <script src="pin_look_core.js?v=0a7a0853"></script>
-<script src="pins.js?v=0a7a0853"></script>
+<script src="pins.js?v=20261224-metro1"></script>
 <script src="dbpins_core.js?v=0a7a0853"></script>
-<script src="dbpins.js?v=0a7a0853"></script>
+<script src="dbpins.js?v=20261224-metro1"></script>
 <script src="satellite.js?v=0a7a0853"></script>
 <script src="sun.js?v=0a7a0853"></script>
 <script src="concierge.js?v=20261224-sweep1"></script>

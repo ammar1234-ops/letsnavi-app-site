@@ -47,7 +47,8 @@ async function openAt(lng,lat,kind,featName){
   try{d=await get(m,lat,lng,kind);
     if(kind!=='all'&&d.options&&!d.options.length)d=await get(m,lat,lng,'all');}
   catch(e){d=null;}
-  if(my!==seq)return;
+  // closed, switched off, or another card opened while the timetable was read: the stop's card does not come back by itself
+  if(my!==seq||cbOwner!=='listing'||$('cbMsg').dataset.owner!=='metro')return;
   const gTransit=`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=transit`;
   const gWalk=`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
   const gStops=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((featName?featName+' ':'')+'transit station')}&center=${lat},${lng}`;
@@ -119,7 +120,12 @@ function wire(){
   const lift=e=>{if(typeof metroOn!=='undefined'&&!metroOn||!map.getLayer('metro-stations'))return;
     if(map.queryRenderedFeatures(e.point,{layers:['metro-stations']}).length)stationAt=performance.now();};
   map.on('mouseup',lift);
-  const show=showCard;showCard=function(){return performance.now()-stationAt<350?Promise.resolve():show.apply(this,arguments);};
+  const show=showCard;showCard=function(p){
+    if(performance.now()-stationAt<350)return Promise.resolve();
+    // Metro mode keeps the pins in shadow (index.html, metroOn): a place opened without a flight of its own (a search hit) lights its pin
+    if(typeof metroOn!=='undefined'&&metroOn&&!focusSaved&&p&&!document.body.classList.contains('touring'))
+      try{focusPins(p.pid!=null?p.pid:'__none__',true);}catch(e){console.error(e);}
+    return show.apply(this,arguments);};
   map.on('click','metro-stations',tap('all'));map.on('click','metro-lines',tap('rail'));map.on('click','metro-casing',tap('rail'));
   ['metro-stations','metro-lines','metro-casing'].forEach(l=>{map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');});
 }
