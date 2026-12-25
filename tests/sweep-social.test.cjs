@@ -532,17 +532,20 @@ test('Community is drawn as soon as Premium is known, open or not', () => {
   assert.equal(warm.community, undefined, 'a page that failed to draw is not marked as drawn');
 });
 
-/* A long chat: 120 messages, each 40 high, 50 to a page, newest first as the server sends them. */
-async function longChat() {
-  const p = page(); p.ctx.requestAnimationFrame = f => { f(); return 0; }; p.load('social.js');
+/* A long chat: 120 messages, each 40 high, 50 to a page, newest first as the server sends them. `watch`: the browser can tell of a new height. */
+async function longChat(watch) {
+  const p = page(), tall = {}, told = []; p.ctx.requestAnimationFrame = f => { f(); return 0; }; p.load('social.js');
+  if (watch) p.ctx.ResizeObserver = class { constructor(f) { told.push(f); } observe() {} };
   const some = (from, to) => Array.from({ length: from - to + 1 }, (_, i) => ({ id: 'm' + (from - i), author: { id: (from - i) % 2 ? ME : THEM }, text: 'words', created_at: new Date(1e12 + (from - i) * 6e4).toISOString() }));
   p.answer('/api/people/me', [200, { id: ME }]); p.answer('/messages?limit=50', [200, { messages: some(120, 71), next_cursor: 'c2' }], 'GET');
   p.answer('cursor=c2', [200, { messages: some(70, 21), next_cursor: 'c3' }]); p.answer('cursor=c3', [200, { messages: some(20, 1), next_cursor: null }]);
   p.ctx.NAVI_SOCIAL.thread({ id: 'c1', person: { id: THEM, username: 'bo' } });
   const box = p.top('nvs-layer').querySelector('.nvs-msgs'), ids = () => [...box.innerHTML.matchAll(/data-mid="m(\d+)"/g)].map(x => +x[1]);
-  Object.defineProperty(box, 'scrollHeight', { get: () => ids().length * 40 }); await flush();
+  const high = list => list.reduce((s, n) => s + 40 + (tall[n] || 0), 0), row = n => ({ n, isConnected: true, getBoundingClientRect: () => ({ top: 60 - box.scrollTop + high(ids().slice(0, ids().indexOf(n))) }) }), rows = new Map();
+  Object.defineProperty(box, 'scrollHeight', { get: () => high(ids()) }); box.getBoundingClientRect = () => ({ top: 60 });
+  Object.defineProperty(box, 'children', { get: () => ids().map(n => rows.get(n) || rows.set(n, row(n)).get(n)) }); await flush();
   const scroll = async y => { box.scrollTop = y; await box.fire('scroll'); };
-  return { p, box, ids, scroll, asked: () => p.sent('cursor=').length };
+  return { p, box, ids, scroll, tall, told, asked: () => p.sent('cursor=').length };
 }
 const upTo = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 test('older messages come as you scroll up, and what you are reading stays where it is', async () => {
@@ -561,10 +564,11 @@ test('older messages that do not load say so, and scrolling up again tries again
   await c.p.wait(3000); await c.scroll(100); assert.deepEqual(c.ids(), upTo(70, 120)); assert.equal(c.p.toasts.length, 1);
 });
 test('a photo that arrives late never moves what you are reading, and at the end the end stays in view', async () => {
-  const c = await longChat(), photo = at => Object.assign(new c.p.El('img'), { offsetHeight: 0, getBoundingClientRect: () => ({ top: at }) }), above = photo(-900), below = photo(500);
-  c.box.getBoundingClientRect = () => ({ top: 60 }); c.box.querySelectorAll = () => [above, below];
-  await c.scroll(300); const y = c.box.scrollTop; above.offsetHeight = below.offsetHeight = 240;
-  await below.fire('load'); assert.equal(c.box.scrollTop, y); await above.fire('load'); assert.equal(c.box.scrollTop, y + 240);
-  const last = photo(500); c.box.querySelectorAll = () => [above, below, last]; await c.scroll(100); // the next page brings another
-  await c.scroll(120 * 40 - 400); last.offsetHeight = 240; await last.fire('load'); assert.equal(c.box.scrollTop, 120 * 40);
+  for (const watch of [true, false]) {
+    const c = await longChat(watch), photos = [1, 2, 3].map(() => new c.p.El('img')); c.box.querySelectorAll = () => photos;
+    const arrives = async n => { c.tall[n] = 240; if (watch) c.told.forEach(f => f()); else await photos.pop().fire('load'); };
+    await c.scroll(300); const y = c.box.scrollTop; // the page before is here, its photos are not
+    await arrives(110); assert.equal(c.box.scrollTop, y, 'below'); await arrives(30); assert.equal(c.box.scrollTop, y + 240, 'above');
+    await c.scroll(c.box.scrollHeight - 400); await arrives(118); assert.equal(c.box.scrollTop, c.box.scrollHeight, 'at the end');
+  }
 });

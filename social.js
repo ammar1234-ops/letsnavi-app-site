@@ -891,18 +891,26 @@
       } else { lastTapId = mid; lastTapAt = now; }
     });
     const msgs = [], url = `/api/conversations/${encodeURIComponent(c.id)}/messages?limit=50`;
-    let older = null, asking = false, atEnd = true; // older: where the page before the oldest message here starts; null when there is none
+    let older = null, asking = false; // older: where the page before the oldest message here starts; null when there is none
     const pageOf = r => { // one page of messages, oldest first
       const got = Array.isArray(r.j.messages) ? r.j.messages.slice() : [];
       if (got.length > 1 && new Date(got[0].created_at) > new Date(got[got.length - 1].created_at)) got.reverse();
       older = r.j.next_cursor || null; return got;
     };
-    /* A photo or a video takes its height when it arrives. At the end of the chat the end stays in view; further up, what is being read
-       does not move (the browser's own way of holding it is off in the style above, as iPhones do not have it). */
+    /* What is being read stays where it is while the messages above it change height: older ones arriving, and photos and videos, which take
+       their height when they come. At the end of the chat the end stays in view. (The browser's own way of holding the place is off in the
+       style above: iPhones do not have it, and two would add up.) */
+    let atEnd = true, held = null, heldAt = 0;
+    const markPlace = () => {
+      atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60; if (atEnd) return;
+      const t = box.getBoundingClientRect().top, rows = [...box.children], y = x => x.getBoundingClientRect().top;
+      held = rows.find(x => y(x) >= t) || rows[rows.length - 1]; heldAt = y(held);
+    };
+    const keepPlace = () => { if (atEnd) box.scrollTop = box.scrollHeight; else if (held && held.isConnected) box.scrollTop += held.getBoundingClientRect().top - heldAt; };
+    const sized = window.ResizeObserver ? new ResizeObserver(keepPlace) : null; // runs before the new height is painted
     const watchMedia = () => box.querySelectorAll('img,video').forEach(el => {
-      if (el.nvSeen) return; el.nvSeen = true; const h = el.offsetHeight;
-      const grown = () => { if (atEnd) scrollEnd(); else if (el.getBoundingClientRect().top < box.getBoundingClientRect().top) box.scrollTop += el.offsetHeight - h; };
-      el.addEventListener('load', grown, { once: true }); el.addEventListener('loadedmetadata', grown, { once: true });
+      if (el.nvSeen) return; el.nvSeen = true;
+      if (sized) sized.observe(el); else ['load', 'loadedmetadata'].forEach(t => el.addEventListener(t, keepPlace, { once: true }));
     });
     const load = async () => {
       const r = await api(url);
@@ -917,10 +925,10 @@
       if (!older || asking) return; asking = true; const from = older, r = await api(`${url}&cursor=${encodeURIComponent(from)}`);
       if (older !== from) { asking = false; return; } // the chat was read again meanwhile
       if (failed(r)) { setTimeout(() => { asking = false; }, 3000); if (L.el.isConnected) said('Older messages did not load. Scroll up to try again.'); return; }
-      const got = pageOf(r), h = box.scrollHeight; asking = false;
-      msgs.unshift(...got); box.insertAdjacentHTML('afterbegin', got.map(bubble).join('')); watchMedia(); box.scrollTop += box.scrollHeight - h;
+      const got = pageOf(r); asking = false; markPlace();
+      msgs.unshift(...got); box.insertAdjacentHTML('afterbegin', got.map(bubble).join('')); watchMedia(); keepPlace();
     };
-    box.addEventListener('scroll', () => { atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60; if (box.scrollTop < 600) loadOlder(); }, { passive: true });
+    box.addEventListener('scroll', () => { markPlace(); if (box.scrollTop < 600) loadOlder(); }, { passive: true });
     const addMsg = m => {
       if (box.querySelector('[data-again]')) { load(); return; } // the chat never loaded: bring all of it, not this message alone
       if (!msgs.length) box.innerHTML = '';
