@@ -322,3 +322,13 @@ test('a home city picked on Profile is saved on this device and on the account',
     assert.deepEqual(b.said, ['Home city did not save. Try again.']);
   }
 });
+
+/* ---- The night shading replaces its own first picture; the cancelled one is not a map that failed, so the splash still waits its full time */
+test('a cancelled map picture is not counted as a failure; a real one is', () => {
+  const heard = {}, env = { console: { error() {} }, map: { on: (t, f) => { heard[t] = f; } }, ready: false, rebuilt: 0 }; env.window = env; env.rebuildMap = () => { env.rebuilt++; };
+  vm.runInNewContext(cut(html, "map.on('error',ev=>{", 'function geography(m){'), env);
+  // the map library's own (its message is the word) and the browser's (its name is)
+  heard.error({ error: new Error('AbortError') }); heard.error({ error: Object.assign(new Error('signal is aborted without reason'), { name: 'AbortError' }) }); assert.equal(env.NAVI_MAP_ERRORS || 0, 0);
+  heard.error({ error: new Error('Failed to fetch') }); assert.equal(env.NAVI_MAP_ERRORS, 1);
+  heard.error({ error: new Error('WebGL context lost') }); assert.equal(env.rebuilt, 1);
+});

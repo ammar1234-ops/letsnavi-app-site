@@ -2566,7 +2566,8 @@ map.getCanvas().addEventListener('webglcontextlost',ev=>{ev.preventDefault();});
 map.getCanvas().addEventListener('webglcontextrestored',()=>rebuildMap());
 map.on('webglcontextrestored',rebuildMap);
 // an error before the map is ready tells the splash the map has failed, so it leaves at 12 s, not at its 20 s safety limit (look/splash.js)
-map.on('error',ev=>{const err=ev&&ev.error;console.error(err||ev);if(!ready)window.NAVI_MAP_ERRORS=(window.NAVI_MAP_ERRORS||0)+1;const msg=(err&&err.message)||'';if(/webgl|context lost|failed to initialize/i.test(msg))rebuildMap();});
+// a picture the page itself cancelled (the night shading draws its first one again) is no failure
+map.on('error',ev=>{const err=ev&&ev.error;if(err&&(err.name==='AbortError'||err.message==='AbortError'))return;console.error(err||ev);if(!ready)window.NAVI_MAP_ERRORS=(window.NAVI_MAP_ERRORS||0)+1;const msg=(err&&err.message)||'';if(/webgl|context lost|failed to initialize/i.test(msg))rebuildMap();});
 function geography(m){
   const on=!!m&&RELIEF.has(m);if(on===reliefOn)return;if(!map.getLayer('hills')){map.once('load',()=>geography(m));return;}reliefOn=on;
   try{map.setLayoutProperty('hills','visibility',on?'visible':'none');map.setTerrain(on?{source:'dem',exaggeration:1.35}:null);}catch(e){console.error(e);}

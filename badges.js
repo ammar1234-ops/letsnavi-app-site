@@ -3,7 +3,7 @@
    - A badge: what each of its three levels asks for, Rookie, Devoted, Elite; Start quest; Wear it once a level is earned
      (POST and DELETE /api/badges/{slug}/start, PUT /api/badges/equipped).
    - Walks and runs: this page sends positions while it is open and the server measures them (/api/outings). The route is drawn as you go;
-     it stays on this phone (localStorage atlas.walk and atlas.walks) and the server never keeps it.
+     it stays on this phone (localStorage atlas.walk and atlas.walks; atlas.walks.of is whose) and the server never keeps it.
    - Club quests: a school club, run club or book club has its own badge, earned by having its event tickets scanned (GET /api/clubs/quests).
    - Boards: one for all badges, one for places, one per category, kept to a city and to people who hold the badges you pick
      (GET /api/boards). A row is an anonymous handle until that person chose to be named or accepted your request
@@ -296,7 +296,7 @@
   const fixOf = (p, skew = 0) => ({ latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy_m: Math.min(100000, Math.max(0, p.coords.accuracy || 0)), at: new Date((p.timestamp > 1e12 ? p.timestamp : Date.now()) + skew).toISOString() });
   const noPlace = e => e && e.code === 1 ? 'Location is off for LETSNAVI. Turn it on in your settings to track a walk.' : 'Your location could not be found. Step outside and try again.';
   /* ---- the route: kept on this phone only */
-  const NOW = 'atlas.walk', PAST = 'atlas.walks', KEEP = 20, POINTS = 1500;
+  const NOW = 'atlas.walk', PAST = 'atlas.walks', OWNER = 'atlas.walks.of', KEEP = 20, POINTS = 1500;
   const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) || fb; } catch (e) { return fb; } };
   const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const apart = (a, b) => { const k = Math.PI / 180, x = (b[0] - a[0]) * k * Math.cos((a[1] + b[1]) / 2 * k), y = (b[1] - a[1]) * k; return Math.hypot(x, y) * 6371000; };
@@ -310,6 +310,13 @@
   }
   const past = () => { const l = read(PAST, []); return Array.isArray(l) ? l.filter(w => w && Array.isArray(w.pts)) : []; };
   const keep = (o, pts) => { if (pts.length > 1) write(PAST, [{ id: o.id, kind: o.kind, at: o.started_at, morning: o.morning, m: o.distance_m, s: o.duration_s, pts: thin(pts, 300) }, ...past().filter(w => w.id !== o.id)].slice(0, KEEP)); };
+  /* The routes are one account's. When its session only runs out they wait here for the person's return; if someone else signs in on this
+     phone instead, they are removed before the page that lists them is drawn. */
+  async function owned() {
+    const r = await api('/api/auth/me'), id = okS(r.status) && r.j && r.j.id; if (!id) return;
+    if (read(OWNER, id) !== id) { write(NOW, null); write(PAST, null); }
+    write(OWNER, id);
+  }
   const ends = pts => pts.reduce((b, p) => [[Math.min(b[0][0], p[0]), Math.min(b[0][1], p[1])], [Math.max(b[1][0], p[0]), Math.max(b[1][1], p[1])]], [pts[0], pts[0]]);
   /* The line alone, where the map cannot draw. */
   function line(pts) {
@@ -438,7 +445,7 @@
     });
     L.el.querySelector('[data-back]').addEventListener('click', () => setTimeout(watchClose, 0));
     if (live) { run(); return; }
-    const r = await api('/api/outings'); if (!L.live()) return;
+    const [r] = await Promise.all([api('/api/outings'), owned()]); if (!L.live()) return;
     if (okS(r.status) && r.j && r.j.active) { follow(r.j.active); run(); } else ready(); // the page was closed midway: carry on
   }
 
@@ -545,7 +552,11 @@
     const b = e.target.closest && e.target.closest('.nvb-worn [data-badge],.nvb-worn [data-badges]'); if (!b) return;
     if (b.dataset.badge) load().then(() => badge(b.dataset.badge)); else open();
   });
-  window.addEventListener('navi:auth', () => { page = null; asked = null; clubs = []; stop(); if (!signedIn()) { write(NOW, null); write(PAST, null); } });
+  window.addEventListener('navi:auth', e => {
+    page = null; asked = null; clubs = []; stop();
+    const ranOut = !!(e && e.detail && e.detail.why === 'expired' && read(OWNER, null)); // auth_state.js keeps the person's other things then too
+    if (!signedIn() && !ranOut) for (const k of [NOW, PAST, OWNER]) write(k, null);
+  });
 
   window.NAVI_BADGES = { open, badge, walk, boards, worn, earned, refresh: () => load(true), tracking };
 })();
