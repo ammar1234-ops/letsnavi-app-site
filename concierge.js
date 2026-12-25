@@ -36,6 +36,9 @@ const css=`
 html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef1;--cc-ln:rgba(17,18,22,.12);--cc-tx:#111216;--cc-mu:#5F616C;--cc-redt:#D60F2F;--cc-off:#5F616C}
 #askPanel.askpanel{background:var(--cc-bg) !important;opacity:1 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border:0 !important;box-shadow:none !important;color:var(--cc-tx)}
 #askPanel.askpanel::before{display:none !important}
+/* The keyboard (keyboard.js): the page keeps its full height, so the map never shows under the box, and what is on it rises with the keyboard. */
+#askPanel.askpanel{top:var(--vvt,0px);transition:bottom .28s cubic-bezier(.38,.7,.125,1),padding-bottom .28s cubic-bezier(.38,.7,.125,1)}
+html[data-kbon="1"] #askPanel.askpanel{bottom:0;padding-bottom:var(--kb,0px)}
 #askPanel svg.cci{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 #askPanel .cclab{font-family:var(--pixel);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--cc-mu)}
 #askPanel .spark,#askPanel .spk{color:var(--cc-red);font-style:normal}
@@ -189,6 +192,8 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 #askPanel.planning>.ccquick{display:none}
 #askPanel>.apform{display:flex;align-items:flex-end;gap:8px;margin:8px auto 12px !important;width:calc(100% - 32px) !important;padding:4px 4px 4px 16px !important;min-height:52px !important;border:1px solid var(--cc-ln) !important;border-radius:22px !important;background:var(--cc-sf) !important;box-shadow:none !important;box-sizing:border-box}
 #askPanel>.apform:focus-within{border-color:var(--cc-red) !important}
+/* on a phone the box is not selected until it is tapped (openAsk), and keeps the red line it had while it was */
+@media (pointer:coarse){#askPanel>.apform{border-color:var(--cc-red) !important}}
 #askPanel>.apform textarea{flex:1;min-width:0;align-self:center !important;height:auto !important;max-height:96px;padding:12px 0;border:0;outline:0;resize:none;background:transparent !important;color:var(--cc-tx) !important;font:400 17px/1.2 var(--mono)}
 #askPanel>.apform textarea::placeholder{color:var(--cc-mu) !important}
 #askPanel>.apform .go{width:44px !important;height:44px !important;border-radius:999px;border:1.5px solid transparent !important;background:var(--cc-sf2) !important;color:var(--cc-tx);box-shadow:none !important}
@@ -202,7 +207,7 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 #askPanel .nv-in input,#askPanel .nv-in select{height:44px;border-radius:12px}
 #askPanel .nb-btns .nb-btn{min-height:44px;border-radius:999px;font-family:var(--mono);font-size:13px;font-weight:600}
 #askPanel .nb-card{border-radius:22px;background:var(--cc-sf);border:1px solid var(--cc-ln) !important}
-@media (prefers-reduced-motion:reduce){#askPanel .aplog .navi .think i{animation:none}}
+@media (prefers-reduced-motion:reduce){#askPanel .aplog .navi .think i{animation:none} #askPanel.askpanel{transition:none}}
 `;
 
 /* ---------------------------------------------------------------- icons */
@@ -565,15 +570,6 @@ function watch(){
   new MutationObserver(()=>{for(const b of log.querySelectorAll('.navi'))finish(b);})
     .observe(log,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
 }
-/* The box stays above the phone's keyboard: the page is fixed to the screen, and a keyboard that covers the screen without resizing
-   the page (iOS Safari, Android Chrome) would cover the box. Only while the NAVI page is open and a keyboard is up. */
-function keyboard(){
-  const vv=window.visualViewport;if(!vv)return;
-  const fit=()=>{if(vv.scale>1.05)return;const ap=$('askPanel'),kb=Math.max(0,Math.round(innerHeight-(vv.height+vv.offsetTop)));
-    ap.style.bottom=!ap.hidden&&kb>80?kb+'px':'';};
-  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);
-}
-
 /* ---------------------------------------------------------------- start */
 function start(){
   const s=document.createElement('style');s.id='ccCss';s.textContent=css;document.head.appendChild(s);
@@ -589,7 +585,7 @@ function start(){
   const oa=window.openAsk;window.openAsk=function(){oa.apply(this,arguments);home_();};
   // offline, a booking question is answered from the map's own places that take reservations
   const al=window.askLocal;window.askLocal=function(q,box,waited){if(box&&C.intentOf(q)==='book'){bookLocal(q,box);return;}return al.apply(this,arguments);};
-  watch();keyboard();home_();
+  watch();home_();
   setInterval(()=>{if(!$('askPanel').hidden)$('apNow').textContent=`${cityN(cityM())} · ${nowTime(cityM())}`;},30000);
 }
 window.NAVI_CC={card,row,list,plan,home:()=>home_(),getActiveMode:()=>activeMode,setActiveMode,clearActiveMode};

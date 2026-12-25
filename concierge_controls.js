@@ -44,8 +44,8 @@ html[data-theme=light] .nvc{--nvc-bg:#ffffff;--nvc-sf:#f6f6f8;--nvc-sf2:#eeeef1;
 html[data-theme=light] .nvc-scrim{background:rgba(17,18,22,.28)}
 @keyframes nvc-fade{from{opacity:0}to{opacity:1}}
 /* a sheet, as the app's other sheets come up (social.js nvs-up) */
-.nvc-sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:75;margin:0 auto;width:100%;max-width:520px;max-height:calc(88vh - var(--kb,0px));display:flex;flex-direction:column;box-sizing:border-box;
-  background:var(--nvc-bg);border:1px solid var(--nvc-ln);border-bottom:0;border-radius:22px 20px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.45);padding-bottom:var(--ln-bottom,0px);animation:nvc-up .24s cubic-bezier(.2,.7,.2,1);overscroll-behavior:contain}
+.nvc-sheet{position:fixed;left:0;right:0;bottom:0;z-index:75;margin:0 auto;width:100%;max-width:520px;max-height:88vh;transition:padding-bottom .28s cubic-bezier(.38,.7,.125,1);display:flex;flex-direction:column;box-sizing:border-box;
+  background:var(--nvc-bg);border:1px solid var(--nvc-ln);border-bottom:0;border-radius:22px 20px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.45);padding-bottom:max(var(--ln-bottom,0px),var(--kb,0px));animation:nvc-up .24s cubic-bezier(.2,.7,.2,1);overscroll-behavior:contain}
 @keyframes nvc-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .nvc-hd{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:0 4px 0 16px;border-bottom:1px solid var(--nvc-ln)}
 .nvc-hd h2{flex:1;margin:0;font:700 17px/1.2 var(--mono);letter-spacing:-.02em;color:var(--nvc-tx)}
@@ -139,7 +139,7 @@ html[data-theme=light] .nvc-scrim{background:rgba(17,18,22,.28)}
 #askPanel .aplog .nvc-planbox .acts{animation:none}
 /* one Share on a NAVI plan: the share selector below it, not the plan link button moments_more.js adds to plan cards */
 #askPanel .aplog .nvc-planbox .cc-plan .nvm-share{display:none}
-@media (prefers-reduced-motion:reduce){.nvc-sheet,.nvc-scrim,.nvc-menu,.nvc-drawer{animation:none}.nvc-drawer.out,.nvc-scrim.out{transition:none}}
+@media (prefers-reduced-motion:reduce){.nvc-sheet,.nvc-scrim,.nvc-menu,.nvc-drawer{animation:none}.nvc-sheet{transition:none}.nvc-drawer.out,.nvc-scrim.out{transition:none}}
 `;
 
 /* ---------------------------------------------------------------- icons */

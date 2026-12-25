@@ -3071,6 +3071,9 @@ function greetLine(){
     return `What can NAVI sort out for you in <b>${esc(title(nice(current)))}</b>?`;
   return `What can NAVI sort out for you? Ask about any of our <b>30</b> cities.`;
 }
+/* Ready to type at once, where there is a real keyboard. A phone shows none for a box selected this way, and the tap that follows
+   would then make it slide the whole page (keyboard.js). */
+function readyToType(){if(!matchMedia('(pointer:coarse)').matches)$('apInput').focus();}
 function openAsk(){
   document.body.classList.remove('navidown');$('askPanel').classList.remove('leaving');
   $('askPanel').hidden=false;document.body.classList.add('askopen');hideWelcome();
@@ -3078,7 +3081,7 @@ function openAsk(){
   $('apNow').textContent=current?`City concierge · Now in ${title(nice(current))}`:'City concierge';
   $('apCards').innerHTML=STARTERS.map(([t,tag])=>`<button data-q="${esc(t)}">${esc(t)}${tag?`<br><span class="tag">${tag}</span>`:''}</button>`).join('');
   if(!$('apLog').children.length){$('apHello').hidden=false;$('apCards').hidden=false;typeInto($('apSub'),greetLine(),18);}
-  setTimeout(()=>$('apInput').focus(),60);
+  setTimeout(readyToType,60);
 }
 function closeAsk(keepTabs){$('askPanel').hidden=true;document.body.classList.remove('askopen','navidown');$('apHist').hidden=true;window.clearPlanMap&&clearPlanMap();
   if(keepTabs!==true)document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab==='explore')b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
@@ -4335,7 +4338,7 @@ function newConversation(){window.NAVI_API&&NAVI_API.reset();sessionId=null;$('a
   // nothing carries over from the last conversation, except an allergy the person stated
   if(window.NAVI_CC&&NAVI_CC.clearActiveMode)NAVI_CC.clearActiveMode();
   const cs=window._naviChipStore;if(cs)['budget','time','area','party','language',...(cs.getState().dietaryLocked?[]:['dietary'])].forEach(k=>cs.removeChip(k));
-  naviMode('ask');typeInto($('apSub'),greetLine(),18);$('apInput').focus();}
+  naviMode('ask');typeInto($('apSub'),greetLine(),18);readyToType();}
 function answerText(box){return [box.querySelector('.txt').innerText.trim(),...[...box.querySelectorAll('ol li')].map(li=>'• '+li.querySelector('.n').textContent)].join('\n');}
 /* An answer's places on the map. Opened from History, the answer has only its HTML: its points are kept on it (data-pts, concierge.js),
    else read from its cards. On a phone NAVI's page covers the map, so Explore opens first. */
@@ -4810,8 +4813,9 @@ $('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.t
 <script src="account_core.js?v=0a7a0853"></script>
 <script src="navi_api.js?v=20261224-sweep1"></script>
 <script src="people.js?v=20261224-sweep1"></script>
-<script src="voice.js?v=20261224-glass1"></script>
-<script src="social.js?v=20261224-glass1"></script>
+<script src="keyboard.js?v=20261224-keys1"></script>
+<script src="voice.js?v=20261224-keys1"></script>
+<script src="social.js?v=20261224-keys1"></script>
 <script src="profile_social.js?v=20261224-badges1"></script>
 <script src="settings.js?v=20261224-badges1"></script>
 <script src="stories.js?v=20261224-orbit1"></script>
@@ -4852,9 +4856,9 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="dbpins.js?v=20261224-metro1"></script>
 <script src="satellite.js?v=0a7a0853"></script>
 <script src="sun.js?v=0a7a0853"></script>
-<script src="concierge.js?v=20261224-mapbtn1"></script>
+<script src="concierge.js?v=20261224-keys1"></script>
 <script src="concierge_controls_core.js?v=0a7a0853"></script>
-<script src="concierge_controls.js?v=20261224-sweep1"></script>
+<script src="concierge_controls.js?v=20261224-keys1"></script>
 <script src="constraint_chips.js?v=20261224-sweep1"></script>
 <script src="explore_filters.js?v=0a7a0853-ln4"></script>
 <script src="freshness_core.js?v=0a7a0853-ln5"></script>

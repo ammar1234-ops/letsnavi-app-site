@@ -15,7 +15,7 @@
   const st = document.createElement('style');
   st.textContent = `
   .nvs-write .nvv-mic{width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;display:grid;place-items:center}
-  .nvv-bar{flex:none;display:flex;gap:8px;align-items:center;padding:10px 12px calc(10px + var(--tabh,58px));border-top:1px solid var(--line-2,#2a2c33)}
+  .nvv-bar{flex:none;display:flex;gap:8px;align-items:center;transition:padding-bottom .28s cubic-bezier(.38,.7,.125,1);padding:10px 12px calc(10px + var(--tabh,58px));border-top:1px solid var(--line-2,#2a2c33)}
   .nvv-bar[hidden]{display:none}
   html[data-kbon="1"] .nvv-bar{padding-bottom:10px}
   .nvv-bar button{flex:none;height:44px;border:0;cursor:pointer;font:700 14px Inter,system-ui,sans-serif}
@@ -35,7 +35,7 @@
   .nvv-play button{flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 .5px rgba(255,255,255,.14);color:inherit;display:grid;place-items:center;cursor:pointer;position:relative}
   .nvv-play button::after{content:"";position:absolute;inset:-5px}
   html[data-theme=light] .nvs-b:not(.me) .nvv-play button{background:rgba(17,18,24,.07);box-shadow:inset 0 0 0 .5px rgba(17,18,24,.12)}
-  @media (prefers-reduced-motion:reduce){.nvv-dot{animation:none}}`;
+  @media (prefers-reduced-motion:reduce){.nvv-dot{animation:none}.nvv-bar{transition:none}}`;
   document.head.appendChild(st);
 
   /* ---- Can this phone or browser record? */

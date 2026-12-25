@@ -108,7 +108,7 @@ test('New chat clears the kept filters and the shortcut, but not a stated allerg
     const store = createChipStore(); store.applyMessage(q);
     let cleared = 0; const el = {};
     const { newConversation } = run(pieces(html, 'function newConversation(){', 'function answerText(box)'),
-      { window: { _naviChipStore: store, NAVI_CC: { clearActiveMode: () => cleared++ } }, NAVI_CC: { clearActiveMode: () => cleared++ }, sessionId: 1, $: () => ({ focus() {}, ...el }), naviMode() {}, typeInto() {}, greetLine: () => '' }, 'newConversation');
+      { window: { _naviChipStore: store, NAVI_CC: { clearActiveMode: () => cleared++ } }, NAVI_CC: { clearActiveMode: () => cleared++ }, sessionId: 1, $: () => ({ focus() {}, ...el }), readyToType() {}, naviMode() {}, typeInto() {}, greetLine: () => '' }, 'newConversation');
     newConversation();
     const st = store.getState();
     assert.equal(cleared, 1);

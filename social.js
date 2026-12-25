@@ -40,7 +40,8 @@
     dots: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
   };
   const css = `
-  .nvs-layer{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:var(--kb,0px);z-index:70;display:flex;flex-direction:column;background:var(--ink,#050506);color:var(--text,#fff);animation:nvs-in .22s ease-out}
+  /* The keyboard (keyboard.js): a page or a sheet reaches the bottom of the screen behind it, and only what is on it rises. */
+  .nvs-layer{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:0;padding-bottom:var(--kb,0px);transition:padding-bottom .28s cubic-bezier(.38,.7,.125,1);z-index:70;display:flex;flex-direction:column;background:var(--ink,#050506);color:var(--text,#fff);animation:nvs-in .22s ease-out}
   html[data-kbon="1"] .nvs-write{padding-bottom:10px!important}
   @keyframes nvs-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
   .nvs-top{flex:none;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--ln-top,0px)) 14px 10px;border-bottom:1px solid var(--line-2,#2a2c33)}
@@ -91,8 +92,8 @@
   .nvs-cap{padding:6px 14px 0;font-size:15px;line-height:1.45;overflow-wrap:anywhere}.nvs-cap b{margin-right:6px}
   .nvs-more{display:block;border:0;background:transparent;color:var(--muted,#9b9ba1);font-size:14px;padding:6px 14px 0;cursor:pointer}
   .nvs-place{display:block;padding:4px 14px 0;color:var(--muted,#9b9ba1);font-size:13px}
-  .nvs-sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:91;max-height:calc(78vh - var(--kb,0px));display:flex;flex-direction:column;background:var(--panel-solid,#0d0d10);color:var(--text,#fff);
-    border-radius:22px 22px 0 0;border-top:1px solid var(--line-2,#2a2c33);box-shadow:0 -18px 50px rgba(0,0,0,.45);animation:nvs-up .24s ease-out;padding-bottom:var(--ln-bottom,0px)}
+  .nvs-sheet{position:fixed;left:0;right:0;bottom:0;z-index:91;max-height:78vh;transition:padding-bottom .28s cubic-bezier(.38,.7,.125,1);display:flex;flex-direction:column;background:var(--panel-solid,#0d0d10);color:var(--text,#fff);
+    border-radius:22px 22px 0 0;border-top:1px solid var(--line-2,#2a2c33);box-shadow:0 -18px 50px rgba(0,0,0,.45);animation:nvs-up .24s ease-out;padding-bottom:max(var(--ln-bottom,0px),var(--kb,0px))}
   @keyframes nvs-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
   .nvs-scrim{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45)}
   .nvs-sheet header{display:flex;align-items:center;justify-content:center;position:relative;padding:12px 14px;border-bottom:1px solid var(--line-2,#2a2c33);font-weight:700}
@@ -116,7 +117,7 @@
   .nvs-att-prev[hidden]{display:none}.nvs-att-prev img,.nvs-att-prev video{width:100%;height:100%;object-fit:cover;display:block}
   .nvs-att-dur{position:absolute;left:4px;bottom:4px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff;font:600 11px/1.2 var(--mono,Inter,sans-serif);pointer-events:none}
   .nvs-att-prev button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}.nvs-att-prev svg{width:14px;height:14px}
-  .nvs-write{flex:none;display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line-2,#2a2c33)}
+  .nvs-write{flex:none;display:flex;gap:8px;align-items:center;padding:10px 12px;transition:padding-bottom .28s cubic-bezier(.38,.7,.125,1);border-top:1px solid var(--line-2,#2a2c33)}
   .nvs-write [hidden]{display:none!important}
   .nvs-write input{flex:1;min-width:0;height:44px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;padding:0 16px;font:15px Inter,system-ui,sans-serif;outline:none}
   .nvs-write input:focus{border-color:var(--red,#ff1238)}
@@ -178,7 +179,7 @@
   .nvs-b{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   html[data-theme=light] .nvs-layer{background:#f6f6f8;color:#111216}
   html[data-theme=light] .nvs-sheet{background:#fff;color:#111216}
-  @media (prefers-reduced-motion:reduce){.nvs-layer,.nvs-sheet,.nvs-acts .pop svg{animation:none}}`;
+  @media (prefers-reduced-motion:reduce){.nvs-layer,.nvs-sheet,.nvs-acts .pop svg{animation:none}.nvs-layer,.nvs-sheet,.nvs-write{transition:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   async function api(path, opts = {}) {
@@ -1002,15 +1003,5 @@
     box.appendChild(feed); wire(feed, moments); return moments.length;
   }
 
-  /* The keyboard (build 38 shell review): the iPhone shell does not shrink the page for the keyboard, so sheets and full-screen
-     pages lift by the keyboard's height and their comment and message boxes stay in sight. */
-  (() => { const vv = window.visualViewport; if (!vv) return;
-    const fit = () => { if (vv.scale > 1.05) return;
-      const kb = Math.max(0, Math.round(innerHeight - (vv.height + vv.offsetTop)));
-      const on = kb > 80, st = document.documentElement.style;
-      st.setProperty('--kb', (on ? kb : 0) + 'px');
-      st.setProperty('--vvt', (on ? Math.max(0, Math.round(vv.offsetTop)) : 0) + 'px');
-      if (on) document.documentElement.dataset.kbon = '1'; else delete document.documentElement.dataset.kbon; };
-    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); })();
   window.NAVI_SOCIAL = { covers, openFeed, comments, activity, messages, thread, compose, feedInto, report, block, menu, sheet, said, shrink, signedIn, needSignIn, icons: I };
 })();
