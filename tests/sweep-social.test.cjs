@@ -157,6 +157,40 @@ test('Activity, Messages, a chat and Comments that did not load ask again when T
     assert.ok(box.innerHTML.includes(shows) && !box.innerHTML.includes('Did not load'), has);
   }
 });
+test('Activity lists every notice the red number counts, in words, and a tap opens what it is about', async () => {
+  const p = page(); p.load('social.js'); const did = [], max = { id: THEM, username: 'max' };
+  Object.assign(p.ctx, { NAVI_PEOPLE: { open: id => did.push('person ' + id) }, openTab: t => did.push('tab ' + t),
+    NAVI_WALLET: { rewardsOn: false, xp: () => did.push('xp'), rewards: () => did.push('rewards'), placeQuests: m => did.push('quests ' + m) } });
+  const note = (kind, more = {}) => ({ id: kind, kind, actor: null, moment_id: null, created_at: '2026-12-24T10:00:00Z', read: false, title: null, points: null, quests: null, market_slug: null, ...more });
+  const want = [
+    [note('welcome'), 'Welcome to LETSNAVI. Ask NAVI what to do today.', 'tab navi'],
+    [note('xp_earned', { title: 'Blue Door Cafe', points: 50 }), 'You earned 50 XP from Blue Door Cafe', 'xp'],
+    [note('new_quests', { title: 'Houston', quests: 2, market_slug: 'houston-tx' }), '2 new quests in Houston', 'quests houston-tx'],
+    [note('new_quests', { title: 'Austin', quests: 1, market_slug: 'austin-tx' }), '1 new quest in Austin', 'quests austin-tx'],
+    [note('purchase', { title: 'LetsNavi Premium' }), 'You now have LetsNavi Premium', 'tab wallet'],
+    [note('reward_redeemed', { title: 'Free coffee' }), 'Your XP changed', 'xp'],
+    [note('guest_pass', { actor: max }), 'max sent you a day of Premium', 'person ' + THEM],
+    [note('follow_request', { actor: max }), 'max asked to follow you', 'person ' + THEM],
+    [note('friend_request', { actor: max }), 'max wants to be friends', 'person ' + THEM],
+    [note('like', { actor: max, moment_id: 'm1' }), 'max liked your moment', undefined], // moments_more.js opens the post
+    [note('like', { actor: max }), 'max liked your moment', 'person ' + THEM],
+    [note('something_new'), 'You have an update', undefined],
+    [note('message', { actor: max }), 'max sent you a message', undefined],
+  ];
+  p.answer('/api/notifications?', [200, { notifications: want.map(w => w[0]) }]);
+  for (const [i, [n, says, opens]] of want.entries()) {
+    p.ctx.NAVI_SOCIAL.activity(); await flush();
+    const L = p.top('nvs-layer'), body = L.querySelector('.nvs-scroll'), rows = body.innerHTML.split('<div class="nvs-row').slice(1);
+    assert.equal(rows.length, want.length); assert.ok(rows[i].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').includes(says), `${says}: ${rows[i]}`);
+    did.length = 0; await body.fire('click', hit({ '[data-n]': { dataset: { n: String(i) } } }));
+    assert.equal(did[0], opens, says); assert.equal(L.isConnected, !/^tab/.test(opens || ''), 'another tab closes Activity');
+  }
+  assert.ok(p.sent('/api/notifications?').every(c => c.url.includes('all_kinds=true')));
+  assert.equal(p.sent('/api/conversations').length, 1); // the message opened Messages
+  assert.equal(JSON.parse(p.sent('/api/notifications/read')[0].body).up_to, 'welcome');
+  p.ctx.NAVI_WALLET.rewardsOn = true; p.ctx.NAVI_SOCIAL.activity(); await flush();
+  assert.match(p.top('nvs-layer').querySelector('.nvs-scroll').innerHTML, /You redeemed Free coffee/);
+});
 test('Activity and Messages show the way back in when the session has ended', async () => {
   for (const [name, has, says] of [['activity', '/api/notifications?', 'Your activity lives here'], ['messages', '/api/conversations', 'Your messages live here']]) {
     const p = page(); p.load('social.js');

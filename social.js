@@ -212,6 +212,7 @@
       if (layers[layers.length - 1] === el) close();
     };
     el.querySelector('[data-back]').addEventListener('click', close); document.addEventListener('keydown', key);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.nvs-row[role=button]')) e.target.click(); }); // a row works from the keyboard
     document.body.appendChild(el); return { el, body: el.querySelector('.nvs-scroll'), close };
   }
   function sheet(title, onClose) {
@@ -548,24 +549,45 @@
   /* ---- Activity (notifications) */
   const WHAT = { like: 'liked your moment', comment: 'commented on your moment', friend_request: 'wants to be friends', friend_accept: 'accepted your friend request',
     follow_request: 'asked to follow you', follow_accept: 'accepted your follow request', follow: 'started following you', tag: 'tagged you in a moment', mention: 'mentioned you',
-    message: 'sent you a message', dm: 'sent you a message', message_request: 'sent you a message request', badge: 'earned a new badge' };
+    message: 'sent you a message', dm: 'sent you a message', message_request: 'sent you a message request', badge: 'earned a new badge', guest_pass: 'sent you a day of Premium' };
+  /* The app's own notices, which nobody sent: they count on the red number, so they are listed too, in words. */
+  const OWN = {
+    welcome: () => 'Welcome to LETSNAVI. Ask NAVI what to do today.',
+    xp_earned: n => `You earned ${+n.points || 0} XP${n.title ? ` from ${esc(n.title)}` : ''}`,
+    new_quests: n => `${+n.quests || 1} new ${+n.quests > 1 ? 'quests' : 'quest'}${n.title ? ` in ${esc(n.title)}` : ''}`,
+    purchase: n => (n.title ? `You now have ${esc(n.title)}` : 'Your purchase went through'),
+    reward_redeemed: n => (window.NAVI_WALLET && NAVI_WALLET.rewardsOn && n.title ? `You redeemed ${esc(n.title)}` : 'Your XP changed'),
+  };
+  /* What a tap opens. A notice about a post opens the post (moments_more.js). */
+  function openNotice(n, L) {
+    const W = window.NAVI_WALLET || {}, tab = t => { L.close(); if (typeof openTab === 'function') openTab(t); };
+    if (n.moment_id) return;
+    if (/^(message|dm|message_request)$/.test(n.kind)) messages();
+    else if (n.actor) { if (window.NAVI_PEOPLE) NAVI_PEOPLE.open(String(n.actor.id)); }
+    else if (n.kind === 'welcome') tab('navi');
+    else if (n.kind === 'purchase') tab('wallet');
+    else if (n.kind === 'new_quests') { if (W.placeQuests) W.placeQuests(n.market_slug); }
+    else if (n.kind === 'reward_redeemed' && W.rewardsOn) W.rewards();
+    else if (n.kind === 'xp_earned' || n.kind === 'reward_redeemed') { if (W.xp) W.xp(); }
+  }
   async function activity() {
     const L = layer('Activity', paintCounts);
     if (!signedIn()) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Your activity lives here</b>Likes, comments, follows and the XP you earn. Sign in to see them.<button type="button" class="plgo" data-nvsin style="margin-top:14px">Sign in</button></div>'; L.body.querySelector('[data-nvsin]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
     L.body.innerHTML = LOADING;
     const load = async () => {
-      const r = await api('/api/notifications?limit=50');
+      const r = await api('/api/notifications?limit=50&all_kinds=true');
       if (r.status === 401 && !signedIn()) { L.close(); activity(); return; } // the session ended: the way back in
       if (failed(r)) { notLoaded(L.body, load); return; }
       const all = Array.isArray(r.j.notifications) ? r.j.notifications : [];
       if (!all.length) { L.body.innerHTML = '<div class="nvs-empty">' + NAVI_FOLK.html('activity') + '<b>Nothing yet</b>When people like, comment or follow, it shows here.</div>'; return; }
-      L.body.innerHTML = all.map(n => {
+      L.body.innerHTML = all.map((n, i) => {
         const who = n.actor ? `<b>${esc(n.actor.username)}</b> ` : '';
         const rawPrev = n.text || n.preview || n.body || n.comment_text || n.snippet || (n.actor && n.title ? n.title : '');
         const prev = rawPrev && /^\[\[voice:/.test(rawPrev) ? 'Voice message' : rawPrev;
-        const what = n.points ? `You earned ${n.points} XP${n.title ? ` at ${esc(n.title)}` : ''}` : n.title && !n.actor ? esc(n.title) : (WHAT[n.kind] || 'sent you an update');
-        return `<div class="nvs-row${n.read ? '' : ' unread'}">${n.actor ? avatar(n.actor) : '<span class="nvs-av">✦</span>'}<div class="t">${who}${what}${prev ? `<span style="display:block;color:var(--muted,#9b9ba1);font-size:13px;margin-top:2px">“${esc(String(prev).slice(0, 120))}”</span>` : ''}<small>${ago(n.created_at)}</small></div>${n.read ? '' : '<span class="u"></span>'}</div>`;
+        const what = OWN[n.kind] ? OWN[n.kind](n) : n.actor ? WHAT[n.kind] || 'sent you an update' : n.title ? esc(n.title) : 'You have an update';
+        return `<div class="nvs-row${n.read ? '' : ' unread'}" data-n="${i}"${n.kind === 'tag' ? '' : ' role="button" tabindex="0"'}>${n.actor ? avatar(n.actor) : '<span class="nvs-av">✦</span>'}<div class="t">${who}${what}${prev ? `<span style="display:block;color:var(--muted,#9b9ba1);font-size:13px;margin-top:2px">“${esc(String(prev).slice(0, 120))}”</span>` : ''}<small>${ago(n.created_at)}</small></div>${n.read ? '' : '<span class="u"></span>'}</div>`;
       }).join('');
+      L.body.addEventListener('click', e => { const row = e.target.closest('[data-n]'); if (row) openNotice(all[+row.dataset.n], L); });
       api('/api/notifications/read', { method: 'POST', body: JSON.stringify({ up_to: all[0].id }) });
     };
     await load();
