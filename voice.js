@@ -20,7 +20,7 @@
   html[data-kbon="1"] .nvv-bar{padding-bottom:10px}
   .nvv-bar button{flex:none;height:44px;border:0;cursor:pointer;font:700 14px Inter,system-ui,sans-serif}
   .nvv-bar .nvv-ic{width:44px;padding:0;border-radius:50%;border:1px solid var(--line-2,#2a2c33);background:transparent;color:inherit;display:grid;place-items:center}
-  .nvv-bar .nvv-send{padding:0 18px;border-radius:999px;background:var(--red,#ff1238);color:#fff}
+  .nvv-bar .nvv-send{padding:0 18px;border-radius:999px;background:var(--nv-msg-mine);color:#fff;box-shadow:var(--nv-shadow-glass),var(--nv-msg-mine-light)}
   .nvv-bar button:disabled{opacity:.45;cursor:default}
   .nvv-mid{flex:1;min-width:0;height:44px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:999px;background:var(--fill-2,#15161b)}
   html[data-theme=light] .nvv-mid{background:#ececf0}
@@ -32,9 +32,9 @@
   .nvv-wave i.on{opacity:1}
   .nvv-t{flex:none;font:600 13px/1 var(--mono,"Roboto Mono",monospace);font-variant-numeric:tabular-nums}
   .nvv-play{display:flex;align-items:center;gap:10px;width:204px;max-width:100%}
-  .nvv-play button{flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:inherit;display:grid;place-items:center;cursor:pointer;position:relative}
+  .nvv-play button{flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 .5px rgba(255,255,255,.14);color:inherit;display:grid;place-items:center;cursor:pointer;position:relative}
   .nvv-play button::after{content:"";position:absolute;inset:-5px}
-  html[data-theme=light] .nvs-b:not(.me) .nvv-play button{background:rgba(0,0,0,.08)}
+  html[data-theme=light] .nvs-b:not(.me) .nvv-play button{background:rgba(17,18,24,.07);box-shadow:inset 0 0 0 .5px rgba(17,18,24,.12)}
   @media (prefers-reduced-motion:reduce){.nvv-dot{animation:none}}`;
   document.head.appendChild(st);
 

@@ -40,6 +40,15 @@
   --nv-blur-panel: 20px;
   --nv-shadow-glass: 0 8px 22px rgba(0, 0, 0, 0.28);
   --nv-shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  /* Messages in glass (24 Dec 2026): the size, edge and shadow of the Explore buttons, in a deep red and in the dark glass.
+     fill = the glass, light = the light inside it, edge = its 1px rim. */
+  --nv-msg-mine: radial-gradient(130% 110% at 12% -45%, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 58%), radial-gradient(120% 120% at 88% 150%, rgba(255, 96, 122, 0.44), rgba(255, 96, 122, 0) 62%), linear-gradient(180deg, rgba(196, 14, 44, 0.92), rgba(146, 9, 31, 0.94));
+  --nv-msg-mine-light: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -8px 14px -9px rgba(255, 130, 150, 0.62), inset 0 0 10px rgba(255, 120, 142, 0.16);
+  --nv-msg-mine-edge: linear-gradient(150deg, rgba(255, 255, 255, 0.72), rgba(255, 190, 200, 0.26) 30%, rgba(255, 150, 165, 0.14) 62%, rgba(255, 205, 214, 0.52));
+  --nv-msg-theirs: linear-gradient(180deg, rgba(52, 53, 63, 0.8), rgba(30, 31, 38, 0.86));
+  --nv-msg-theirs-light: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -7px 12px -9px rgba(255, 255, 255, 0.18);
+  --nv-msg-theirs-edge: linear-gradient(150deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0.05) 62%, rgba(255, 255, 255, 0.22));
+  --nv-msg-theirs-text: #f4f4f6;
   --nv-shadow-primary: 0 8px 24px rgba(255, 18, 56, 0.38);
   --nv-shadow-primary-hover: 0 10px 32px rgba(255, 18, 56, 0.44);
   --nv-shadow-primary-small: 0 6px 18px rgba(255, 18, 56, 0.4);
@@ -251,6 +260,11 @@ html[data-theme="light"] {
   --nv-navi-glass: rgba(255, 255, 255, 0.92);
   --nv-shadow-glass: 0 8px 24px rgba(17, 18, 24, 0.1);
   --nv-shadow-panel: 0 8px 24px rgba(17, 18, 24, 0.1);
+  --nv-msg-mine-edge: linear-gradient(150deg, rgba(255, 255, 255, 0.8), rgba(255, 190, 200, 0.3) 32%, rgba(255, 150, 165, 0.18) 62%, rgba(255, 215, 222, 0.62));
+  --nv-msg-theirs: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(240, 241, 245, 0.96));
+  --nv-msg-theirs-light: inset 0 1px 0 #ffffff, inset 0 -7px 12px -9px rgba(17, 18, 24, 0.14);
+  --nv-msg-theirs-edge: linear-gradient(150deg, rgba(17, 18, 24, 0.07), rgba(17, 18, 24, 0.1) 60%, rgba(17, 18, 24, 0.16));
+  --nv-msg-theirs-text: #1b1c22;
   --nv-shadow-primary: 0 6px 16px rgba(255, 18, 56, 0.22);
   --nv-shadow-primary-hover: 0 8px 22px rgba(255, 18, 56, 0.28);
   --nv-shadow-primary-small: 0 4px 12px rgba(255, 18, 56, 0.22);

@@ -125,16 +125,23 @@
   .nvs-note{padding:8px 14px;color:var(--red,#ff1238);font-size:13px}
   .nvs-req{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--red,#ff1238);color:#fff;font:700 11px/1.4 Inter,sans-serif;vertical-align:1px}
   .nvs-msgs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 12px 10px;display:flex;flex-direction:column;gap:10px}
-  .nvs-b{position:relative;flex:none;max-width:78%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.4;overflow-wrap:anywhere;background:var(--fill-2,#15161b);align-self:flex-start;overflow:visible}
+  /* Glass messages (Ammar, 24 Dec 2026): 44px pills with 16px sides like the Explore buttons, deep red for mine, dark glass for theirs. */
+  .nvs-b{position:relative;isolation:isolate;box-sizing:border-box;flex:none;max-width:78%;min-height:44px;padding:11.5px 16px;border-radius:22px;font-size:15px;line-height:1.4;overflow-wrap:anywhere;background:var(--nv-msg-theirs);color:var(--nv-msg-theirs-text);box-shadow:var(--nv-shadow-glass),var(--nv-msg-theirs-light);align-self:flex-start;overflow:visible}
+  .nvs-b::before{content:"";position:absolute;z-index:-1;inset:0;padding:1px;border-radius:inherit;pointer-events:none;background:var(--nv-msg-theirs-edge);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
   .nvs-b.has-rx{margin-bottom:14px}
-  .nvs-b.me{align-self:flex-end;background:var(--red,#ff1238);color:#fff}
-  .nvs-b.nvs-imgonly,html[data-theme=light] .nvs-b.nvs-imgonly{padding:0!important;background:transparent!important;border:0!important;border-radius:16px}
+  .nvs-b.me{align-self:flex-end}
+  .nvs-b.me,.nvs-chat button[type=submit]{background:var(--nv-msg-mine);color:#fff;box-shadow:var(--nv-shadow-glass),var(--nv-msg-mine-light)}
+  .nvs-b.me::before{background:var(--nv-msg-mine-edge)}
+  .nvs-b.nvs-voice{padding:4px 16px 4px 4px;border-radius:999px}
+  .nvs-b.nvs-imgonly,html[data-theme=light] .nvs-b.nvs-imgonly{padding:0!important;min-height:0;background:transparent!important;box-shadow:none;border:0!important;border-radius:16px}
+  .nvs-b.nvs-imgonly::before{display:none}
   .nvs-b-media{display:block;border-radius:16px;overflow:hidden;background:#09090b;max-width:248px}
   .nvs-b-media img,.nvs-b-media video{display:block;width:100%;max-width:248px;max-height:320px;object-fit:cover;border-radius:16px;background:#09090b}
   .nvs-b-txt{margin-top:6px;white-space:pre-wrap}
   .nvs-b.nvs-imgonly .nvs-b-txt{display:none}
-  .nvs-rx-chips{position:absolute;bottom:-13px;right:8px;display:flex;gap:4px;z-index:2}
-  .nvs-b.me .nvs-rx-chips{right:auto;left:8px}
+  .nvs-rx-chips{position:absolute;bottom:-13px;left:8px;right:8px;display:flex;gap:4px;z-index:2;pointer-events:none}
+  .nvs-rx-chips .nvs-rx-chip{flex:none;pointer-events:auto}.nvs-rx-chip:first-child{margin-left:auto}
+  .nvs-b.me .nvs-rx-chips{justify-content:flex-end}.nvs-b.me .nvs-rx-chip:first-child{margin-left:0}.nvs-b.me .nvs-rx-chip:last-child{margin-right:auto}
   .nvs-rx-chip{display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 7px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:#121318;color:#fff;font:600 12px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35)}
   html[data-theme=light] .nvs-rx-chip{background:#fff;color:#111216;border-color:#d6d7dd}
   .nvs-rx-chip.mine{border-color:var(--red,#ff1238)}
@@ -171,8 +178,6 @@
   .nvs-b{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   html[data-theme=light] .nvs-layer{background:#f6f6f8;color:#111216}
   html[data-theme=light] .nvs-sheet{background:#fff;color:#111216}
-  html[data-theme=light] .nvs-b{background:#ececf0}
-  html[data-theme=light] .nvs-b.me,.nvs-b.me{background:var(--red,#ff1238);color:#fff}
   @media (prefers-reduced-motion:reduce){.nvs-layer,.nvs-sheet,.nvs-acts .pop svg{animation:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -607,7 +612,7 @@
     L.el.querySelector('.nvs-scroll').remove();
     L.el.insertAdjacentHTML('beforeend', `<div class="nvs-msgs"><div class="nvs-empty">Loading…</div></div><div class="nvs-note" hidden></div>
       <div class="nvs-att-prev" hidden><img alt="Photo to send" hidden><video muted playsinline webkit-playsinline hidden></video><span class="nvs-att-dur" hidden></span><button type="button" aria-label="Remove attachment">${I.close}</button></div>
-      <form class="nvs-write" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo or video">${I.camera}</button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message">${window.NAVI_VOICE && NAVI_VOICE.canRecord() ? `<button type="button" class="nvv-mic" data-mic aria-label="Record a voice message">${NAVI_VOICE.MIC}</button>` : ''}<button type="submit" disabled>Send</button></form>`);
+      <form class="nvs-write nvs-chat" style="padding-bottom:calc(10px + var(--tabh,58px))"><button type="button" class="nvs-att" aria-label="Send a photo or video">${I.camera}</button><input type="text" maxlength="1000" placeholder="Message…" aria-label="Message">${window.NAVI_VOICE && NAVI_VOICE.canRecord() ? `<button type="button" class="nvv-mic" data-mic aria-label="Record a voice message">${NAVI_VOICE.MIC}</button>` : ''}<button type="submit" disabled>Send</button></form>`);
     const box = L.el.querySelector('.nvs-msgs'), form = L.el.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('[type=submit]'), note = L.el.querySelector('.nvs-note');
     const prev = L.el.querySelector('.nvs-att-prev'), prevImg = prev.querySelector('img'), prevVid = prev.querySelector('video'), prevDur = prev.querySelector('.nvs-att-dur');
     let mediaFile = null, mediaIsVid = false, mediaUrl = '', sending = false;
@@ -749,7 +754,7 @@
       } else {
         inner = esc(m.text || '');
       }
-      const bHtml = `<div class="nvs-b${mine ? ' me' : ''}${imgOnly ? ' nvs-imgonly' : ''}${hasRx ? ' has-rx' : ''}" data-mid="${esc(m.id)}">${inner}<span class="nvs-rx-burst" aria-hidden="true">❤️</span>${rxHtml(m)}</div>`;
+      const bHtml = `<div class="nvs-b${mine ? ' me' : ''}${imgOnly ? ' nvs-imgonly' : ''}${isVoice && vm && !imgUrl ? ' nvs-voice' : ''}${hasRx ? ' has-rx' : ''}" data-mid="${esc(m.id)}">${inner}<span class="nvs-rx-burst" aria-hidden="true">❤️</span>${rxHtml(m)}</div>`;
       if (mine) return `<div class="nvs-mrow me">${bHtml}</div>`;
       return `<div class="nvs-mrow"><button type="button" class="nvs-m-av" data-msg-prof aria-label="View @${esc(c.person.username || c.person.display_name)}'s profile">${avatar(c.person)}</button>${bHtml}</div>`;
     };
