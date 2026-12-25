@@ -14,7 +14,7 @@ function read(rel) {
 test('light mode sticky top headers and page canvases never use grey #f6f6f8', () => {
   const indexHtml = read('index.html');
   const profileJs = read('profile_social.js');
-  const walletJs = read('wallet.js');
+  const badgesJs = read('badges.js');
   const storiesJs = read('stories.js');
   const conciergeJs = read('concierge.js');
 
@@ -49,16 +49,16 @@ test('light mode sticky top headers and page canvases never use grey #f6f6f8', (
     '.pfstop must use #fff/#ffffff in light mode'
   );
 
-  // 4. Wallet sticky header (.nvw-tbar) must be white in light mode, never #f6f6f8
+  // 4. Badge tiles must be white in light mode, never #f6f6f8 (the wallet's own title bar went when titles became earned badges)
   assert.doesNotMatch(
-    walletJs,
-    /html\[data-theme=light\]\s*\.nvw-tbar\s*\{[^}]*background\s*:\s*#f6f6f8/i,
-    '.nvw-tbar must never use #f6f6f8 in light mode'
+    badgesJs,
+    /html\[data-theme=light\]\s*\.nvb-tile\s*\{[^}]*background\s*:\s*#f6f6f8/i,
+    '.nvb-tile must never use #f6f6f8 in light mode'
   );
   assert.match(
-    walletJs,
-    /html\[data-theme=light\]\s*\.nvw-tbar\s*\{[^}]*background\s*:\s*#fff(?:fff)?/i,
-    '.nvw-tbar must use #fff/#ffffff in light mode'
+    badgesJs,
+    /html\[data-theme=light\]\s*\.nvb-tile[^{]*\{[^}]*background\s*:\s*#fff(?:fff)?/i,
+    '.nvb-tile must use #fff/#ffffff in light mode'
   );
 
   // 5. Status-bar safe-area ::before strip & full-page canvases must enforce #ffffff !important in light mode

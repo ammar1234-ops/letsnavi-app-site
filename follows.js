@@ -157,12 +157,13 @@
         <div class="pfsme">${avatar(p, 'pfsav')}
           <div class="pfsnums"><div><b>${p.moment_count == null ? '–' : num(p.moment_count)}</b><span>Posts</span></div><div role="button" tabindex="0" data-conn="followers"><b>${num(p.follower_count)}</b><span>Followers</span></div><div role="button" tabindex="0" data-conn="following"><b>${num(p.following_count)}</b><span>Following</span></div></div></div>
         <div class="pfsname"><h1>${esc(p.display_name || p.username)}</h1><span class="u">@${esc(p.username)}</span></div>
+        ${window.NAVI_BADGES ? NAVI_BADGES.worn(p.badges) : ''}
         ${p.relationship === 'friend' ? '<p class="nvf-priv">You are friends.</p>' : ''}
-        <div class="pfsact nvf-act"><button type="button" class="plgo ${on}" data-follow>${label}</button><button type="button" class="plgo on" data-msg>Message</button></div></div>
+        <div class="pfsact nvf-act"><button type="button" class="plgo ${on}" data-follow>${label}</button>${p.messages === 'off' ? '' : `<button type="button" class="plgo on" data-msg>${p.messages === 'request' ? 'Message request' : 'Message'}</button>`}</div>${p.messages === 'off' ? '<p class="nvf-priv">They only take messages from people they know.</p>' : ''}</div>
         ${canSee ? `<div class="nvf-tabs" role="tablist"><button type="button" role="tab" data-t="posts" aria-selected="${tab === 'posts'}">Posts</button><button type="button" role="tab" data-t="tagged" aria-selected="${tab === 'tagged'}">Tagged</button></div><div class="pfsgrid" data-grid><div class="nvs-empty" style="grid-column:1/-1">Loading…</div></div>`
           : '<div class="nvs-empty"><b>This account is private</b>Follow them to see their posts.</div>'}`;
       L.body.querySelector('[data-follow]').addEventListener('click', e => { e.currentTarget.disabled = true; toggleFollow(p, draw); });
-      L.body.querySelector('[data-msg]').addEventListener('click', () => message(p));
+      L.body.querySelector('[data-msg]')?.addEventListener('click', () => message(p));
       storyRing(L.body.querySelector('.pfsav'), p);
       L.body.querySelectorAll('[data-conn]').forEach(el => el.addEventListener('click', () => connections(p, el.dataset.conn)));
       L.body.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; draw(); }));
@@ -374,6 +375,9 @@
       const acc = e.target.closest('[data-accept]');
       if (acc) { acc.disabled = true; const r = await api(`/api/follows/requests/${encodeURIComponent(p.id)}/accept`, { method: 'POST' });
         if (r.status === 200) { row.remove(); said(`@${p.username} follows you now.`); } else { acc.disabled = false; said(detail(r, 'That did not go through. Try again.')); } return; }
+      const no = e.target.closest('[data-decline]');
+      if (no) { no.disabled = true; const r = await api(`/api/follows/requests/${encodeURIComponent(p.id)}/decline`, { method: 'POST' });
+        if (r.status >= 200 && r.status < 300) { row.remove(); said('Request removed. They are not told.'); } else { no.disabled = false; said(detail(r, 'That did not go through. Try again.')); } return; }
       if (e.target.closest('[data-open]') || e.target.closest('[data-go]')) go(p);
     });
     const right = label => `<button type="button" class="nvf-btn on" data-go>${label}</button>`;
@@ -385,7 +389,7 @@
       remember(incoming); remember(friends);
       if (input.value.trim().replace(/^@/, '').length >= 2) return;
       let html = '';
-      if (incoming.length) html += `<div class="nvf-sec">Follow requests</div>` + incoming.map(p => personRow(p, '<button type="button" class="nvf-btn" data-accept>Accept</button>')).join('');
+      if (incoming.length) html += `<div class="nvf-sec">Follow requests</div>` + incoming.map(p => personRow(p, '<button type="button" class="nvf-btn" data-accept>Accept</button><button type="button" class="nvf-btn on" data-decline>Decline</button>')).join('');
       if (friends.length) html += `<div class="nvf-sec">Friends</div>` + friends.map(p => personRow(p, right(opts.forMessage ? 'Message' : 'View'))).join('');
       body.innerHTML = html || `<div class="nvs-empty">${NAVI_FOLK.html('friends')}<b>${opts.forMessage ? 'Who do you want to message?' : 'Find people you know'}</b>Search for a username above.</div>`;
     };

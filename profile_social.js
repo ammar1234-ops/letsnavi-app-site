@@ -80,7 +80,7 @@
   social.innerHTML = `<div class="pfstop"><span class="cmeye">PROFILE</span><span class="pfstr"><button type="button" class="pfgear pfmsg" data-topmsg aria-label="Messages">${(window.NAVI_SOCIAL && NAVI_SOCIAL.icons && NAVI_SOCIAL.icons.send) || "Messages"}</button><button type="button" class="pfgear pfedit" data-topedit hidden>Edit profile</button><button type="button" class="pfgear" data-topset aria-label="Settings">${GEAR}</button></span></div>
     <div class="pfsme"><div class="pfsav" id="pfsAv">N</div>
       <div class="pfsnums"><div><b id="pfsPosts">0</b><span>Posts</span></div><div role="button" tabindex="0" data-conn="followers" style="cursor:pointer"><b id="pfsFollowers">0</b><span>Followers</span></div><div role="button" tabindex="0" data-conn="following" style="cursor:pointer"><b id="pfsFollowing">0</b><span>Following</span></div></div></div>
-    <div class="pfsname"><h1 id="pfsName">Your profile</h1><span class="u" id="pfsUser"></span><p id="pfsBio" hidden></p><span class="pfsxp" id="pfsXp" hidden><i>✦</i><b></b> XP</span></div>
+    <div class="pfsname"><h1 id="pfsName">Your profile</h1><span class="u" id="pfsUser"></span><p id="pfsBio" hidden></p><span class="pfsxp" id="pfsXp" hidden><i>✦</i><b></b> XP</span><div id="pfsBadges"></div></div>
     <div class="pfsact" id="pfsAct"></div>
     <div class="pfstabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-t="moments">${GRID}Posts</button><button type="button" role="tab" aria-selected="false" data-t="tagged">${TAG}Tagged</button></div>
     <div class="pfsgrid" id="pfsGrid"></div>`;
@@ -138,12 +138,13 @@
     $('pfsPosts').textContent = num(p.moment_count); $('pfsFollowers').textContent = num(p.follower_count); $('pfsFollowing').textContent = num(p.following_count);
     if (p.show_xp && p.xp != null) { $('pfsXp').hidden = false; $('pfsXp').querySelector('b').textContent = num(p.xp); }
     else { $('pfsXp').hidden = true; }
+    if ($('pfsBadges')) $('pfsBadges').innerHTML = window.NAVI_BADGES && Array.isArray(p.badges) ? NAVI_BADGES.worn(p.badges, true) : '';
   }
   function signedOut() {
     me = null; lastLoadAt = 0; writeProfCache(null);
     $('pfsAv').classList.remove('mine'); $('pfsAv').removeAttribute('role'); $('pfsAv').removeAttribute('tabindex'); $('pfsAv').textContent = 'N'; $('pfsAv').dataset.has = ''; $('pfsName').textContent = 'Your profile';
     $('pfsUser').textContent = 'Sign in to post moments, follow people and earn XP.';
-    $('pfsBio').hidden = true; $('pfsXp').hidden = true;
+    $('pfsBio').hidden = true; $('pfsXp').hidden = true; if ($('pfsBadges')) $('pfsBadges').innerHTML = '';
     ['pfsPosts', 'pfsFollowers', 'pfsFollowing'].forEach(id => { $(id).textContent = '0'; });
     social.querySelector('[data-topedit]').hidden = true;
     $('pfsAct').innerHTML = '<button type="button" class="plgo" data-signin>Sign in</button>';

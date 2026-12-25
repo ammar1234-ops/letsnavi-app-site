@@ -150,13 +150,13 @@ test('wallet: No tickets yet is not shown when tickets did not load', () => {
   }
 });
 
-test('wallet: choosing a title changes the XP page in place', async () => {
-  let pick = null, n = 0;
-  const T = { badge: () => `<b>title ${++n}</b>`, categories: [], all: [], openPicker: f => { pick = f; } };
-  const x = load('wallet.js', { win: { NAVI_TITLES: T }, replies: { '/api/points': { status: 200, j: { balance: 5, places_explored: 1, badges: [], recent: [] } } } });
+test('wallet: the XP page leads to badges and quests, and gives no one a title they did not earn', async () => {
+  let opened = 0;
+  const x = load('wallet.js', { win: { NAVI_BADGES: { open: () => { opened++; }, earned() {} } }, replies: { '/api/points': { status: 200, j: { balance: 5, places_explored: 1, badges: [], recent: [] } } } });
   await x.window.NAVI_WALLET.xp(); assert.equal(x.layers.length, 1);
-  const page = x.layers[0].querySelector('.nvw'); page.querySelector('[data-picktitle]').click(); const before = n; pick(); await wait();
-  assert.equal(x.layers.length, 1); assert.equal(page.querySelector('.nvw-tbar .nvt-pill').outerHTML, `<b>title ${before + 1}</b>`);
+  const html = x.layers[0].querySelector('.nvw').innerHTML;
+  assert.ok(html.includes('data-o="badges"') && !html.includes('nvt-pill'));
+  x.window.NAVI_WALLET.quests(); assert.equal(opened, 1);
 });
 
 test('host: sales that did not load say so', async () => {

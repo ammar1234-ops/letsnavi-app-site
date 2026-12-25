@@ -34,6 +34,21 @@ test('master list has all 100 lifestyle titles across 10 categories with animati
     assert.ok(!seen.has(item.title), `Duplicate title: ${item.title}`);
     seen.add(item.title);
   }
-  const html = T.badge({ name: 'ammar', rank: 1, places_explored: 30 });
-  assert.ok(html.includes('nvt-pill') && html.includes('City Legend') && html.includes('legend'));
+  assert.equal(new Set(T.all.map(t => t.slug)).size, 100);
+  assert.equal(T.bySlug('morning-walker').title, 'Morning Walker');
+});
+
+test('a badge is drawn only when it was earned, and says its level', () => {
+  const T = loadTitles();
+  const html = T.badge({ slug: 'city-legend', title: 'City Legend', level: 3, level_name: 'Elite' });
+  assert.ok(html.includes('nvt-pill') && html.includes('City Legend') && html.includes('Elite') && html.includes('nvt-legend'));
+  assert.ok(!T.badge({ slug: 'city-legend', level: 1, level_name: 'Rookie' }).includes('nvt-legend'));
+  assert.equal(T.badge(null), '');
+  assert.equal(T.badge({ slug: 'made-up', title: 'Made up' }), '');
+  assert.equal(T.badge({ name: 'someone', rank: 1, places_explored: 30 }), '');
+});
+
+test('a club badge shows the club\u2019s own name, made safe', () => {
+  const html = loadTitles().badge({ slug: 'club-1a2b', title: '<b>Run</b> Club', level: 1, level_name: 'Rookie' });
+  assert.ok(html.includes('&lt;b&gt;Run&lt;/b&gt; Club') && html.includes('Rookie'));
 });

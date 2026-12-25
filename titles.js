@@ -1,11 +1,8 @@
-/* LETSNAVI 100 Lifestyle Titles & Signature Animations (Ammar, 22 Dec 2026).
-   Exports window.NAVI_TITLES with all 100 titles across 10 categories, bespoke
-   LETSNAVI-style SVG+CSS animations per category, deterministic leaderboard assignment,
-   and an interactive Title Picker sheet/layer. */
+/* The 100 badges: names, icons and motion (Ammar, 22 Dec 2026; earned by quests since 24 Dec 2026).
+   Exports window.NAVI_TITLES. What each badge asks for is the server's (GET /api/badges); badges.js draws the quests. */
 (() => {
   'use strict';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const KEY = 'atlas.mytitle';
 
   const CATS = [
     { id: 'fit', name: 'Fitness, Gym & Sweat', anim: 'pump', accent: '#ff1238',
@@ -53,7 +50,7 @@
       ['Petal Head', 'Botanical gardens & flower walks'],
       ['Bird Nerd', 'Birdwatching spots'],
       ['Sunset Chaser', 'Scenic overlooks & rooftops at dusk'],
-      ['Fresh Air Fiend', 'General outdoor hangouts'],
+      ['Morning Walker', 'Morning walks and runs before noon'],
     ],
     food: [
       ['Foodie', 'All-around restaurant explorer'],
@@ -205,98 +202,23 @@
   .nvt-a-zen .nvt-rng{transform-origin:center;animation:nvt-zen 2.8s ease-in-out infinite}
   .nvt-a-radar .nvt-ic svg{animation:nvt-radar 2.4s ease-in-out infinite}
   @media (prefers-reduced-motion:reduce){.nvt-pill::after,.nvt-pill *{animation:none!important}}
-
-  .nvt-pick-tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;border-bottom:1px solid var(--line-2,#2a2c33);scrollbar-width:none;flex:none}
-  .nvt-pick-tabs::-webkit-scrollbar{display:none}
-  .nvt-pick-tabs button{flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2,#2a2c33);background:transparent;color:var(--muted,#9b9ba1);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
-  .nvt-pick-tabs button[aria-selected=true]{background:var(--red,#ff1238);border-color:var(--red,#ff1238);color:#fff}
-  .nvt-grid{padding:10px 14px 28px;display:flex;flex-direction:column;gap:8px}
-  .nvt-card{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border-radius:16px;border:1px solid var(--line-2,#2a2c33);background:var(--fill-2,#15161b);color:inherit;text-align:left;cursor:pointer;font-family:Inter,system-ui,sans-serif}
-  .nvt-card[aria-pressed=true]{border-color:var(--red,#ff1238);box-shadow:0 0 0 1px var(--red,#ff1238) inset}
-  .nvt-card .meta{flex:1;min-width:0}
-  .nvt-card .meta small{display:block;color:var(--muted,#9b9ba1);font-size:12px;margin-top:4px;line-height:1.35}
-  html[data-theme=light] .nvt-card{background:#fff;border-color:#e4e5ea}
   `;
   document.head.appendChild(css);
 
-  function hashStr(s) {
-    let h = 2166136261;
-    const str = String(s || '');
-    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return h >>> 0;
+  /* A club's own badge (server domain/clubs.py): its name comes from the server, its look is shared by every club. */
+  const CLUB = { cat: 'club', catName: 'Clubs', anim: 'glint', accent: '#ff1238', desc: 'A club badge, earned at its events',
+    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4M6 4.5h11.5l-2.6 4 2.6 4H6"/></svg>' };
+  /* The server's rule for a badge's slug (domain/badges.py). */
+  const slugOf = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const BY_SLUG = new Map(ALL.map(x => [slugOf(x.title), Object.assign(x, { slug: slugOf(x.title) })]));
+  const bySlug = slug => BY_SLUG.get(String(slug || '')) || (/^club-/.test(slug || '') ? CLUB : null);
+
+  /* An earned badge as a pill: { slug, title, level, level_name } from the server. Nothing is ever made up for someone without one. */
+  function badge(b) {
+    const t = b && bySlug(b.slug); if (!t) return '';
+    const top = +b.level >= 3 ? ' nvt-legend' : '';
+    return `<span class="nvt-pill nvt-a-${t.anim}${top}" style="--nvt-c:${t.accent}" title="${esc(t.desc)}"><i class="nvt-ic">${t.svg}</i><span class="nvt-t">${esc(b.title || t.title)}${b.level_name ? ` <em>${esc(b.level_name)}</em>` : ''}</span></span>`;
   }
 
-  function getMine() {
-    try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; }
-  }
-  function setMine(title) {
-    try { if (title) localStorage.setItem(KEY, title); else localStorage.removeItem(KEY); } catch (e) {}
-  }
-
-  function resolve(entry) {
-    if (!entry) return ALL[0];
-    if (typeof entry === 'string') return BY_NAME.get(entry.toLowerCase()) || ALL[hashStr(entry) % ALL.length];
-    if (entry.title && BY_NAME.has(String(entry.title).toLowerCase())) return BY_NAME.get(String(entry.title).toLowerCase());
-    if (entry.is_me) {
-      const mine = getMine();
-      if (mine && BY_NAME.has(mine.toLowerCase())) return BY_NAME.get(mine.toLowerCase());
-    }
-    const seed = `${entry.name || ''}:${entry.rank || 0}`;
-    if ((+entry.places_explored || 0) >= 25 && entry.rank === 1) return BY_NAME.get('city legend');
-    return ALL[hashStr(seed) % ALL.length];
-  }
-
-  function badge(entry, extraClass = '') {
-    const t = resolve(entry);
-    const legend = t.title === 'City Legend' ? ' nvt-legend' : '';
-    return `<span class="nvt-pill nvt-a-${t.anim}${legend}${extraClass ? ' ' + extraClass : ''}" style="--nvt-c:${t.accent}" title="${esc(t.desc)}"><i class="nvt-ic">${t.svg}</i><span class="nvt-t">${esc(t.title)}</span></span>`;
-  }
-
-  function openPicker(onPick) {
-    const BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-    const el = document.createElement('div');
-    el.className = 'nvs-layer';
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', 'Lifestyle titles');
-    el.innerHTML = `<div class="nvs-top"><button type="button" class="nvs-ib" data-back aria-label="Back">${BACK}</button><h2>Lifestyle Titles (100)</h2></div>
-      <form class="nvf-search" role="search"><input type="search" placeholder="Search 100 titles or hobbies…" aria-label="Search titles" autocomplete="off"></form>
-      <div class="nvt-pick-tabs" role="tablist"><button type="button" data-cat="all" aria-selected="true">All (100)</button>${CATS.map(c => `<button type="button" data-cat="${c.id}" aria-selected="false">${esc(c.name.split(',')[0])}</button>`).join('')}</div>
-      <div class="nvs-scroll"><div class="nvt-grid"></div></div>`;
-    const close = () => { el.remove(); document.removeEventListener('keydown', key); };
-    const key = e => { if (e.key === 'Escape') close(); };
-    el.querySelector('[data-back]').addEventListener('click', close);
-    document.addEventListener('keydown', key);
-    document.body.appendChild(el);
-
-    const input = el.querySelector('input'), grid = el.querySelector('.nvt-grid'), tabs = el.querySelectorAll('[data-cat]');
-    el.querySelector('form').addEventListener('submit', e => { e.preventDefault(); input.blur(); });
-    let cat = 'all', current = getMine();
-
-    const draw = () => {
-      const q = input.value.trim().toLowerCase();
-      const list = ALL.filter(x => (cat === 'all' || x.cat === cat) && (!q || x.title.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q) || x.catName.toLowerCase().includes(q)));
-      grid.innerHTML = list.length ? list.map(x => `<button type="button" class="nvt-card" data-t="${esc(x.title)}" aria-pressed="${current === x.title}">
-        <span class="meta">${badge(x)}<small>${esc(x.desc)} · ${esc(x.catName)}</small></span>
-        <span style="font:600 12px Inter,sans-serif;color:${current === x.title ? 'var(--red,#ff1238)' : 'var(--muted,#9b9ba1)'}">${current === x.title ? 'Equipped' : 'Equip'}</span>
-      </button>`).join('') : '<div class="nvs-empty">No matching title found.</div>';
-    };
-
-    tabs.forEach(b => b.addEventListener('click', () => {
-      cat = b.dataset.cat;
-      tabs.forEach(x => x.setAttribute('aria-selected', String(x === b)));
-      draw();
-    }));
-    input.addEventListener('input', draw);
-    grid.addEventListener('click', e => {
-      const c = e.target.closest('[data-t]'); if (!c) return;
-      current = c.dataset.t;
-      setMine(current);
-      draw();
-      if (onPick) onPick(current);
-      try { window.NAVI_WALLET && NAVI_WALLET.refresh && NAVI_WALLET.refresh(); } catch (err) {}
-    });
-    draw();
-  }
-
-  window.NAVI_TITLES = { all: ALL, categories: CATS, badge, resolve, getMine, setMine, openPicker };
+  window.NAVI_TITLES = { all: ALL, categories: CATS, bySlug, badge };
 })();

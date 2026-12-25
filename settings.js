@@ -55,6 +55,10 @@
   .pfusage .bar{height:5px;border-radius:999px;background:var(--line-2,#2a2c33);overflow:hidden;margin-top:8px}
   .pfusage .bar i{display:block;height:100%;background:var(--red,#ff1238)}
   .stf{padding:16px;display:flex;flex-direction:column;gap:14px}
+  .stpick{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border:1px solid var(--line-2,#2a2c33);border-radius:14px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .stpick span{flex:1}.stpick b{display:block;font-size:15px}.stpick small{display:block;margin-top:3px;font-size:13px;line-height:1.4;color:var(--muted,#9b9ba1)}
+  .stpick i{flex:none;width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:2px solid var(--muted,#9b9ba1)}
+  .stpick[aria-checked=true]{border-color:var(--red,#ff1238)}.stpick[aria-checked=true] i{border:6px solid var(--red,#ff1238)}
   .stf label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted,#9b9ba1)}
   .stf input,.stf textarea{font:500 15px Inter,system-ui,sans-serif;color:var(--text,#fff);background:var(--fill-2,#15161b);border:1px solid var(--line-2,#2a2c33);border-radius:12px;padding:12px 14px;outline:none}
   html[data-theme=light] .stf input,html[data-theme=light] .stf textarea{background:#f4f4f7;color:#111216;border-color:#d6d7dd}
@@ -133,6 +137,7 @@
         <button type="button" class="pfgo" data-act="info"><span>Personal info</span><span class="pfsetv">${esc(acct.email || acct.phone || '')}</span></button>
         <button type="button" class="pfgo" data-act="premium"><span>LETSNAVI Premium</span><span class="pfsetv">${acct.premium ? 'On' : 'Off'}</span></button>
         <button type="button" class="pfgo" data-act="password"><span>Password</span></button>
+        ${person && person.message_policy ? `<button type="button" class="pfgo" data-act="messages"><span>Messages</span><span class="pfsetv">${{ everyone: 'Everyone', friends: 'Friends', nobody: 'No one new' }[person.message_policy]}</span></button>` : ''}
         <button type="button" class="pfgo" data-act="blocked"><span>Blocked people</span></button>
       </div>
       <h3 class="pfsec">NAVI &amp; Discovery</h3>
@@ -247,16 +252,15 @@
         <div class="sw"><span>Private account<small>Only people you approve see your moments.</small></span>${seg('pPriv', !!p.private)}</div>
         <div class="sw"><span>Show my XP on my profile</span>${seg('pXp', !!p.show_xp)}</div>
         <div class="sw"><span>Show my rank this month</span>${seg('pRank', !!p.show_rank)}</div>
-        ${'message_requests' in p ? `<div class="sw"><span>Message requests<small>People who aren’t your friends can send you a message request.</small></span>${seg('pReq', p.message_requests !== false)}</div>` : ''}
         <div class="err" role="alert"></div><button class="plgo" type="submit">Save</button></form>`;
       const photo = L.body.querySelector('[data-photo]'); if (photo) photo.addEventListener('click', () => NAVI_STORIES.editPhoto());
-      const f = L.body.querySelector('form'), vals = { pPriv: !!p.private, pXp: !!p.show_xp, pRank: !!p.show_rank, pReq: p.message_requests !== false };
+      const f = L.body.querySelector('form'), vals = { pPriv: !!p.private, pXp: !!p.show_xp, pRank: !!p.show_rank };
       f.addEventListener('click', e => { const s = e.target.closest('.plseg button'); if (!s) return; e.preventDefault(); const id = s.parentElement.id; vals[id] = s.dataset.v === 'on'; s.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === s)); });
       f.addEventListener('submit', async e => {
         e.preventDefault(); const btn = f.querySelector('[type=submit]'), err = f.querySelector('.err'); err.textContent = '';
         const name = f.display_name.value.trim(), bio = f.bio.value.trim();
         busy(btn, true, 'Saving');
-        const r = await api('/api/people/me', 'PUT', { username: f.username.value.trim().replace(/^@/, ''), display_name: name || null, bio: bio || null, private: vals.pPriv, show_xp: vals.pXp, show_rank: vals.pRank, ...('message_requests' in p ? { message_requests: vals.pReq } : {}) });
+        const r = await api('/api/people/me', 'PUT', { username: f.username.value.trim().replace(/^@/, ''), display_name: name || null, bio: bio || null, private: vals.pPriv, show_xp: vals.pXp, show_rank: vals.pRank });
         busy(btn, false, 'Save');
         if (okS(r.status)) { person = r.j; say('Profile saved.'); L.close(); draw(); try { window.NAVI_PROFILE && NAVI_PROFILE.reload(); } catch (x) {} }
         else err.textContent = r.status === 409 ? 'That username is taken.' : detail(r, 'That didn’t save. Try again.');
@@ -290,18 +294,32 @@
     },
     async board() {
       if (!loaded(boardOk, 'leaderboard settings')) return;
-      const L = layer('Leaderboard'), b = board || {};
+      const L = layer('Leaderboard'), b = board || {}, named = await api('/api/boards/me'), canName = okS(named.status) && named.j; let open = !!(canName && named.j.public);
       L.body.innerHTML = `<form class="stf"><label>Name on the leaderboard<input name="n" maxlength="24" value="${esc(b.name || '')}" placeholder="${esc(b.display_name || 'Your handle')}"></label>
         <p class="hint">Leave it empty to use your generated handle. 3 to 24 characters.</p>
+        ${canName ? `<div class="sw"><span>Show who I am<small>On: your name and profile show on every leaderboard. Off: you are anonymous until you accept someone’s request.</small></span>${seg('bOpen', open)}</div>` : ''}
         <div class="sw"><span>Hide me from leaderboards<small>You still see your own rank.</small></span>${seg('bHide', !!b.hidden)}</div>
         <div class="err" role="alert"></div><button class="plgo" type="submit">Save</button></form>`;
       const f = L.body.querySelector('form'); let hidden = !!b.hidden;
-      f.addEventListener('click', e => { const s = e.target.closest('.plseg button'); if (!s) return; e.preventDefault(); hidden = s.dataset.v === 'on'; s.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === s)); });
+      f.addEventListener('click', e => { const s = e.target.closest('.plseg button'); if (!s) return; e.preventDefault(); if (s.parentElement.id === 'bOpen') open = s.dataset.v === 'on'; else hidden = s.dataset.v === 'on'; s.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === s)); });
       f.addEventListener('submit', async e => {
         e.preventDefault(); const btn = f.querySelector('[type=submit]'); busy(btn, true, 'Saving');
+        if (canName && open !== !!named.j.public) { const o = await api('/api/boards/me', 'PUT', { public: open }); if (!okS(o.status)) { busy(btn, false, 'Save'); f.querySelector('.err').textContent = detail(o, 'That didn’t save. Try again.'); return; } named.j.public = open; }
         const r = await api('/api/leaderboard/me', 'PUT', { name: f.n.value.trim() || null, hidden }); busy(btn, false, 'Save');
         if (okS(r.status)) { board = r.j; say('Leaderboard saved.'); L.close(); draw(); }
         else f.querySelector('.err').textContent = detail(r, 'That didn’t save. Try again.');
+      });
+    },
+    messages() {
+      if (!loaded(personOk, 'message settings') || !person) return;
+      const L = layer('Who can message you'); let now = person.message_policy;
+      const WAYS = [['everyone', 'Everyone', 'Anyone can message you directly.'], ['friends', 'Friends only', 'Friends, followers and people you follow message you directly. Anyone else sends a request first.'], ['nobody', 'No one from outside', 'Only friends, people you follow and people you wrote to first. No requests.']];
+      const paint = () => { L.body.innerHTML = `<div class="stf" role="radiogroup" aria-label="Who can message you">${WAYS.map(([k, t, d]) => `<button type="button" role="radio" class="stpick" data-k="${k}" aria-checked="${k === now}"><span><b>${t}</b><small>${d}</small></span><i aria-hidden="true"></i></button>`).join('')}<p class="hint">People you block can never message you.</p></div>`; };
+      paint();
+      L.body.addEventListener('click', async e => {
+        const b = e.target.closest('[data-k]'); if (!b || b.dataset.k === now) return; const was = now; now = b.dataset.k; paint();
+        const r = await api('/api/people/me', 'PUT', { message_policy: now });
+        if (okS(r.status)) { person = r.j; say('Saved.'); draw(); } else { now = was; if (L.body.isConnected) paint(); say(detail(r, 'That didn’t save. Try again.')); }
       });
     },
     async blocked() {
@@ -405,7 +423,7 @@
   window.addEventListener('storage', ev => { if (ev.key === 'atlas.signedin' && !box.hidden) load(); });
   // and in this same tab (AT-01): signing in from the Settings card shows the account without a reload
   window.addEventListener('navi:auth', () => { load(); });
-  window.NAVI_SETTINGS = { reload: load, preload: () => (isSignedInFlag() ? load() : Promise.resolve()), profile: () => window.NAVI_SETTINGS.username(), username: () => { const go = () => (acct ? PAGESET.profile() : failed ? say('Your account did not load. Try again in a moment.') : (window.NAVI_API && NAVI_API.signin && NAVI_API.signin())); if (acct) go(); else load().then(go); } };
+  window.NAVI_SETTINGS = { board: () => (acct ? PAGESET.board() : load().then(() => PAGESET.board())), reload: load, preload: () => (isSignedInFlag() ? load() : Promise.resolve()), profile: () => window.NAVI_SETTINGS.username(), username: () => { const go = () => (acct ? PAGESET.profile() : failed ? say('Your account did not load. Try again in a moment.') : (window.NAVI_API && NAVI_API.signin && NAVI_API.signin())); if (acct) go(); else load().then(go); } };
   draw();
   if (isSignedInFlag()) setTimeout(load, 0);
 })();

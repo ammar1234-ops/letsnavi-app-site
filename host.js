@@ -119,7 +119,7 @@
     document.querySelectorAll('.nvs-layer[data-nvh]').forEach(x => x.remove());
     const L = layer('Host events');
     const draw = async () => {
-      const [m, ev] = await Promise.all([api('/api/host/me'), api('/api/host/events')]); if (!L.live()) return;
+      const [m, ev, cq] = await Promise.all([api('/api/host/me'), api('/api/host/events'), api('/api/host/quests')]); if (!L.live()) return;
       if (m.status === 401) { L.body.innerHTML = '<div class="nvs-empty"><b>Sign in to host events</b>Hosting is for owners and managers of a verified business.</div><button type="button" class="plgo" data-in>Sign in</button>';
         L.body.querySelector('[data-in]').addEventListener('click', () => { L.close(); needSignIn(); }); return; }
       if (!okS(m.status) || !m.j) { loadingFail(L, m, 'Hosting did not load. Try again.', draw); return; }
@@ -137,10 +137,14 @@
         ${soon.length ? `<h3 class="pfsec">Coming up</h3><div class="pfblock rows">${soon.map(row).join('')}</div>` : ''}
         ${rest.length ? `<h3 class="pfsec">Past and cancelled</h3><div class="pfblock rows">${rest.map(row).join('')}</div>` : ''}
         ${okS(ev.status) && !items.length ? '<div class="nvs-empty"><b>No events yet</b>Tap New event to create your first one. It stays a draft until you publish it.</div>' : ''}
+        ${okS(cq.status) && cq.j ? `<h3 class="pfsec">Club quest</h3>${(cq.j.items || []).length ? `<div class="pfblock rows">${cq.j.items.map(q => `<button type="button" class="pfgo" data-q="${esc(q.id)}"><span><b>${esc(q.title)}</b><small>${esc(q.business_name)}, ${q.members} ${q.members === 1 ? 'member' : 'members'}</small></span><span class="v${q.status === 'active' ? '' : ' dim'}">${esc(QWORD[q.status] || q.status)}</span></button>`).join('')}</div>` : '<p class="pfnote" style="margin-top:0">Give your club its own badge. Members earn it, and XP, when their tickets are scanned at your events.</p>'}
+        <button type="button" class="plgo ghost" data-newq>New club quest</button>` : ''}
         <h3 class="pfsec">Payments</h3><div class="pfblock" data-pay>${biz.map(payRow).join('')}</div>
         <p class="pfnote">Free tickets work right away. Paid tickets need the business’s payments set up with Stripe. Payments here are in test mode: no real money moves.</p>`;
       L.body.querySelector('[data-new]').addEventListener('click', () => eventForm(null, () => { draw(); }));
       L.body.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => eventPage(items.find(e => String(e.id) === b.dataset.e), draw)));
+      const nq = L.body.querySelector('[data-newq]'); if (nq) nq.addEventListener('click', () => questForm(draw));
+      L.body.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => questPage(cq.j.items.find(q => String(q.id) === b.dataset.q), draw)));
       wirePay(L.body.querySelector('[data-pay]'), draw);
     };
     draw();
@@ -185,8 +189,47 @@
   }
   const bizOf = id => ((me && me.businesses) || []).find(b => String(b.id) === String(id)) || null;
 
-  /* ================= New event and Edit details ================= */
   const field = (name, label, input, hint) => `<label data-f="${name}">${label}${input}${hint ? `<span class="hint">${hint}</span>` : ''}<span class="fe" data-fe="${name}"></span></label>`;
+
+  /* ================= Club quests: a club's own badge, earned at its events ================= */
+  const QWORD = { pending: 'In review', active: 'On', declined: 'Not approved', ended: 'Ended' };
+  function questForm(after) {
+    const biz = (me && me.businesses) || [], L = layer('New club quest');
+    L.body.innerHTML = `<form class="nvh-form" novalidate>
+      ${biz.length > 1 ? field('business_id', 'Club', `<select name="business_id">${biz.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select>`) : `<input type="hidden" name="business_id" value="${esc(biz[0] ? biz[0].id : '')}">`}
+      ${field('title', 'Badge name', '<input name="title" maxlength="32" autocomplete="off" placeholder="Sunrise Run Club">')}
+      ${field('about', 'What it is for', '<input name="about" maxlength="120" autocomplete="off" placeholder="Saturday runs with the club">')}
+      <p class="hint">Members reach Rookie at 3 of your events, Devoted at 5 and Elite at 10. Each scanned event also earns them 50 XP. LETSNAVI reviews the name before it shows.</p>
+      <p class="nvh-err" data-err role="alert"></p><button type="submit" class="plgo">Send for review</button></form>`;
+    const f = L.body.querySelector('form'), err = L.body.querySelector('[data-err]'), btn = f.querySelector('[type=submit]'), F = n => f.elements.namedItem(n);
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); const title = F('title').value.trim(), about = F('about').value.trim();
+      if (title.length < 3) { err.textContent = 'Give the badge a name of at least 3 letters.'; F('title').focus(); return; }
+      if (about.length < 3) { err.textContent = 'Say what the badge is for.'; F('about').focus(); return; }
+      err.textContent = ''; btn.disabled = true;
+      const r = await api('/api/host/quests', { method: 'POST', body: JSON.stringify({ business_id: F('business_id').value, title, about }) });
+      if (!L.live()) return; btn.disabled = false;
+      if (!okS(r.status)) { err.textContent = refusal(r, 'That did not save. Try again.'); return; }
+      L.close(); said('Sent for review.'); after();
+    });
+  }
+  function questPage(q, after) {
+    if (!q) return; const L = layer('Club quest'), n = q.earned || [];
+    L.body.innerHTML = `<div class="nvh-head"><h3>${esc(q.title)}</h3><p>${esc(q.about)}</p></div>
+      <div class="pfblock" style="margin-top:14px"><div class="pfrow"><span>Status</span><span class="v${q.status === 'active' ? '' : ' dim'}">${esc(QWORD[q.status] || q.status)}</span></div><div class="pfrow"><span>Members on it</span><span class="v dim">${q.members}</span></div>
+      ${['Rookie, 3 events', 'Devoted, 5 events', 'Elite, 10 events'].map((w, i) => `<div class="pfrow"><span>${w}</span><span class="v dim">${n[i] || 0}</span></div>`).join('')}</div>
+      <p class="pfnote">${q.status === 'pending' ? 'LETSNAVI is reviewing it. Members can start it once it is on.' : 'Every ticket you scan at your events counts for the member who holds it. You see how many, not who.'}</p>
+      ${q.status === 'pending' || q.status === 'active' ? '<button type="button" class="plgo ghost" data-end>End this quest</button><p class="pfnote">Members keep the badges they earned.</p>' : ''}`;
+    const b = L.body.querySelector('[data-end]'); if (!b) return;
+    b.addEventListener('click', async () => {
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to end it for good'; return; }
+      b.disabled = true; const r = await api(`/api/host/quests/${encodeURIComponent(q.id)}`, { method: 'PATCH', body: JSON.stringify({ status: 'ended' }) });
+      if (!L.live()) return; if (!okS(r.status)) { b.disabled = false; said(refusal(r, 'That did not go through. Try again.')); return; }
+      L.close(); said('Club quest ended.'); after();
+    });
+  }
+
+  /* ================= New event and Edit details ================= */
   function eventForm(ev, after) {
     const editing = !!ev, T = C(), biz = (me && me.businesses) || [];
     const L = layer(editing ? 'Edit event' : 'New event');

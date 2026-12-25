@@ -118,15 +118,6 @@
   .nvw-lb .n .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
   .nvw-lb .c{flex:none;font-family:var(--pixel);font-size:12px;color:var(--muted,#9b9ba1)}
   .nvw-lb.me .nm,.nvw-lb.me .r{color:var(--red,#ff1238);font-weight:700}
-  .nvw-tbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:12px 14px;border-radius:16px;border:1px solid #141417;background:#09090b}
-  .nvw-tbar button{flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid #2a2c33;background:transparent;color:inherit;font:600 13px Inter,sans-serif;cursor:pointer}
-  .nvw-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
-  .nvw-key>div{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;border:1px solid #141417;background:#09090b;min-width:0}
-  .nvw-key small{display:block;color:var(--muted,#9b9ba1);font-size:11px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .nvw-alltitles{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-  html[data-theme=light] .nvw-key>div{background:#fff;border-color:#e4e5ea}
-  html[data-theme=light] .nvw-tbar{background:#fff;border-color:#e4e5ea}
-  html[data-theme=light] .nvw-tbar button{border-color:#d6d7dd}
   .nvw-hero .ring{box-shadow:0 0 20px rgba(255,18,56,.18);animation:nvw-ringglow 3s ease-in-out infinite}
   @keyframes nvw-ringglow{50%{box-shadow:0 0 28px rgba(255,18,56,.34)}}
   @media (prefers-reduced-motion:reduce){.nvw-hero .ring{animation:none}}
@@ -304,7 +295,7 @@
     L.body.innerHTML = `<div class="nvw-stats"><div><b>${num(bal)}</b><span>XP to spend</span></div><div><b>${ready.length}</b><span>Codes ready</span></div><div><b>${items.length}</b><span>Rewards in ${esc(cityName(m))}</span></div></div>
       ${ready.length ? `<h3 class="pfsec">Your codes</h3><div class="pfblock rows">${ready.map(code).join('')}</div>` : ''}
       <h3 class="pfsec">Rewards in ${esc(cityName(m))}</h3>
-      ${items.length ? `<div class="pfblock rows">${items.map(w => `<button type="button" class="pfgo" data-w="${esc(w.id)}"><span><b>${esc(w.title)}</b><small>${esc(who(w))}${w.remaining != null ? ` · ${num(w.remaining)} left` : ''}</small></span><span class="v${w.affordable ? '' : ' dim'}">${xp(w.point_cost)}</span></button>`).join('')}</div>
+      ${items.length ? `<div class="pfblock rows">${items.map(w => `<button type="button" class="pfgo" data-w="${esc(w.id)}"><span><b>${esc(w.title)}</b><small>${esc(who(w))}${w.club_badge ? ` · ${w.locked ? 'Needs' : 'For'} the ${esc(w.club_badge)} badge` : ''}${w.remaining != null ? ` · ${num(w.remaining)} left` : ''}</small></span><span class="v${w.affordable ? '' : ' dim'}">${xp(w.point_cost)}</span></button>`).join('')}</div>
         <p class="pfnote">XP from a check-in still being reviewed can’t be spent until it clears. You can redeem one reward a day.</p>`
         : `<div class="nvs-empty"><b>No rewards here yet</b>Rewards from places in ${esc(cityName(m))} will show here. Keep checking in to build up XP.</div>`}
       ${old.length ? `<h3 class="pfsec">History</h3><div class="pfblock rows">${old.map(code).join('')}</div>` : ''}`;
@@ -320,7 +311,7 @@
       L.body.innerHTML = `<div class="nvw-head"><h3>${esc(w.title)}</h3>${w.description ? `<p>${esc(w.description)}</p>` : ''}</div>
         <div class="pfblock" style="margin-top:14px">${facts.map(([k, v]) => `<div class="pfrow"><span>${esc(k)}</span><span class="v dim">${esc(v)}</span></div>`).join('')}</div>
         ${w.terms ? `<h3 class="pfsec">Terms</h3><p class="pfnote" style="margin-top:0">${esc(w.terms)}</p>` : ''}
-        <button type="button" class="plgo" data-go${w.affordable ? '' : ' disabled'}>${w.affordable ? `Redeem for ${xp(w.point_cost)}` : `You need ${xp(Math.max(0, w.point_cost - bal))} more`}</button>
+        <button type="button" class="plgo" data-go${w.affordable ? '' : ' disabled'}>${w.affordable ? `Redeem for ${xp(w.point_cost)}` : w.locked ? `Earn the ${esc(w.club_badge)} badge first` : `You need ${xp(Math.max(0, w.point_cost - bal))} more`}</button>
         <p class="nvw-err" data-err></p>`;
       const go = L.body.querySelector('[data-go]'); if (go && w.affordable) go.addEventListener('click', confirm);
     };
@@ -358,7 +349,7 @@
   }
 
   /* ================= XP and badges ================= */
-  const REASON = { checkin: 'Check-in', quest_complete: 'Quest done', chain_bonus: 'Quest chain bonus', reversal: 'Taken back after review',
+  const REASON = { checkin: 'Check-in', quest_complete: 'Quest done', chain_bonus: 'Quest chain bonus', club_event: 'Club event', reversal: 'Taken back after review',
     redemption: REWARDS_ON ? 'Spent on a reward' : 'Score change', redemption_revoked: REWARDS_ON ? 'Reward cancelled, XP back' : 'Score change' };
   /* The next badge, and how far along to it, from the places explored. */
   function nextBadge(pts) {
@@ -376,32 +367,26 @@
     if (!okS(r.status) || !r.j) { L.body.innerHTML = `<div class="nvs-empty">${esc(detail(r, 'Your XP did not load. Try again.'))}</div>`; return; }
     const p = r.j, nb = nextBadge(p), me = okS(lb.status) && lb.j && lb.j.me;
     L.body.innerHTML = `<div class="nvw-hero"><div class="ring"><b>${num(p.balance)}</b><span>XP</span></div><div>
-        <div class="nb">${nb.next ? `Next badge: <b>${esc(nb.next.title)}</b>` : 'All badges earned'}</div><div class="bar"><i style="width:${nb.pct}%"></i></div><span class="faint">${esc(nb.text)}</span></div></div>
+        <div class="nb">${nb.next ? `Next milestone: <b>${esc(nb.next.title)}</b>` : 'Every milestone reached'}</div><div class="bar"><i style="width:${nb.pct}%"></i></div><span class="faint">${esc(nb.text)}</span></div></div>
       <div class="nvw-stats"><div><b>${num(p.lifetime_earned)}</b><span>XP earned in all</span></div><div><b>${num(p.places_explored)}</b><span>Places explored</span></div><div><b>${me ? '#' + num(me.rank) : '-'}</b><span>${esc(cityName(m))} this month</span></div></div>
-      ${window.NAVI_TITLES ? `<div class="nvw-tbar"><div><span style="display:block;font-size:11px;color:var(--muted,#9b9ba1);margin-bottom:4px">YOUR LIFESTYLE TITLE</span>${NAVI_TITLES.badge({ is_me: true, name: 'you', rank: me ? me.rank : 1, places_explored: p.places_explored })}</div><button type="button" data-picktitle>Choose (100)</button></div>` : ''}
-      <h3 class="pfsec">Badges</h3><div class="nvw-badges">${(p.badges || []).map(b => `<div class="nvw-badge${b.earned ? ' on' : ''}"><i>${b.earned ? TICK : esc(b.places_required)}</i><b>${esc(b.title)}</b><small>${b.earned ? 'Earned' : `${num(b.places_required)} ${b.places_required === 1 ? 'place' : 'places'}`}</small></div>`).join('')}</div>
-      ${window.NAVI_TITLES ? `<h3 class="pfsec">Animated Badge &amp; Title Key (10 Categories)</h3>
-      <div class="nvw-key">${NAVI_TITLES.categories.map(c => `<div><span class="nvt-pill nvt-a-${c.anim}" style="--nvt-c:${c.accent};padding:4px 6px"><i class="nvt-ic">${c.svg}</i></span><div style="min-width:0"><b style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name.split(',')[0])}</b><small>${esc(c.anim)} motion</small></div></div>`).join('')}</div>
-      <h3 class="pfsec">All 100 Earnable Lifestyle Titles</h3>
-      <div class="nvw-alltitles">${NAVI_TITLES.all.map(t => NAVI_TITLES.badge(t)).join('')}</div>` : ''}
+      ${window.NAVI_BADGES ? `<div class="pfblock rows" style="margin-top:14px"><button type="button" class="pfgo" data-o="badges"><span>Badges and quests<small>100 badges to earn, each with its own quest</small></span></button></div>` : ''}
+      <h3 class="pfsec">Explorer milestones</h3><div class="nvw-badges">${(p.badges || []).map(b => `<div class="nvw-badge${b.earned ? ' on' : ''}"><i>${b.earned ? TICK : esc(b.places_required)}</i><b>${esc(b.title)}</b><small>${b.earned ? 'Earned' : `${num(b.places_required)} ${b.places_required === 1 ? 'place' : 'places'}`}</small></div>`).join('')}</div>
       <h3 class="pfsec">Recent</h3>
       ${(p.recent || []).length ? `<div class="pfblock">${p.recent.map(e => `<div class="pfrow"><span>${esc(REASON[e.reason] || 'XP')}<small>${esc([e.place_name, day(e.created_at)].filter(Boolean).join(' · '))}</small></span><span class="v${e.delta < 0 ? ' dim' : ''}">${e.delta > 0 ? '+' : ''}${num(e.delta)}</span></div>`).join('')}</div>`
         : '<div class="nvs-empty"><b>No XP yet</b>Open a place on the map and tap Check in. A first visit earns 50 XP.</div>'}
-      <div class="pfblock rows" style="margin-top:16px"><button type="button" class="pfgo" data-o="planet"><span>Your little planet</span></button><button type="button" class="pfgo" data-o="passport"><span>City passport</span></button><button type="button" class="pfgo" data-o="board"><span>City leaderboard</span></button><button type="button" class="pfgo" data-o="quests"><span>Quests</span></button>${REWARDS_ON ? '<button type="button" class="pfgo" data-o="rewards"><span>Spend XP on rewards</span></button>' : ''}</div>
+      <div class="pfblock rows" style="margin-top:16px"><button type="button" class="pfgo" data-o="planet"><span>Your little planet</span></button><button type="button" class="pfgo" data-o="passport"><span>City passport</span></button><button type="button" class="pfgo" data-o="board"><span>Leaderboards</span></button><button type="button" class="pfgo" data-o="places"><span>Quests at places</span></button>${REWARDS_ON ? '<button type="button" class="pfgo" data-o="rewards"><span>Spend XP on rewards</span></button>' : ''}</div>
       <p class="pfnote">${REWARDS_ON ? 'XP comes from checking in at places and finishing quests. Your rank counts new places you explore, so spending XP never costs you rank.'
-        : 'XP is your explorer score, like points in a game. It comes from checking in at places and finishing quests. The city leaderboard ranks the new places you explore.'}</p>`;
-    const ptBtn = L.body.querySelector('[data-picktitle]');
-    if (ptBtn && window.NAVI_TITLES) ptBtn.addEventListener('click', () => NAVI_TITLES.openPicker(() => { // the new title goes on this page, not on another one over it
-      const b = L.body.querySelector('.nvw-tbar .nvt-pill'); if (b) b.outerHTML = NAVI_TITLES.badge({ is_me: true, name: 'you', rank: me ? me.rank : 1, places_explored: p.places_explored }); }));
-    L.body.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => ({ planet: () => window.NAVI_PLANET && NAVI_PLANET.open(), passport: () => window.NAVI_PASSPORT && NAVI_PASSPORT.open(), board: openBoard, quests: openQuests, rewards: openRewards })[b.dataset.o]()));
+        : 'XP is your explorer score, like points in a game. It comes from check-ins, quests and the badges you earn.'}</p>`;
+    L.body.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => ({ planet: () => window.NAVI_PLANET && NAVI_PLANET.open(), passport: () => window.NAVI_PASSPORT && NAVI_PASSPORT.open(), board: openBoard, badges: () => NAVI_BADGES.open(), places: openPlaceQuests, rewards: openRewards })[b.dataset.o]()));
   }
 
   /* ================= Leaderboard ================= */
   let season = 'current';
   const places = n => `${num(n)} ${+n === 1 ? 'place' : 'places'}`;
-  const titleTag = x => window.NAVI_TITLES ? NAVI_TITLES.badge(x) : '';
-  const boardRows = (j, max) => ((j && j.entries) || []).slice(0, max).map(x => `<div class="nvw-lb${x.is_me ? ' me' : ''}${x.rank <= 3 ? ' top' + x.rank : ''}"><span class="r">#${num(x.rank)}</span><span class="n"><span class="nm">${esc(x.is_me ? `${x.name} (you)` : x.name)}</span>${x.premium ? '<span class="nvw-pro">PRO</span>' : ''}${titleTag(x)}</span><span class="c">${places(x.places_explored)}</span></div>`).join('');
-  async function openBoard() {
+  const boardRows = (j, max) => ((j && j.entries) || []).slice(0, max).map(x => `<div class="nvw-lb${x.is_me ? ' me' : ''}${x.rank <= 3 ? ' top' + x.rank : ''}"><span class="r">#${num(x.rank)}</span><span class="n"><span class="nm">${esc(x.is_me ? `${x.name} (you)` : x.name)}</span>${x.premium ? '<span class="nvw-pro">PRO</span>' : ''}</span><span class="c">${places(x.places_explored)}</span></div>`).join('');
+  /* Signed in, the boards of badges and categories open (badges.js); a guest sees the city's monthly one, also reached from Places there. */
+  const openBoard = () => signedIn() && window.NAVI_BADGES ? NAVI_BADGES.boards() : openCityBoard();
+  async function openCityBoard() {
     const L = layer('City leaderboard'), m = market();
     const draw = async () => {
       const [r, s, pt] = await Promise.all([get(`/api/leaderboard?market=${encodeURIComponent(m)}&season=${season}`), signedIn() ? get('/api/leaderboard/me') : Promise.resolve(null), signedIn() ? get('/api/points') : Promise.resolve(null)]);
@@ -412,15 +397,12 @@
       const myXp = pt && okS(pt.status) && pt.j ? num(pt.j.balance) : '-';
       L.body.innerHTML = `<div class="plseg" role="group" aria-label="Season"><button type="button" data-s="current" aria-pressed="${season === 'current'}">This month</button><button type="button" data-s="all-time" aria-pressed="${season === 'all-time'}">All time</button></div>
         <div class="nvw-stats"><div><b>${me ? '#' + num(me.rank) : '-'}</b><span>Your rank${season === 'current' ? ' this month' : ''}</span></div><div><b>${me ? num(me.places_explored) : '0'}</b><span>New places you explored</span></div><div><b data-lbxp>${myXp}</b><span>Your XP score</span></div></div>
-        ${signedIn() && window.NAVI_TITLES ? `<div class="nvw-tbar"><div><span style="display:block;font-size:11px;color:var(--muted,#9b9ba1);margin-bottom:4px">YOUR TITLE ON THE BOARD</span>${NAVI_TITLES.badge({ is_me: true, name: 'you', rank: me ? me.rank : 1, places_explored: me ? me.places_explored : 0 })}</div><button type="button" data-picktitle>Titles (100)</button></div>` : ''}
         ${hid ? '<p class="pfnote">You are hidden from the leaderboard. Others do not see you; only you see your rank. Change it in Profile, Settings, Leaderboard.</p>' : ''}
         <h3 class="pfsec">Top explorers in ${esc(cityName(m))}</h3>
         ${(j.entries || []).length ? `<div class="pfblock">${boardRows(j, 100)}</div>${me && !inTop && !hid ? `<p class="pfnote">You are #${num(me.rank)}, outside the top ${num(j.entries.length)}.</p>` : ''}`
           : `<div class="nvs-empty"><b>No one yet</b>${season === 'current' ? 'No one has explored a new place here this month. Check in somewhere new to be first.' : 'Check in at a place to be first on the board.'}</div>`}
         ${!signedIn() ? '<p class="pfnote">Sign in to see your own rank.</p>' : ''}
         <p class="pfnote">Ranked by new places explored${j.season && season === 'current' ? `, ${esc(utcDay(j.season.starts_at))} to ${esc(utcDay(new Date(new Date(j.season.ends_at).getTime() - 1)))}` : ''}. Names are handles, never account names.</p>`;
-      const ptBtn = L.body.querySelector('[data-picktitle]');
-      if (ptBtn && window.NAVI_TITLES) ptBtn.addEventListener('click', () => NAVI_TITLES.openPicker(draw));
       L.body.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { if (season === b.dataset.s) return; season = b.dataset.s; draw(); }));
     };
     draw();
@@ -430,7 +412,12 @@
   const allQuests = j => [...((j && j.quests) || []), ...((j && j.sponsored) || [])];
   const questLine = q => [q.place && q.place.name, q.sponsored && q.sponsor_name ? `With ${q.sponsor_name}` : '', q.ends_at ? `Ends ${day(q.ends_at)}` : ''].filter(Boolean).join(' · ');
   async function openQuests() {
-    const L = layer('Quests'), m = market();
+    if (window.NAVI_BADGES && signedIn()) { NAVI_BADGES.open(); return; }
+    return openPlaceQuests();
+  }
+  /* Quests set at one place, by LETSNAVI or a business. */
+  async function openPlaceQuests() {
+    const L = layer('Quests at places'), m = market();
     const r = await get(`/api/quests?market=${encodeURIComponent(m)}`); if (!L.live()) return;
     if (!okS(r.status) || !r.j) { L.body.innerHTML = `<div class="nvs-empty">${esc(detail(r, 'Quests did not load. Try again.'))}</div>`; return; }
     const qs = allQuests(r.j), chains = r.j.chains || [], done = qs.filter(q => q.completed).length;
@@ -442,10 +429,6 @@
           return `<div class="pfrow" style="display:block"><div style="display:flex;justify-content:space-between;gap:12px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(c.title)}<small>${esc(c.description || `Finish all ${n} quests for a bonus.`)}</small></span><span class="v${c.completed ? ' dim' : ''}">${c.completed ? 'Done' : `${c.completed_quests} of ${n}`}</span></div><div class="bar" style="margin:10px 0 2px"><i style="width:${pct}%"></i></div>${c.bonus_points ? `<small>Bonus: +${num(c.bonus_points)} XP</small>` : ''}</div>`; }).join('')}</div>` : ''}
         ${(r.j.quests || []).length ? `<h3 class="pfsec">Quests</h3><div class="pfblock rows">${r.j.quests.map(row).join('')}</div>` : ''}
         ${(r.j.sponsored || []).length ? `<h3 class="pfsec">From places</h3><div class="pfblock rows">${r.j.sponsored.map(row).join('')}</div>` : ''}
-        ${window.NAVI_TITLES ? `<h3 class="pfsec">Badge &amp; Title Key (10 Categories)</h3>
-        <div class="nvw-key">${NAVI_TITLES.categories.map(c => `<div><span class="nvt-pill nvt-a-${c.anim}" style="--nvt-c:${c.accent};padding:4px 6px"><i class="nvt-ic">${c.svg}</i></span><div style="min-width:0"><b style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name.split(',')[0])}</b><small>${esc(c.anim)} motion</small></div></div>`).join('')}</div>
-        <h3 class="pfsec">All 100 Lifestyle Titles</h3>
-        <div class="nvw-alltitles">${NAVI_TITLES.all.map(t => NAVI_TITLES.badge(t)).join('')}</div>` : ''}
         <p class="pfnote">Finish a quest by checking in at its place.</p>`;
     L.body.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => openQuest(qs.find(q => String(q.id) === b.dataset.q), r.j)));
   }
@@ -489,6 +472,7 @@
       if (c.is_first_visit && window.NAVI_PLANET) NAVI_PLANET.grew(s.body.querySelector('[data-planet]'), place.name).then(() => { const b = s.body.querySelector('[data-planet]'); if (b && window.NAVI_PASSPORT) return NAVI_PASSPORT.stamped(b, place.id); }).catch(e => console.error(e));
     } else said(`Checked in at ${place.name}. ${msg}`);
     if (window.NAVI_PLANET) NAVI_PLANET.refresh();
+    if (window.NAVI_BADGES) NAVI_BADGES.earned(); // a level this visit finished
   }
   function failed(s, place, text, retry) {
     if (!s || !s.live()) { said(text); return; }
@@ -641,7 +625,7 @@
     if (X) { const box = X.querySelector('.xp');
       if (box && pts && okS(pts.status) && pts.j) { const p = pts.j, nb = nextBadge(p);
         const ring = box.querySelector('.ring b'); if (ring) ring.textContent = num(p.balance);
-        const nbx = box.querySelector('.nb'); if (nbx) nbx.innerHTML = nb.next ? `Next badge: <b>${esc(nb.next.title)}</b>` : 'All badges earned';
+        const nbx = box.querySelector('.nb'); if (nbx) nbx.innerHTML = nb.next ? `Next milestone: <b>${esc(nb.next.title)}</b>` : 'Every milestone reached';
         const bar = box.querySelector('.bar i'); if (bar) bar.style.width = nb.pct + '%';
         const f = box.querySelector('.faint'); if (f) f.textContent = nb.text;
         const s = slot(X), got = (p.badges || []).filter(b => b.earned); if (s.previousElementSibling !== box) box.after(s);
@@ -650,13 +634,15 @@
     if (Q && qs && okS(qs.status) && qs.j) { const list = allQuests(qs.j), chains = qs.j.chains || [];
       const rows = list.slice(0, 4).map(q => `<button type="button" class="wlrow" data-q="${esc(q.id)}"><span>${esc(q.title)}<small>${esc(q.place ? q.place.name : '')}</small></span><span class="v${q.completed ? ' dim' : ''}">${q.completed ? 'Done' : '+' + num(q.points) + ' XP'}</span></button>`).join('');
       const ch = chains.slice(0, 2).map(c => { const n = (c.quest_ids || []).length; return `<button type="button" class="wlrow" data-ch><span>${esc(c.title)}<span class="nvw-qbar" style="display:block"><i style="width:${n ? Math.round(c.completed_quests / n * 100) : 0}%"></i></span></span><span class="v${c.completed ? ' dim' : ''}">${c.completed ? 'Done' : `${c.completed_quests}/${n}`}</span></button>`; }).join('');
-      Q.innerHTML = list.length || chains.length ? ch + rows + (list.length > 4 ? `<div class="faint" style="margin-top:8px">${list.length - 4} more quests in ${esc(cityName(m))}.</div>` : '')
-        : `<div class="faint" style="margin-top:10px">No quests are open in ${esc(cityName(m))} yet. New ones show here when they open, and every check-in still earns XP.</div>`;
+      const bq = window.NAVI_BADGES ? '<button type="button" class="wlrow" data-bq><span>Badges and quests<small>Finish a quest, wear its badge</small></span><span class="v">100</span></button>' : '';
+      Q.innerHTML = bq + (list.length || chains.length ? ch + rows + (list.length > 4 ? `<div class="faint" style="margin-top:8px">${list.length - 4} more quests in ${esc(cityName(m))}.</div>` : '')
+        : `<div class="faint" style="margin-top:10px">No quests are open in ${esc(cityName(m))} yet. New ones show here when they open, and every check-in still earns XP.</div>`);
+      Q.querySelectorAll('[data-bq]').forEach(b => b.addEventListener('click', () => NAVI_BADGES.open()));
       Q.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => openQuest(list.find(q => String(q.id) === b.dataset.q), qs.j)));
-      Q.querySelectorAll('[data-ch]').forEach(b => b.addEventListener('click', openQuests)); }
+      Q.querySelectorAll('[data-ch]').forEach(b => b.addEventListener('click', openPlaceQuests)); }
     // Leaderboard: the top five and where you stand
     if (B && lb && okS(lb.status) && lb.j) { const s = slot(B), e = lb.j.entries || [], me = lb.j.me, hid = ls && okS(ls.status) && ls.j && ls.j.hidden;
-      s.innerHTML = (e.length ? e.slice(0, 5).map(x => `<button type="button" class="wlrow${x.is_me ? ' me' : ''}" data-b><span>#${num(x.rank)} ${esc(x.is_me ? `${x.name} (you)` : x.name)} ${titleTag(x)}</span><span class="v dim">${places(x.places_explored)}</span></button>`).join('')
+      s.innerHTML = (e.length ? e.slice(0, 5).map(x => `<button type="button" class="wlrow${x.is_me ? ' me' : ''}" data-b><span>#${num(x.rank)} ${esc(x.is_me ? `${x.name} (you)` : x.name)}</span><span class="v dim">${places(x.places_explored)}</span></button>`).join('')
         : `<span class="faint">No one has explored a new place in ${esc(cityName(m))} this month yet. Check in somewhere new to be first.</span>`)
         + (me && !e.slice(0, 5).some(x => x.is_me) ? `<button type="button" class="wlrow me" data-b><span>#${num(me.rank)} You</span><span class="v dim">${places(me.places_explored)}</span></button>` : '')
         + (hid ? '<span class="faint">You are hidden from the board. Only you see your rank.</span>' : '')
@@ -710,6 +696,6 @@
   /* and in this tab (AT-01, AT-09): a sign in, a sign-out or an expired session redraws Wallet as the account or as a guest */
   window.addEventListener('navi:auth', () => { kept.clear(); refresh(); });
 
-  window.NAVI_WALLET = { rewardsOn: REWARDS_ON, points: () => get('/api/points'), page: layer, tickets: openTickets, ticket: openTicket, rewards: openRewards, xp: openXP, leaderboard: openBoard, quests: openQuests, checkIn, preload: () => Promise.all([drawWallet(), drawCommunity(), drawProfile()]), refresh: () => { kept.clear(); refresh(); } };
+  window.NAVI_WALLET = { rewardsOn: REWARDS_ON, points: () => get('/api/points'), page: layer, tickets: openTickets, ticket: openTicket, rewards: openRewards, xp: openXP, leaderboard: openBoard, cityBoard: openCityBoard, quests: openQuests, placeQuests: openPlaceQuests, checkIn, preload: () => Promise.all([drawWallet(), drawCommunity(), drawProfile()]), refresh: () => { kept.clear(); refresh(); } };
   if (signedIn()) setTimeout(() => { drawWallet(); drawCommunity(); drawProfile(); }, 0);
 })();
