@@ -234,13 +234,15 @@ function spots(w,h){
 }
 const over=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
 const grow=(r,n)=>[r[0]-n,r[1]-n,r[2]+n,r[3]+n];
+let restingControls=[];
 function controls(){
+  if('kbon' in document.documentElement.dataset)return restingControls; // the chat bar is up over the keyboard (keyboard.js): no name moves for that
   const out=[];
   for(const el of document.querySelectorAll('.topbar,#wxChip,#metroBtn,#filterBtn,#showAll,.mapctl,#askbar,.legend,#tourResume,.tabs')){
     const s=getComputedStyle(el);if(s.display==='none'||s.visibility==='hidden'||+s.opacity===0)continue;
     const b=el.getBoundingClientRect();if(b.width&&b.height)out.push([b.left,b.top,b.right,b.bottom]);
   }
-  return out;
+  return restingControls=out;
 }
 
 /* ---- which pins a view draws (pickPinsForView) */

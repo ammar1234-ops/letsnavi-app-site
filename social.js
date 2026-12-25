@@ -362,7 +362,7 @@
           input.value = pre + input.value.replace(/^@[a-zA-Z0-9._]{2,30}\s*/, '');
         }
         btn.disabled = !input.value.trim();
-        input.focus();
+        input.focus({ preventScroll: true }); // keyboard.js brings the box up; the phone would slide the whole screen
         try { input.setSelectionRange(input.value.length, input.value.length); } catch (err) {}
         return;
       }

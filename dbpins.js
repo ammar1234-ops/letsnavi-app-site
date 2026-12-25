@@ -213,13 +213,15 @@ let lastMode=null;
 window.addEventListener('navimapmode',()=>{const m=window.NAVI_PINS&&NAVI_PINS.draw&&NAVI_PINS.draw.mode?NAVI_PINS.draw.mode():null;if(m&&m!==lastMode){lastMode=m;redrawAll();}});
 /* The map's own controls, so a quiet pin never peeks through the search bar, the chat bar or a button. */
 const CONTROLS='.topbar,#wxChip,#metroBtn,#filterBtn,.mapctl,#askbar,.legend,#tourResume,.tabs,#naviBack';
+let restingControls=[];
 function controls(){
+  if('kbon' in document.documentElement.dataset)return restingControls; // the chat bar is up over the keyboard (keyboard.js): no pin moves for that
   const out=[];
   for(const el of document.querySelectorAll(CONTROLS)){
     const st=getComputedStyle(el);if(st.display==='none'||st.visibility==='hidden'||+st.opacity===0)continue;
     const b=el.getBoundingClientRect();if(b.width&&b.height)out.push([b.left,b.top,b.right,b.bottom]);
   }
-  return out;
+  return restingControls=out;
 }
 const over=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
 /* What the layer itself would leave out (two badges closer than their size and PAD), so the cap counts only pins that show. */

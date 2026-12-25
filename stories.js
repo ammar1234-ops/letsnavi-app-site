@@ -83,6 +83,8 @@
   .nst-vid-mute{position:absolute;right:14px;bottom:14px;z-index:7;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .nst-ph .l,.nst-ph .r{position:absolute;top:0;bottom:0;width:35%;left:0;border:0;background:transparent;cursor:pointer}.nst-ph .r{left:auto;right:0;width:65%}
   .nst-foot{position:relative;z-index:6;flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+  /* a reply is typed over the keyboard, and the story behind it stays where it is (keyboard.js) */
+  .nst-foot{transition:translate .28s cubic-bezier(.38,.7,.125,1)} html[data-kbon="1"] .nst-foot:focus-within{translate:0 calc(var(--lift,0px)*-1)}
   .nst-msg{flex:1;min-width:0;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.32);background:rgba(12,12,15,.55);color:#fff;padding:0 16px;font:500 15px Inter,system-ui,sans-serif;outline:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
   .nst-msg::placeholder{color:rgba(255,255,255,.78)}
   .nst-msg:focus{border-color:#fff}
@@ -1286,7 +1288,7 @@
         try { window.NAVI_HAPTIC && window.NAVI_HAPTIC.impact('light'); } catch (x) {}
         v.style.pointerEvents = 'none'; glide(v, 'translateY(100%) scale(.86)'); setTimeout(close, calm ? 0 : 190); return;
       }
-      if (d.axis === 'up' && box && far(-d.dy, 60)) { box.focus(); return; }
+      if (d.axis === 'up' && box && far(-d.dy, 60)) { box.focus({ preventScroll: true }); return; }
       if (d.axis === 'x' && !mine && groups.length > 1) {
         if (far(-d.dx, 70)) { if (g < groups.length - 1) { g++; s = firstNew(groups[g]); show(); } else close(); return; }
         if (far(d.dx, 70) && g > 0) { g--; s = firstNew(groups[g]); show(); return; }
@@ -1358,7 +1360,7 @@
       };
       if (likeBtn) likeBtn.onclick = e => { e.stopPropagation(); toggleLike(st, likeBtn, burst, false); };
       const cmtBtn = v.querySelector('[data-comment]');
-      if (cmtBtn && msgIn) cmtBtn.onclick = e => { e.stopPropagation(); pause(bar); msgIn.focus(); };
+      if (cmtBtn && msgIn) cmtBtn.onclick = e => { e.stopPropagation(); pause(bar); msgIn.focus({ preventScroll: true }); };
       const shrBtn = v.querySelector('[data-share-story]');
       if (shrBtn) shrBtn.onclick = e => { e.stopPropagation(); pause(bar); shareStory(st, a, bar); };
       if (msgIn) {

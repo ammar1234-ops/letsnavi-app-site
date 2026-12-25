@@ -67,7 +67,7 @@ function gapIn(f0,f1,t){
   const shown=e=>{const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&+s.opacity>0.05;};
   for(const s of t?['.topbar']:['.topbar','#metroBtn','.wxchip']){const e=document.querySelector(s);if(!e||!shown(e))continue;const r=e.getBoundingClientRect();if(over(r))top=Math.max(top,r.bottom);}
   if(t)top=Math.max(top,t.foot()+STEM-8);
-  const ab=$('askbar');if(ab&&ab.getClientRects().length)bottom=Math.min(bottom,ab.getBoundingClientRect().top);
+  const ab=$('askbar');if(ab&&ab.getClientRects().length)bottom=Math.min(bottom,ab.offsetTop); // where the bar rests, also while the keyboard holds it up
   for(const s of t?['.filterbtn']:['.filterbtn','.mapctl']){const e=document.querySelector(s);if(!e||!shown(e))continue;const r=e.getBoundingClientRect();if(over(r)&&r.top<bottom)bottom=Math.min(bottom,r.top);}
   return {top:Math.round(top+8),bottom:Math.round(bottom-8)};
 }
@@ -178,7 +178,7 @@ function frame(s,tok){
 let refit=0;
 function check(){
   clearTimeout(refit);refit=setTimeout(()=>{
-    const s=cur;if(!s||!s.framed||s.user||!showing(s)||(map.isMoving()&&!s.tour))return;
+    const s=cur;if(!s||!s.framed||s.user||!showing(s)||(map.isMoving()&&!s.tour)||'kbon' in document.documentElement.dataset)return; // the map stays still while the person types (keyboard.js)
     const g=gap(s.tour),P=map.project(s.xy),turned=s.tour&&s.fit&&(s.fit.w!==innerWidth||s.fit.h!==innerHeight);
     if(turned||P.y-PIN_H<g.top||P.y>g.bottom||P.x<PIN_W||P.x>innerWidth-PIN_W){if(map.isMoving())map.stop();frame(s,openTok);}
   },180);
@@ -231,6 +231,7 @@ if($('cbMsg'))mo.observe($('cbMsg'),{attributes:true,attributeFilter:['hidden']}
 if($('cbCard'))mo.observe($('cbCard'),{childList:true});
 mo.observe($('holo'),{attributes:true,attributeFilter:['class']});   // the tour's card, up or away
 if(window.ResizeObserver&&$('askbar'))new ResizeObserver(check).observe($('askbar'));
+document.addEventListener('navikeysdown',check);
 
 window.NAVI_CARDSCENE={stop,
   // where the scene stands on screen now, as [left, top, right, bottom]: pins.js keeps names out of it

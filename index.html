@@ -674,9 +674,18 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
   body.navidown:not(.askopen) .cbup svg{animation:cbupnudge 2.6s ease-in-out .6s 2}
   @keyframes cbupin{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
   @keyframes cbupnudge{0%,60%,100%{transform:none}30%{transform:translateY(-3px)}}
-  /* the bar follows the finger a little and springs back */
-  body.navidown:not(.askopen) .askbar .cbrow,body.navidown:not(.askopen) .askbar.cbfit{touch-action:pan-x}
-  .askbar{transition:opacity .35s,border-radius .3s,box-shadow .35s,transform .38s cubic-bezier(.3,1.45,.5,1)}
+  /* the bar follows the finger: up for NAVI's page, down to close what it shows. While that closes, its top edge goes down with the finger
+     and the line to type in stays put (index.html, swipeY) */
+  .askbar .cbrow,.askbar.cbfit{touch-action:pan-x}
+  html body .askbar.shutting{overflow:hidden}
+  .askbar.shutting .cbrow{position:sticky;bottom:0;z-index:2;background:linear-gradient(var(--navi-glass),var(--navi-glass)),var(--glass-solid)}
+  .askbar{transition:opacity .35s,border-radius .3s,box-shadow .35s,transform .38s cubic-bezier(.3,1.45,.5,1),translate .28s cubic-bezier(.38,.7,.125,1)}
+  /* The keyboard (keyboard.js): only the chat bar rises, to just over the keys; the map, its pins and its buttons stay exactly where they are
+     (Ammar, 25 Dec 2026: "Actual screen should never move, message box should just pop up."). What NAVI said, or a place's card, comes up with
+     the bar in the room left under the search bar, and the line to type in is always in sight. */
+  html[data-kbon="1"] .askbar:focus-within{translate:0 calc(var(--lift,0px)*-1);z-index:11}
+  html[data-kbon="1"] .askbar.hasmsg:focus-within{max-height:min(320px,calc(100dvh - var(--kb,0px) - 140px - var(--ln-top,0px)))}
+  html[data-kbon="1"] .askbar.hasmsg:not(.cbfit):focus-within .cbrow{position:sticky;bottom:0;z-index:2;background:linear-gradient(var(--navi-glass),var(--navi-glass)),var(--glass-solid)}
   .askbar.dragging{transition:opacity .35s,border-radius .3s,box-shadow .35s;user-select:none;-webkit-user-select:none}
   .askpanel.arriving{animation:naviin .36s cubic-bezier(.2,.8,.25,1) 1}
   @keyframes naviin{from{transform:translateY(55%);opacity:.25}to{transform:none;opacity:1}}
@@ -2656,7 +2665,9 @@ function welcome(m){
   cbSay('welcome',name.toUpperCase(),`Hello${who?' '+esc(who):''}, it’s <b>${t}</b>, in <b>${esc(name)}</b>, what do you want to do today?`,12000);
 }
 function hideWelcome(){welcomeRun++;cbHide('welcome');}
-$('cbX').addEventListener('click',e=>{e.stopPropagation();cbOwner==='tour'?pauseTour():cbHide();});
+/* Closes what the bar shows: its X, or a swipe down on the bar. A tour waits where it is. */
+function cbShut(){cbOwner==='tour'?pauseTour():cbHide();}
+$('cbX').addEventListener('click',e=>{e.stopPropagation();cbShut();});
 
 /* The city picker in the search pill: Global first, then the cities. */
 function renderCities(){
@@ -3134,6 +3145,7 @@ function closeAsk(keepTabs){$('askPanel').hidden=true;document.body.classList.re
    opts.explore: asked over the map, so the page stays closed and the reply is said in the chat bar. */
 function askFromPanel(q,opts={}){
   q=String(q||'').trim();if(!q)return;
+  if(document.documentElement.dataset.kbon==='1')document.activeElement.blur(); // asked: the phone's keyboard goes, so the whole answer and the map can be seen
   try{window.NAVI_HAPTIC&&window.NAVI_HAPTIC.impact('light');}catch(e){}
   // "Plan my day" typed is the planner, as the chip is (the concierge test, 27 Nov 2026)
   if(/^(?:please\s+)?(?:plan|build|make)\s+(?:me\s+)?(?:my|a)\s+day[.!?]*$/i.test(q)&&typeof naviMode==='function'){if($('askPanel').hidden)openAsk();naviMode('plan');return;}
@@ -3675,7 +3687,7 @@ function holo(p,level,d={}){
   // then the busy bars, then the photos get shorter. Its See more stays above the chat bar too.
   // the busy bars are drawn after the typing; their height is measured here, so the pin and its scene are placed under the card's final foot
   let barsH=0;if(rows){const bare=el.offsetHeight;drawBars();barsH=el.offsetHeight-bare;bars.innerHTML='';}
-  const ab=$('askbar').getBoundingClientRect(),free=ab.height?ab.top-holoTop():1e9;
+  const ab=$('askbar'),free=ab.offsetHeight?ab.offsetTop-holoTop():1e9; // where the bar rests, also while the keyboard holds it up
   const room=free-38-Math.min(140,Math.max(0,free*0.32)); // 38: the card's stem; then about a third of the space, up to 140px, for the place
   const fits=()=>el.offsetHeight+barsH<=room;
   txt.innerHTML=lines.join('\n');
@@ -4354,8 +4366,9 @@ function drawPlan(day){
 }
 function clearPlanMap(){if(map.getSource('plan')){map.getSource('plan').setData(EMPTY);map.getSource('planstops').setData(EMPTY);}}
 window.clearPlanMap=clearPlanMap;
-/* Controls sit above the chat box as it grows and shrinks. */
-new ResizeObserver(()=>document.documentElement.style.setProperty('--cbh',$('askbar').offsetHeight+'px')).observe($('askbar'));
+/* Controls sit above the chat box as it grows and shrinks. While it is up over the keyboard (keyboard.js) they stay where they are. */
+const roomForBar=()=>{if(!('kbon' in document.documentElement.dataset))document.documentElement.style.setProperty('--cbh',$('askbar').offsetHeight+'px');};
+new ResizeObserver(roomForBar).observe($('askbar'));document.addEventListener('navikeysdown',roomForBar);
 function focusStop(i){
   const day=plan.day;if(!day||!day.stops[i])return;const s=day.stops[i];
   document.querySelectorAll('#plResult .stop').forEach(r=>r.classList.toggle('hot',+r.dataset.i===i));
@@ -4535,15 +4548,16 @@ function naviUp(){
 function swipeY(el,o){
   let g=null,eat=false;
   el.addEventListener('pointerdown',e=>{
-    if(g||!o.can(e)||(e.pointerType==='mouse'&&e.button!==0)||e.clientY>innerHeight-24)return;
-    g={id:e.pointerId,x:e.clientX,y:e.clientY,t0:e.timeStamp,ly:e.clientY,lt:e.timeStamp,v:0,dy:0,on:false};
+    const can=!g&&o.can(e); // 'down': only a swipe down counts, the way up scrolls what is in it
+    if(!can||(e.pointerType==='mouse'&&e.button!==0)||e.clientY>innerHeight-24)return;
+    g={id:e.pointerId,x:e.clientX,y:e.clientY,t0:e.timeStamp,ly:e.clientY,lt:e.timeStamp,v:0,dy:0,on:false,down:can==='down'};
   });
   el.addEventListener('pointermove',e=>{
     if(!g||e.pointerId!==g.id)return;
     const dx=e.clientX-g.x,dy=e.clientY-g.y;
     if(!g.on){
       if(Math.abs(dy)<8&&Math.abs(dx)<8)return;
-      if(Math.abs(dx)>Math.abs(dy)){g=null;return;}
+      if(Math.abs(dx)>Math.abs(dy)||(g.down&&dy<0)){g=null;return;}
       g.on=true;try{el.setPointerCapture(e.pointerId)}catch(x){}
       try{getSelection().removeAllRanges()}catch(x){}o.start&&o.start();
     }
@@ -4571,13 +4585,28 @@ function swipeY(el,o){
   const ro=new ResizeObserver(fit);ro.observe(bar);ro.observe($('cbMsg'));
   const pull=(dy,max,k)=>Math.sign(dy)*max*(1-Math.exp(-Math.abs(dy)/k));
   $('cbUp').addEventListener('click',e=>{e.stopPropagation();naviUp();});
+  /* What the bar shows (NAVI's words, a place's card, the tour) is swiped down and away, as its X does (Ammar, 25 Dec 2026: "you should be
+     able to swipe down the chatbar"). With the keyboard up the same swipe closes the keyboard first (keyboard.js). A long card is scrolled
+     back to its top before it can be pulled down. */
+  const msg=$('cbMsg'),row=bar.querySelector('.cbrow');let tall=0,settling=0;
+  const full=()=>!msg.hidden&&!('kbon' in document.documentElement.dataset)&&bar.scrollTop<=0;
+  const rest=()=>{settling=0;bar.classList.remove('shutting');bar.style.transition=bar.style.maxHeight='';};
+  let touch=null; // the phone would scroll the card itself: a finger that goes down from its top pulls the bar instead
+  bar.addEventListener('touchstart',e=>{const t=e.touches[0];touch=e.touches.length===1&&full()?{x:t.clientX,y:t.clientY}:null;},{passive:true});
+  bar.addEventListener('touchmove',e=>{if(!touch||!e.cancelable)return;const t=e.touches[0],dy=t.clientY-touch.y;if(dy>0&&dy>Math.abs(t.clientX-touch.x))e.preventDefault();},{passive:false});
   swipeY(bar,{
-    can:e=>{if(!arrow())return false;fit();
-      if(e.target===ask&&document.activeElement===ask)return false; // typing: the finger moves the caret
-      return bar.classList.contains('cbfit')||!!e.target.closest('.cbrow');},
-    start:()=>bar.classList.add('dragging'),
-    move:dy=>{bar.style.transform=`translateY(${dy<0?pull(dy,30,60):pull(dy,8,40)}px)`;},
+    can:e=>{fit();
+      if(settling||(e.target===ask&&document.activeElement===ask))return false; // typing: the finger moves the caret
+      if(arrow()&&(bar.classList.contains('cbfit')||e.target.closest('.cbrow')))return true;
+      return full()&&e.pointerType!=='mouse'&&'down';}, // a mouse selects the words
+    start:()=>{bar.classList.add('dragging');tall=full()?bar.offsetHeight:0;},
+    move:dy=>{const shut=tall&&dy>0;bar.classList.toggle('shutting',!!shut);
+      bar.style.maxHeight=shut?Math.max(row.offsetHeight+2,tall-dy)+'px':'';
+      bar.style.transform=shut?'':`translateY(${dy<0?pull(dy,30,60):pull(dy,8,40)}px)`;},
     end:(dy,v)=>{bar.classList.remove('dragging');bar.style.transform='';
+      if(tall&&dy>0||bar.classList.contains('shutting')){const shut=dy>=40||(v>.45&&dy>10);
+        bar.style.transition=REDUCED?'none':'max-height .2s ease-out';bar.style.maxHeight=(shut?row.offsetHeight+2:tall)+'px';
+        settling=setTimeout(()=>{if(shut)cbShut();rest();},REDUCED?0:200);return;}
       if(arrow()&&(dy<=-30||(v<-.45&&dy<-10))){ask.blur();naviUp();}}
   });
   // and back down: swiping NAVI's header down drops the page to the map again, as an answer that shows the map does
@@ -4878,12 +4907,12 @@ $('pfCity').addEventListener('change',async e=>{const box=e.target,m=box.value,w
 <script src="account_core.js?v=0a7a0853"></script>
 <script src="navi_api.js?v=20261225-place1"></script>
 <script src="people.js?v=20261224-sweep1"></script>
-<script src="keyboard.js?v=20261224-keys1"></script>
+<script src="keyboard.js?v=20261225-keys2"></script>
 <script src="voice.js?v=20261224-ours1"></script>
-<script src="social.js?v=20261224-review1"></script>
+<script src="social.js?v=20261225-keys2"></script>
 <script src="profile_social.js?v=20261224-badges1"></script>
 <script src="settings.js?v=20261224-review1"></script>
-<script src="stories.js?v=20261224-review1"></script>
+<script src="stories.js?v=20261225-keys2"></script>
 <script src="follows.js?v=20261224-review1"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
    one flag, and index.html's [data-rewards] rows ship hidden. XP stays on as a game score. */
@@ -4913,15 +4942,15 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="tonight.js?v=20261224-sweep1"></script>
 <script src="metro.js?v=20261224-metro1"></script>
 <script src="listing.js?v=20261224-sweep1"></script>
-<script src="cardscene.js?v=20261224-tour1"></script>
+<script src="cardscene.js?v=20261225-keys2"></script>
 <script src="tiers.js?v=0a7a0853"></script>
 <script src="pin_look_core.js?v=0a7a0853"></script>
-<script src="pins.js?v=20261224-review1"></script>
+<script src="pins.js?v=20261225-keys2"></script>
 <script src="dbpins_core.js?v=0a7a0853"></script>
-<script src="dbpins.js?v=20261224-tour1"></script>
+<script src="dbpins.js?v=20261225-keys2"></script>
 <script src="satellite.js?v=20261224-photos2"></script>
 <script src="sun.js?v=0a7a0853"></script>
-<script src="concierge.js?v=20261224-keys1"></script>
+<script src="concierge.js?v=20261225-keys2"></script>
 <script src="concierge_controls_core.js?v=0a7a0853"></script>
 <script src="concierge_controls.js?v=20261224-keys1"></script>
 <script src="constraint_chips.js?v=20261224-sweep1"></script>

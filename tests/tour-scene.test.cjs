@@ -15,9 +15,9 @@ const PLACE = [-95.36, 29.76], M = 111320, MX = M * Math.cos(PLACE[1] * Math.PI 
 
 /* An iPhone (440 x 956, three device pixels to one) with the search bar, the tour card, the Filter button and the chat bar where they are. */
 function phone({ W = 440, H = 956, dpr = 3, reduced = false, reach = () => 20, card = { top: 80, foot: 500 } } = {}) {
-  const frames = [], timers = [], draws = [], on = {}, names = { n: 0 };
+  const frames = [], timers = [], draws = [], on = {}, heard = {}, names = { n: 0 };
   const classes = (...c) => { const s = new Set(c); return { contains: x => s.has(x), add: x => s.add(x), remove: x => s.delete(x) }; };
-  const el = (l, t, r, b, more = {}) => ({ hidden: false, classList: classes(), offsetWidth: r - l, style: { setProperty(k, v) { this[k] = v; } }, getClientRects: () => [1], before() {}, append() {}, setAttribute() {},
+  const el = (l, t, r, b, more = {}) => ({ hidden: false, classList: classes(), offsetWidth: r - l, offsetTop: t, style: { setProperty(k, v) { this[k] = v; } }, getClientRects: () => [1], before() {}, append() {}, setAttribute() {},
     getBoundingClientRect: () => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }), ...more });
   const els = { tourResume: el(0, 0, 0, 0), holo: el(55, card.top, 385, card.foot), askbar: el(12, H - 210, W - 12, H - 85), cbMsg: el(0, 0, 1, 1, { hidden: true }), cbCard: el(0, 0, 1, 1) };
   const page = { '.topbar': el(12, 12, W - 90, 64), '.filterbtn': el(12, H - 270, 125, H - 222), '#metroBtn': el(W - 130, 90, W - 12, 134), '.wxchip': el(W - 180, 12, W - 12, 64), '.mapctl': el(W - 60, H - 400, W - 12, H - 290), '#cbCard .lcard': null };
@@ -38,10 +38,10 @@ function phone({ W = 440, H = 956, dpr = 3, reduced = false, reach = () => 20, c
   const env = { console, Math, Number, isFinite, Promise, innerWidth: W, innerHeight: H, devicePixelRatio: dpr, REDUCED: reduced, map, showCard: async () => {}, cbOwner: '', detailOf: async () => ({}), groupOf: () => 'food', NAVI_PINS: { refresh: () => names.n++ },
     NAVI_SCENES3D: S3, NAVI_SCENES: { sceneOf: () => ({ k: 'concert' }) }, getComputedStyle: () => ({ visibility: 'visible', display: 'block', opacity: '1' }), MutationObserver: class { constructor(f) { env.seen = f; } observe() {} },
     requestAnimationFrame: f => frames.push(f), setTimeout: f => { timers.push(f); return timers.length; }, clearTimeout: i => { timers[i - 1] = () => {}; }, addEventListener() {},
-    document: { body: { classList: body }, documentElement: {}, head: { append() {} }, getElementById: id => els[id], querySelector: s => page[s] || null, createElement: t => t === 'canvas' ? (made++ ? canvas() : cv) : {} } };
+    document: { body: { classList: body }, documentElement: { dataset: {} }, addEventListener: (t, f) => { (heard[t] ||= []).push(f); }, head: { append() {} }, getElementById: id => els[id], querySelector: s => page[s] || null, createElement: t => t === 'canvas' ? (made++ ? canvas() : cv) : {} } };
   env.window = env; vm.runInNewContext(read('cardscene.js'), env);
   let now = 1000;
-  return { env, els, page, body, cam, draws, names, cv, land, state: () => env.NAVI_CARDSCENE.state(),
+  return { env, els, page, body, cam, draws, names, cv, land, hear: t => heard[t].forEach(f => f()), state: () => env.NAVI_CARDSCENE.state(),
     // draws for ms at so many frames a second
     run(ms, fps = 60) { const end = now + ms; for (; now < end; now += 1000 / fps) { const f = frames.splice(0); f.forEach(g => g(now)); } return draws.at(-1); },
     timers() { timers.splice(0).forEach(f => f()); },
@@ -88,7 +88,13 @@ test('See more over the tour hides it, Back brings it back; a turned phone puts 
   const p = phone(); p.stop(); p.land(); p.run(1200);
   p.body.add('pfopen'); p.env.seen(); p.run(1500); assert.equal(p.state().a, 0.02); p.body.remove('pfopen'); p.env.seen(); p.run(1800); assert.equal(p.state().a, 1);
   const eased = p.cam.eased; p.env.seen(); p.timers(); assert.equal(p.cam.eased, eased, 'nothing changed: the camera is left turning');
-  p.env.innerHeight = 700; p.els.askbar.getBoundingClientRect = () => ({ left: 12, top: 640, right: 428, bottom: 690, width: 416, height: 50 }); p.env.seen(); p.timers(); assert.equal(p.cam.eased, eased + 1);
+  p.env.innerHeight = 700; p.els.askbar.offsetTop = 640; p.env.seen(); p.timers(); assert.equal(p.cam.eased, eased + 1);
+});
+
+test('while the phone\'s keyboard is up the map does not move, whatever the chat bar does; it looks again once the keyboard is down (Ammar, 25 Dec 2026)', () => {
+  const p = phone(); p.stop(); p.land(); p.run(1200); const eased = p.cam.eased, root = p.env.document.documentElement;
+  root.dataset.kbon = '1'; p.els.askbar.getBoundingClientRect = () => ({ left: 12, top: 380, right: 428, bottom: 540, width: 416, height: 160 }); p.els.askbar.offsetTop = 600; p.env.seen(); p.timers(); assert.equal(p.cam.eased, eased);
+  delete root.dataset.kbon; p.hear('navikeysdown'); p.timers(); assert.equal(p.cam.eased, eased + 1, 'the bar grew meanwhile, so the pin is put in its new gap');
 });
 
 test('with reduced motion a stop shows one still picture, at once', () => {

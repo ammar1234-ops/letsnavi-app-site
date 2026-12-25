@@ -36,9 +36,16 @@ const css=`
 html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef1;--cc-ln:rgba(17,18,22,.12);--cc-tx:#111216;--cc-mu:#5F616C;--cc-redt:#D60F2F;--cc-off:#5F616C}
 #askPanel.askpanel{background:var(--cc-bg) !important;opacity:1 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border:0 !important;box-shadow:none !important;color:var(--cc-tx)}
 #askPanel.askpanel::before{display:none !important}
-/* The keyboard (keyboard.js): the page keeps its full height, so the map never shows under the box, and what is on it rises with the keyboard. */
-#askPanel.askpanel{top:var(--vvt,0px);transition:bottom .28s cubic-bezier(.38,.7,.125,1),padding-bottom .28s cubic-bezier(.38,.7,.125,1)}
-html[data-kbon="1"] #askPanel.askpanel{bottom:0;padding-bottom:var(--kb,0px)}
+/* The keyboard (keyboard.js): the page stays exactly as it is, and only its box rises over it, with the kept words (constraint_chips.js) on
+   top (Ammar, 25 Dec 2026: "Actual screen should never move, message box should just pop up."). The page's own colour stands round the box,
+   so no line of the conversation shows beside it. The conversation gets that much more room at its end: nothing moves, and its last line
+   can still be pulled up into sight. */
+#askPanel.askpanel{top:var(--vvt,0px)}
+#askPanel>.apform,#askPanel>.nv-chips{transition:translate .28s cubic-bezier(.38,.7,.125,1),clip-path .28s cubic-bezier(.38,.7,.125,1)}
+html[data-kbon="1"] #askPanel>.apform,html[data-kbon="1"] #askPanel>.nv-chips{translate:0 calc(var(--lift,0px)*-1)}
+html[data-kbon="1"] #askPanel>.apform{clip-path:inset(-8px -60px -40px)}
+html[data-kbon] #askPanel>.nv-chips{background:var(--cc-bg)}
+html[data-kbon="1"] #askPanel>.apbody{padding-bottom:calc(24px + max(0px,var(--kb,0px) - var(--tabh,58px))) !important}
 #askPanel svg.cci{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 #askPanel .cclab{font-family:var(--pixel);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--cc-mu)}
 #askPanel .spark,#askPanel .spk{color:var(--cc-red);font-style:normal}
@@ -190,7 +197,7 @@ html[data-kbon="1"] #askPanel.askpanel{bottom:0;padding-bottom:var(--kb,0px)}
 /* the box, with the shortcuts over it */
 #askPanel>.ccquick{flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px 16px 0;width:100%;max-width:760px;margin:0 auto;box-sizing:border-box}
 #askPanel.planning>.ccquick{display:none}
-#askPanel>.apform{display:flex;align-items:flex-end;gap:8px;margin:8px auto 12px !important;width:calc(100% - 32px) !important;padding:4px 4px 4px 16px !important;min-height:52px !important;border:1px solid var(--cc-ln) !important;border-radius:22px !important;background:var(--cc-sf) !important;box-shadow:none !important;box-sizing:border-box}
+#askPanel>.apform{display:flex;align-items:flex-end;gap:8px;margin:8px auto 12px !important;width:calc(100% - 32px) !important;padding:4px 4px 4px 16px !important;min-height:52px !important;border:1px solid var(--cc-ln) !important;border-radius:22px !important;background:var(--cc-sf) !important;box-shadow:0 0 0 60px var(--cc-bg) !important;clip-path:inset(-8px -60px -12px);box-sizing:border-box}
 #askPanel>.apform:focus-within{border-color:var(--cc-red) !important}
 /* on a phone the box is not selected until it is tapped (openAsk), and keeps the red line it had while it was */
 @media (pointer:coarse){#askPanel>.apform{border-color:var(--cc-red) !important}}
@@ -207,7 +214,7 @@ html[data-kbon="1"] #askPanel.askpanel{bottom:0;padding-bottom:var(--kb,0px)}
 #askPanel .nv-in input,#askPanel .nv-in select{height:44px;border-radius:12px}
 #askPanel .nb-btns .nb-btn{min-height:44px;border-radius:999px;font-family:var(--mono);font-size:13px;font-weight:600}
 #askPanel .nb-card{border-radius:22px;background:var(--cc-sf);border:1px solid var(--cc-ln) !important}
-@media (prefers-reduced-motion:reduce){#askPanel .aplog .navi .think i{animation:none} #askPanel.askpanel{transition:none}}
+@media (prefers-reduced-motion:reduce){#askPanel .aplog .navi .think i{animation:none} #askPanel>.apform,#askPanel>.nv-chips{transition:none}}
 `;
 
 /* ---------------------------------------------------------------- icons */
