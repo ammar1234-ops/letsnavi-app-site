@@ -75,17 +75,21 @@
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.8.0/dist/maplibre-gl.css" rel="stylesheet">
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.8.0/dist/maplibre-gl.js" as="script">
 <script>
-/* The city the map starts over (23 Nov 2026): a ?city= link, or with no ?q= or ?city= at all, the visitor's saved home city (the same
-   choices the share-link code and openHome() make later). Only that city's places load first (data/<city>.js); the other cities follow
-   once its pins are drawn. With no start city, the globe intro and every city's places (data.js) load as before. The list is MARKETS'
-   slugs; tools/split_places.mjs rewrites it from data.js. */
+/* The city whose places load first (data/<city>.js); the other cities follow once its pins are drawn. It is the city the map is about to
+   open: a ?city= link's, else the one their location opened last time (openHome keeps it), else their saved home city, else their time
+   zone's (24 Dec 2026: until a city was picked, all 30 cities' places came first). A ?q= link, or a ?place= link with no city kept, loads
+   every city's places (data.js), as before. The list is MARKETS' slugs; tools/split_places.mjs rewrites it from data.js. */
+window.NAVI_TZ_CITY={'America/New_York':'new-york-ny','America/Detroit':'new-york-ny','America/Indiana/Indianapolis':'chicago-il','America/Chicago':'houston-tx','America/Denver':'denver-co','America/Boise':'denver-co','America/Phoenix':'phoenix-az','America/Los_Angeles':'los-angeles-ca'};
 window.NAVI_START=(function(){var C=/*CITIES*/["atlanta-ga","austin-tx","baton-rouge-la","breckenridge-co","charleston-sc","charlotte-nc","chicago-il","dallas-tx","denver-co","fort-lauderdale-fl","fort-worth-tx","houston-tx","jacksonville-fl","las-vegas-nv","los-angeles-ca","miami-fl","nashville-tn","new-orleans-la","new-york-ny","oklahoma-city-ok","orlando-fl","phoenix-az","sacramento-ca","san-antonio-tx","san-diego-ca","san-francisco-ca","san-jose-ca","tampa-fl","tucson-az","washington-dc"]/*END*/;
   var s=location.search,u=new URLSearchParams(s),c=u.get('city'),h=null;
   if(u.get('q'))return null;
   if(c&&C.indexOf(c)>=0)return c;
   if(/[?&](q|city)=/.test(s))return null;
-  try{h=localStorage.getItem('atlas.home')}catch(e){}
-  return C.indexOf(h)>=0?h:null;})();
+  var ok=function(m){return C.indexOf(m)>=0;};
+  try{h=[localStorage.getItem('atlas.lastcity'),localStorage.getItem('atlas.home')].filter(ok)[0]||null;}catch(e){}
+  if(h||/[?&]place=/.test(s))return h;
+  try{h=NAVI_TZ_CITY[Intl.DateTimeFormat().resolvedOptions().timeZone]}catch(e){}
+  return ok(h)?h:'houston-tx';})();
 window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js')+'?v=0a7a0853';
 (function(){var l=document.createElement('link');l.rel='preload';l.as='script';l.href=window.NAVI_DATA_URL;document.head.appendChild(l);})();
 </script>
@@ -2668,7 +2672,8 @@ $('cityMenu').addEventListener('click',e=>{const b=e.target.closest('button');if
    by their time zone. */
 const HOME_KEY='atlas.home';
 function saveHome(m){try{localStorage.setItem(HOME_KEY,m)}catch(e){}}
-const TZ_CITY={'America/New_York':'new-york-ny','America/Detroit':'new-york-ny','America/Indiana/Indianapolis':'chicago-il','America/Chicago':'houston-tx','America/Denver':'denver-co','America/Boise':'denver-co','America/Phoenix':'phoenix-az','America/Los_Angeles':'los-angeles-ca'};
+const TZ_CITY=window.NAVI_TZ_CITY; // in <head>, where the first city to load is chosen
+const keepLast=m=>{try{m?localStorage.setItem('atlas.lastcity',m):localStorage.removeItem('atlas.lastcity')}catch(e){}}; // the city their location opened: its places load first next time
 function nearestMarket(at){return MARKETS.reduce((b,r)=>Math.hypot(r[3]-at[0],r[2]-at[1])<Math.hypot(b[3]-at[0],b[2]-at[1])?r:b);}
 /* AT-07 (5 Dec 2026, P06b, P45): a question with no city in it, asked before any city is open (a shared ?q= link, or NAVI opened first),
    is asked for the visitor's own city, found as openHome finds it: where they are, else the city they chose before, else their time
@@ -2704,7 +2709,7 @@ function openHome(){
   let settled=false;const fallback=setTimeout(()=>{if(!settled&&!touched){settled=true;enterCity(guess);}},2600);
   if(!navigator.geolocation){clearTimeout(fallback);settled=true;enterCity(guess);return;}
   whereNow().then(pos=>{
-    const at=[pos.coords.longitude,pos.coords.latitude],near=nearestMarket(at),inside=Math.hypot(near[3]-at[0],near[2]-at[1])<1.2;
+    const at=[pos.coords.longitude,pos.coords.latitude],near=nearestMarket(at),inside=Math.hypot(near[3]-at[0],near[2]-at[1])<1.2;keepLast(near[0]);
     if(inside&&!me){const el=document.createElement('div');el.style.cssText='width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #050506;box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,255,255,.7)';me=new maplibregl.Marker({element:el}).setLngLat(at).addTo(map);}
     // Ammar's iPhone test, 4 Dec 2026: a late answer from the browser no longer takes the camera from a city already opened
     // (a question asked to NAVI opens its city, and its tour flies from there).
@@ -2712,7 +2717,7 @@ function openHome(){
     if(!settled||current!==near[0]){settled=true;enterCity(near[0]);}
   // Second review, 4 Dec 2026: no answer from the browser (refused, or its 6 s ran out) leaves an opened city alone too; it took the
   // camera from the city a NAVI answer had opened, and that city's tour then flew from another city.
-  },()=>{if(settled||(touched&&current))return;clearTimeout(fallback);settled=true;enterCity(guess);});
+  },()=>{keepLast(null);if(settled||(touched&&current))return;clearTimeout(fallback);settled=true;enterCity(guess);});
 }
 renderCities();
 /* Tapping a city on the globe goes into it. */
@@ -4739,12 +4744,19 @@ function cmFeed(body,kind,m,center){
     else{box.innerHTML='<h4 style="margin-top:0">Did not load.</h4><button type="button" class="plgo">Try again</button>';box.querySelector('button').addEventListener('click',()=>PAGES.community());}
   });
 }
+/* Quest ideas until the server's quests are in (wallet.js). They come from the city's places; while those are on their way the box waits,
+   and nothing else does. Wallet is also drawn ahead of time, at the start: there it fetched every city's places and kept the splash up
+   until they had come, for a member anywhere but Houston (24 Dec 2026). */
 PAGES.wallet=()=>{
-  const m=cityOf();document.querySelectorAll('.wlcity').forEach(e=>e.textContent=title(nice(m)));
-  const cats=cityInts(m).slice(0,3);if(!placesReady(m)){if(window.NAVI_SPLASH)NAVI_SPLASH.hold();placesFor(m).then(ok=>{if(window.NAVI_SPLASH)NAVI_SPLASH.release();if(ok&&!$('pgWallet').hidden)PAGES.wallet();});}
+  const m=cityOf(),box=$('wlQuests');document.querySelectorAll('.wlcity').forEach(e=>e.textContent=title(nice(m)));
   if(window.NAVI_BOOKING)NAVI_BOOKING.renderWallet($('wlBookings'),m); // Wallet › Bookings (bookings_ui.js)
-  $('wlQuests').innerHTML=cats.map(c=>`<div class="qrow">Check in at 3 ${esc(c)} places in ${esc(title(nice(m)))}<span>+150 XP</span></div>`).join('')+'<div class="faint" style="margin-top:8px">Quest ideas for your city.</div>';
+  if(placesReady(m)){walletIdeas(box,m);return;}
+  box.innerHTML='<span data-wait></span>';const draw=()=>{if(box.querySelector('[data-wait]'))walletIdeas(box,m);}; // never over the server's quests
+  if($('pgWallet').hidden)window.addEventListener('navi:places',draw,{once:true});else placesFor(m).then(ok=>{if(ok)draw();});
 };
+function walletIdeas(box,m){
+  box.innerHTML=cityInts(m).slice(0,3).map(c=>`<div class="qrow">Check in at 3 ${esc(c)} places in ${esc(title(nice(m)))}<span>+150 XP</span></div>`).join('')+'<div class="faint" style="margin-top:8px">Quest ideas for your city.</div>';
+}
 /* A saved place opens its card on the map: Profile, then the place, two taps. With per-city data (23 Nov 2026) a place saved in a
    city that is not loaded yet is found once that city's places are in (placesFor), so it opens as its own pin with its full details,
    not as a bare name. A database place comes back by its id, with its profile. A second tap while the first is still waiting wins. */

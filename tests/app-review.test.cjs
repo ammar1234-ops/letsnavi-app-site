@@ -344,11 +344,12 @@ test('the names the globe never shows start at zoom 4, and the globe is still re
 });
 
 /* ---------------------------------------------------------------- Speed 1. Where you are is read while the globe turns, if it is already allowed */
+const inHead = env => { vm.createContext(env); vm.runInContext(cut(html, 'window.NAVI_TZ_CITY=', 'window.NAVI_DATA_URL='), env); return env; }; // what <head> decides before anything loads
 function opening({ state, search = '', geo = true, kept = {} }) {
   const calls = [], entered = [], fetched = [], timers = [], env = { MARKETS: [['houston-tx', 1, 29.76, -95.37], ['austin-tx', 1, 30.27, -97.74]], location: { search }, localStorage: box(kept), Promise, Intl: { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: 'America/Chicago' }) }) },
     navigator: { geolocation: geo ? { getCurrentPosition: (ok, no) => calls.push({ ok, no }) } : undefined, permissions: state ? { query: async () => ({ state }) } : undefined }, setTimeout: f => timers.push(f), clearTimeout() {},
     touched: false, current: null, me: true, enterCity: m => { entered.push(m); env.touched = true; env.current = m; }, placesFor: m => fetched.push(m) };
-  env.window = env; vm.createContext(env); vm.runInContext(cut(html, "const HOME_KEY='atlas.home';", 'renderCities();\n/* Tapping'), env);
+  env.window = env; env.URLSearchParams = URLSearchParams; inHead(env); vm.runInContext(cut(html, "const HOME_KEY='atlas.home';", 'renderCities();\n/* Tapping'), env);
   const there = { coords: { longitude: -97.7, latitude: 30.3 } }, tick = () => new Promise(r => setImmediate(r));
   return { env, calls, entered, fetched, there, tick, kept: env.localStorage };
 }
@@ -369,4 +370,30 @@ test('anyone else is asked only when the globe has turned, as before', async () 
 test('a first reading that failed is asked for again', async () => {
   const o = opening({ state: 'granted' }); await o.tick(); o.calls[0].no({ code: 3 }); await o.tick();
   o.env.openHome(); assert.equal(o.calls.length, 2); o.calls[1].ok(o.there); await o.tick(); assert.deepEqual(o.entered, ['austin-tx']);
+});
+
+/* ---------------------------------------------------------------- Speed 3. The city about to open loads first, not all 30, and Wallet does not hold the splash */
+const firstCity = (kept, { search = '', zone = 'America/Chicago' } = {}) => { const env = { location: { search }, localStorage: box(kept), URLSearchParams, Intl: { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: zone }) }) } }; env.window = env; return inHead(env).NAVI_START; };
+test('the first places to load are those of the city about to open', () => {
+  assert.equal(firstCity({}), 'houston-tx'); assert.equal(firstCity({}, { zone: 'America/Los_Angeles' }), 'los-angeles-ca'); assert.equal(firstCity({}, { zone: 'Europe/Paris' }), 'houston-tx');
+  assert.equal(firstCity({ 'atlas.home': 'miami-fl' }), 'miami-fl'); assert.equal(firstCity({ 'atlas.home': 'miami-fl', 'atlas.lastcity': 'austin-tx' }), 'austin-tx', 'where they were last time comes first, as it does on the map');
+  assert.equal(firstCity({ 'atlas.lastcity': 'gone-tx' }), 'houston-tx'); assert.equal(firstCity({ 'atlas.lastcity': 'austin-tx' }, { search: '?city=dallas-tx' }), 'dallas-tx');
+  // links that may be about any city load every city, as before
+  assert.equal(firstCity({ 'atlas.home': 'miami-fl' }, { search: '?q=tacos' }), null); assert.equal(firstCity({}, { search: '?city=nowhere' }), null); assert.equal(firstCity({}, { search: '?place=1' }), null);
+});
+test('the city their location opened is kept for next time, and forgotten when location is off', async () => {
+  const o = opening({ state: 'granted' }); await o.tick(); o.env.openHome(); o.calls[0].ok(o.there); await o.tick(); assert.equal(o.kept.getItem('atlas.lastcity'), 'austin-tx');
+  const off = opening({ state: 'denied', kept: { 'atlas.lastcity': 'austin-tx' } }); await off.tick(); off.env.openHome(); off.calls[0].no({ code: 1 }); await off.tick();
+  assert.equal(off.kept.getItem('atlas.lastcity'), null); assert.deepEqual(off.entered, ['houston-tx']);
+});
+test('Wallet never holds the splash, and drawn ahead of time it fetches nothing', async () => {
+  const wallet = (hidden, ready) => {
+    const did = [], heard = {}, quests = { innerHTML: '', querySelector: () => /data-wait/.test(quests.innerHTML) ? {} : null }, env = { PAGES: {}, $: id => id === 'wlQuests' ? quests : { hidden }, document: { querySelectorAll: () => [] }, cityOf: () => 'austin-tx', title: s => s, nice: s => s, esc: s => s,
+      placesReady: () => ready, cityInts: () => ['Food', 'Music'], placesFor: async m => { did.push('fetch ' + m); return true; }, NAVI_SPLASH: { hold: () => did.push('hold'), release: () => did.push('release') }, addEventListener: (t, f) => { heard[t] = f; } };
+    env.window = env; vm.createContext(env); vm.runInContext(cut(html, 'PAGES.wallet=()=>{', '/* A saved place opens its card'), env); env.PAGES.wallet(); return { did, heard, quests };
+  };
+  const ahead = wallet(true, false); await new Promise(r => setImmediate(r)); assert.deepEqual(ahead.did, []); assert.doesNotMatch(ahead.quests.innerHTML, /places in/); ahead.heard['navi:places'](); assert.match(ahead.quests.innerHTML, /3 Food places/);
+  const open = wallet(false, false); await new Promise(r => setImmediate(r)); assert.deepEqual(open.did, ['fetch austin-tx']); assert.match(open.quests.innerHTML, /3 Food places/);
+  const late = wallet(true, false); late.quests.innerHTML = 'the quests from the server'; late.heard['navi:places'](); assert.equal(late.quests.innerHTML, 'the quests from the server');
+  assert.match(wallet(false, true).quests.innerHTML, /3 Music places/);
 });
