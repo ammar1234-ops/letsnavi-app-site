@@ -481,7 +481,7 @@ function startTour(stops,m,wait){
    Round 2, 4 Dec 2026: an answer on the NAVI page is read before "Show these on the map", and a stop's close-in photos take 5 to 10 s
    to arrive, so starting them at that tap left the first stop blurry on arrival. The first stop's whole set (photo map and close-in
    photos, about 0.8 MB) is fetched as soon as the answer arrives, for the latest answer only; the other stops still wait for the tour.
-   Satellite only, nothing with Data Saver on, and nothing close-in once those photos have stopped themselves (satellite.js warm).
+   Satellite only, and nothing with Data Saver on (satellite.js warm).
    The tiles are the ones on the camera's side of the stop (index.html tourBearing). */
 function warmFirst(items,m){
   try{
