@@ -36,3 +36,132 @@ test('a guest, a member with no name yet and an unread profile are greeted witho
 test('a name is shown as words, never run as markup', () => {
   assert.match(greeting(profile({ display_name: '<img src=x onerror=alert(1)>' })), /^Hello &lt;img src=x onerror=alert\(1\)&gt;, /);
 });
+
+/* ---- 2. Events: the server's upcoming ones, in the city's own time, each show once, none that is over */
+const HOUR = 36e5, DAY = 24 * HOUR;
+const heat = require('../heat_core.js');
+const clockOf = () => { const w = {}; vm.runInNewContext(read('time_core.js'), { window: w, Intl, Date, Math }); return w.NAVI_TIME; };
+const inCity = z => t => clockOf().instantOf(t, z);
+// an event as GET /api/explore?type=event answers it: the clock on the poster, no zone, never start_at
+const show = o => ({ type: 'event', id: 'e' + Math.random(), title: 'The Night Owls', primary_category: 'Music', latitude: 29.7509213, longitude: -95.3622173, address: '1510 Polk St, Houston, TX 77002', image_url: 'https://img.test/a.jpg',
+  starts_local: '2026-12-26T19:30:00', ends_local: null, status: 'scheduled', venue_name: 'Toyota Center', price_text: null, ticket_url: 'https://tickets.test/1', ...o });
+
+test('a time on a poster is read on the city’s own clock, summer and winter', () => {
+  const at = (t, z) => new Date(clockOf().instantOf(t, z)).toISOString();
+  assert.equal(at('2026-12-26T19:30:00', 'America/Chicago'), '2026-12-27T01:30:00.000Z');
+  assert.equal(at('2026-12-26T19:30:00', 'America/New_York'), '2026-12-27T00:30:00.000Z');
+  assert.equal(at('2027-07-04T21:00:00', 'America/Chicago'), '2027-07-05T02:00:00.000Z');
+  assert.equal(at('2027-07-04T21:00:00', 'America/Phoenix'), '2027-07-05T04:00:00.000Z');
+  // the night the clocks go forward (14 March 2027, 2 AM) and the day they go back (7 November 2027)
+  assert.equal(at('2027-03-14T01:30:00', 'America/New_York'), '2027-03-14T06:30:00.000Z');
+  assert.equal(at('2027-03-14T19:00:00', 'America/New_York'), '2027-03-14T23:00:00.000Z');
+  assert.equal(at('2027-11-07T19:00:00', 'America/New_York'), '2027-11-08T00:00:00.000Z');
+  assert.ok(Number.isNaN(clockOf().instantOf(null, 'America/Chicago')) && Number.isNaN(clockOf().instantOf('soon', 'America/Chicago')));
+});
+
+test('the glow lights the server’s own events: on now, or starting within six hours', () => {
+  const now = Date.parse('2026-12-26T19:00:00-06:00');
+  const rows = heat.readyEvents([show({ id: 'on', title: 'On now', starts_local: '2026-12-26T18:00:00' }), show({ id: 'soon', title: 'Soon', starts_local: '2026-12-26T21:00:00' }), show({ id: 'later', title: 'Later', starts_local: '2026-12-27T21:00:00' }),
+    show({ id: 'over', title: 'Over', starts_local: '2026-12-26T14:00:00' })], inCity('America/Chicago'));
+  const glow = heat.buildAtlasHeatData({ eventRows: rows, market: 'houston-tx', allCats: true, nowMs: now }).features.map(f => f.properties.state);
+  assert.deepEqual(glow, ['live', 'upcoming']);
+});
+
+test('a show listed twice is kept once, at the listing with the full street address', () => {
+  const twice = [show({ id: 'a', venue_name: 'Toyota Center - TX', address: '1510 Polk St', latitude: 29.759399, longitude: -95.362999 }), show({ id: 'b' }),
+    show({ id: 'c', title: 'Sam Lane', venue_name: 'Improv Comedy Club- Houston', address: '7620 Katy Fwy.', latitude: 29.7698, longitude: -95.5164, ticket_url: 'https://tickets.test/2', ends_local: '2026-12-26T21:00:00' }),
+    show({ id: 'd', title: 'SAM LANE', venue_name: 'Houston Improv', address: '7620 Katy Fwy #45, Houston, TX 77024', latitude: 29.7855562, longitude: -95.4639567, ticket_url: 'https://other.test/9' }),
+    show({ id: 'e', title: 'A Tribute', venue_name: 'Tomball, TX, United States of America', address: 'Tomball, TX, United States of America', ticket_url: 'https://tickets.test/3' }),
+    show({ id: 'f', title: 'A Tribute', venue_name: 'Main Street Crossing', address: '111 W Main St', ticket_url: 'https://tickets.test/3' })];
+  const got = heat.readyEvents(twice, inCity('America/Chicago'));
+  assert.deepEqual(got.map(r => r.id), ['b', 'd', 'f']);
+  assert.equal(got[1].end_at, '2026-12-27T03:00:00.000Z', 'what only the other listing knew is kept');
+});
+
+test('shows that only share a title and an hour stay apart, and so do two showings of one show', () => {
+  const rows = [show({ id: 'a', title: 'New Year’s Eve Party', venue_name: 'Berlin', address: '25 Avenue A', latitude: 40.7230, longitude: -73.9850, ticket_url: 'https://tickets.test/1' }),
+    show({ id: 'b', title: 'New Year’s Eve Party', venue_name: 'Bowery Palace', address: '327 Bowery', latitude: 40.7253, longitude: -73.9917, ticket_url: 'https://tickets.test/2' }),
+    show({ id: 'c', starts_local: '2026-12-27T14:00:00' }), show({ id: 'd', starts_local: '2026-12-27T19:30:00' })];
+  assert.equal(heat.readyEvents(rows, inCity('America/New_York')).length, 4);
+});
+
+test('left out: cancelled or postponed, no place on the map, no title, no hour yet; a run of months is not on all night', () => {
+  const read1 = o => heat.readyEvents([show(o)], inCity('America/New_York'));
+  for (const o of [{ status: 'cancelled' }, { status: 'postponed' }, { latitude: null }, { title: '' }, { starts_local: null }, { starts_local: '2027-01-13T00:00:00' }, { type: 'place' }]) assert.equal(read1(o).length, 0, JSON.stringify(o));
+  assert.equal(read1({ status: 'rescheduled' }).length, 1);
+  const [run] = read1({ title: 'An exhibition', starts_local: '2026-07-15T10:00:00', ends_local: '2027-07-13T18:00:00' });
+  assert.equal(run.end_at, null);
+  assert.equal(heat.classifyEventHeat(run, Date.parse('2026-12-25T03:00:00-05:00')), null);
+});
+
+/* The page's own event code: a stand-in map, server and clock. */
+function city({ m = 'houston-tx', pages = {}, bundle = [], now = '2026-12-24T18:00:00Z' } = {}) {
+  const asked = [], heatDrawn = [], pins = [];
+  let at = Date.parse(now);
+  class Clock extends Date { constructor(...a) { super(...(a.length ? a : [at])); } static now() { return at; } }
+  const w = { NAVI_EVENTS: { type: 'FeatureCollection', features: bundle.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [-95.36, 29.76] }, properties: { m, c: 'Music', v: 'A hall', ...p } })) }, NAVI_PLACES: { features: [] } };
+  const env = { window: w, console: { error() {}, warn() {} }, Date: Clock, Intl, Math, Promise, AbortController, URLSearchParams, setTimeout: () => 1, clearTimeout() {}, setInterval() {}, document: { hidden: false, addEventListener() {} },
+    LIVE_ICONS: { music: 1, comedy: 1, entertainment: 1 }, catKey: c => String(c || '').toLowerCase().replace(/[^a-z0-9]/g, ''), MARKETS: [], picked: new Set(['Music']), cats: ['Music'], filter() {}, mode: 'city', current: m,
+    refreshPins: () => pins.push(w.NAVI_EVENTS.features.length), map: { on() {}, getSource: id => id === 'eventHeat' ? { setData: d => heatDrawn.push(d.features.filter(f => f.properties.kind === 'event').length) } : null },
+    fetch: async url => { const q = new URLSearchParams(url.split('?')[1]), key = `${q.get('market_slug')} ${q.get('open_now') ? 'on' : 'next'} ${q.get('cursor') || 1}`; asked.push(key); const page = pages[key];
+      if (page === 'fail') throw new Error('offline'); return { ok: true, status: 200, json: async () => page || { items: [], next_cursor: null } }; } };
+  vm.createContext(env);
+  vm.runInContext(read('time_core.js'), env); vm.runInContext(read('heat_core.js'), env);
+  env.NAVI_HEAT = w.NAVI_HEAT; env.NAVI_TIME = w.NAVI_TIME;
+  vm.runInContext(cut(html, 'const TZQ=', '/* Per-city data (23 Nov 2026).') + cut(html, 'function eventHeatData(', "map.on('load',filter);"), env);
+  const run = code => vm.runInContext(code, env);
+  return { env, asked, heatDrawn, pins, run, settle: async () => { for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); }, later: ms => { at += ms; }, events: () => plain(w.NAVI_EVENTS.features.map(f => f.properties)) };
+}
+
+test('the city’s events come from the server and stand on the map, in the search and in the glow, in the city’s own time', async () => {
+  const x = city({ now: '2026-12-27T00:00:00Z', bundle: [{ t: 'Last month', s: '2026-11-19T19:00:00+00:00' }],
+    pages: { 'houston-tx on 1': { items: [show({ id: 'on', title: 'On now', starts_local: '2026-12-26T17:00:00' })] }, 'houston-tx next 1': { items: [show({ id: 'n1', price_text: '$32 - $43' })], next_cursor: 'c2' }, 'houston-tx next c2': { items: [show({ id: 'n2', title: 'Next month', starts_local: '2027-01-15T20:00:00', price_text: 'From $0', ticket_url: null })] } } });
+  await x.run('refreshEventHeat()'); await x.settle();
+  assert.deepEqual(x.events().map(p => [p.t, p.when, p.v, p.p, p.tk]), [['On now', 'Sat 5:00 PM', 'Toyota Center', undefined, 1], ['The Night Owls', 'Sat 7:30 PM', 'Toyota Center', 32, 1], ['Next month', 'Fri, Jan 15, 8:00 PM', 'Toyota Center', undefined, undefined]]);
+  assert.equal(x.heatDrawn.at(-1), 2); assert.equal(x.pins.at(-1), 3);
+});
+test('the list is read again after ten minutes, not every minute, and what is on screen stays while it is', async () => {
+  const x = city({ pages: { 'houston-tx next 1': { items: [show({ starts_local: '2026-12-24T13:00:00' })] } } });
+  await x.run('refreshEventHeat()'); await x.settle();
+  const first = x.asked.length; assert.equal(first, 2);
+  for (let i = 0; i < 9; i++) { x.later(6e4); await x.run('refreshEventHeat()'); await x.settle(); }
+  assert.equal(x.asked.length, first); assert.ok(x.heatDrawn.every((n, i) => !i || n === 1), 'the glow never blinks: ' + x.heatDrawn);
+  x.later(7e4); await x.run('refreshEventHeat()'); await x.settle();
+  assert.equal(x.asked.length, first * 2);
+});
+test('when the server cannot answer, the events already here stay and it is asked again soon', async () => {
+  const pages = { 'houston-tx next 1': { items: [show({ starts_local: '2026-12-24T19:00:00' })] } }, x = city({ pages });
+  await x.run('refreshEventHeat()'); await x.settle();
+  pages['houston-tx next 1'] = pages['houston-tx on 1'] = 'fail'; x.later(11 * 6e4);
+  await x.run('refreshEventHeat()'); await x.settle();
+  assert.equal(x.events().length, 1); const n = x.asked.length;
+  x.later(31e3); await x.run('refreshEventHeat()'); await x.settle();
+  assert.equal(x.asked.length, n + 2);
+});
+test('a long list draws from its first page, and a page that never comes costs only the pages after it', async () => {
+  const x = city({ pages: { 'houston-tx next 1': { items: [show({ id: 'a' })], next_cursor: 'c2' }, 'houston-tx next c2': 'fail' } });
+  await x.run('refreshEventHeat()'); await x.settle();
+  assert.equal(x.pins[0], 1); assert.equal(x.events().length, 1);
+});
+test('the bundle keeps its own list, so a city’s own data still matches its fingerprint', async () => {
+  const x = city({ bundle: [{ t: 'Last month', s: '2026-11-19T19:00:00+00:00' }], pages: { 'houston-tx next 1': { items: [show({})] } } });
+  await x.run('refreshEventHeat()'); await x.settle();
+  assert.deepEqual(plain(x.run('evBundle.map(f=>f.properties.t)')), ['Last month']);
+  assert.match(cut(html, 'function mergeRest(', 'let restTry=0'), /mine=evBundle/); assert.match(cut(html, 'const placesRef=', 'function moreFor('), /placesPrint\(window\.NAVI_PLACES\.features,evBundle\)/);
+});
+
+test('an event that is over is never a pin or a search row', () => {
+  const x = city({ now: '2026-12-26T23:00:00Z' }), over = p => x.run(`evOver(${JSON.stringify(p)})`);
+  assert.equal(over({ s: '2026-11-19T19:00:00+00:00' }), true);
+  assert.equal(over({ s: '2026-12-26T19:59:00Z' }), true, 'three hours after it began, with no end given');
+  assert.equal(over({ s: '2026-12-26T20:30:00Z' }), false);
+  assert.equal(over({ s: '2026-12-26T21:00:00Z', e: '2026-12-26T22:30:00Z' }), true, 'its own end counts');
+  assert.equal(over({ s: '2026-12-26T18:00:00Z', e: '2026-12-26T23:30:00Z' }), false);
+  assert.equal(over({ s: 'soon' }), true);
+  // the search, run for real over one past and one coming show
+  const rows = vm.runInNewContext(`${cut(html, 'const fold=s=>', 'function queryOf(')}${cut(html, 'function nameScore(', 'const STRONG=')}
+    (function(m,Q){${/const ev=m&&window\.NAVI_EVENTS\?[^\n]*/.exec(html)[0]} return ev;})('houston-tx',{q:'night owls',flat:'nightowls',words:['night','owls']})`,
+    { evOver: p => over(p), window: { NAVI_EVENTS: 1 }, NAVI_EVENTS: { features: [{ properties: { m: 'houston-tx', t: 'Night Owls', s: '2026-11-19T19:00:00+00:00' } }, { properties: { m: 'houston-tx', t: 'The Night Owls', s: '2026-12-27T01:30:00Z' } }] } });
+  assert.deepEqual(plain(rows.map(r => r.f.properties.t)), ['The Night Owls']);
+  const pins = read('pins.js'); assert.equal(pins.split('evOver(p,now)').length - 1, 2, 'the pins, and a pressed building');
+});

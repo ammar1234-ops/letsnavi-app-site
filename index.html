@@ -1908,10 +1908,23 @@ prepPlaces(window.NAVI_PLACES.features);
 const TZQ=m=>({'new-york-ny':'America/New_York','washington-dc':'America/New_York','atlanta-ga':'America/New_York','charlotte-nc':'America/New_York','orlando-fl':'America/New_York','miami-fl':'America/New_York','fort-lauderdale-fl':'America/New_York','jacksonville-fl':'America/New_York','tampa-fl':'America/New_York','charleston-sc':'America/New_York','denver-co':'America/Denver','breckenridge-co':'America/Denver','phoenix-az':'America/Phoenix','tucson-az':'America/Phoenix','los-angeles-ca':'America/Los_Angeles','san-francisco-ca':'America/Los_Angeles','san-diego-ca':'America/Los_Angeles','san-jose-ca':'America/Los_Angeles','sacramento-ca':'America/Los_Angeles','las-vegas-nv':'America/Los_Angeles'})[m]||'America/Chicago';
 // One formatter per time zone: toLocaleString builds a new one on every call, which took most of a second for data.js's events on a slow
 // phone. Intl.DateTimeFormat.format gives the same text (23 Nov 2026).
+// A show more than six days off, or gone by, says its date too ("Fri, Jan 15, 8:00 PM"): a weekday alone reads as this week's.
 const WHEN_FMT={};
-const evWhen=e=>{const z=TZQ(e.m);return (WHEN_FMT[z]||(WHEN_FMT[z]=new Intl.DateTimeFormat('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:z}))).format(new Date(e.s));};
+const evWhen=e=>{const z=TZQ(e.m),at=new Date(e.s),off=at-Date.now(),far=off>6*864e5||off<-864e5,k=z+(far?' far':'');
+  return (WHEN_FMT[k]||(WHEN_FMT[k]=new Intl.DateTimeFormat('en-US',{weekday:'short',...(far?{month:'short',day:'numeric'}:{}),hour:'numeric',minute:'2-digit',timeZone:z}))).format(at);};
+// Over: past its own end or, with none given, three hours after it began (as the glow reads it, heat_core.js).
+const evOver=(p,now=Date.now())=>!(now<(p.e?Date.parse(p.e):Date.parse(p.s)+NAVI_HEAT.ASSUMED_EVENT_MS));
 function prepEvents(fs){for(const f of fs){f.properties.k=LIVE_ICONS[catKey(f.properties.c)]?catKey(f.properties.c):'entertainment';f.properties.when=evWhen(f.properties);}}
 if(window.NAVI_EVENTS)prepEvents(window.NAVI_EVENTS.features);
+/* NAVI_EVENTS, which the pins, the search, the day planner and NAVI read, holds the server's events for every city opened in this visit
+   (refreshEventHeat) and data.js's for the others. data.js's own list stays whole in evBundle: mergeRest matches it by order and
+   placesRef fingerprints it (review, 24 Dec 2026: data.js ends on 26 Nov, so there was no event pin left on the map). */
+let evBundle=window.NAVI_EVENTS?window.NAVI_EVENTS.features:[];
+const EV_LIVE={};
+function joinEvents(){
+  const fs=evBundle.filter(f=>!EV_LIVE[f.properties.m]);for(const m in EV_LIVE)fs.push(...EV_LIVE[m].features);
+  if(window.NAVI_EVENTS)window.NAVI_EVENTS.features=fs;else window.NAVI_EVENTS={type:'FeatureCollection',features:fs};
+}
 /* Per-city data (23 Nov 2026). On a city start, NAVI_PLACES and NAVI_EVENTS hold only that city (data/<city>.js, which also sets
    NAVI_SPLIT: the city and every category's count across all cities). The other cities come from data.js itself, fetched once the
    city's pins are drawn (or when something needs another city first), and are merged in data.js order. The start city keeps its own
@@ -1944,7 +1957,7 @@ function placesPrint(pl,ev){
   return {places:pl.length,events:ev.length,h:(h>>>0).toString(16)};
 }
 function mergeRest(all,evAll){
-  const m=NAVI_SPLIT.m,mine=window.NAVI_EVENTS?window.NAVI_EVENTS.features:[],evIn=evAll?evAll.features:[];let j=0,feats,evs;
+  const m=NAVI_SPLIT.m,mine=evBundle,evIn=evAll?evAll.features:[];let j=0,feats,evs;
   // A split made from an older data.js (split_places.mjs not re-run) would hand the start city's pids to other places: then every place is
   // prepared again from data.js, the counts are made again and the pins drawn again ('navi:places' with detail.stale).
   const a=placesPrint(all.features,evIn),b=NAVI_SPLIT.fp||{},stale=a.places!==b.places||a.events!==b.events||a.h!==b.h;
@@ -1959,7 +1972,7 @@ function mergeRest(all,evAll){
     // events have no id: the city's own are matched by their order, which data/<city>.js keeps from data.js
     evs=evIn.map(f=>{if(f.properties.m===m&&j<mine.length)return mine[j++];prepEvents([f]);return f;});
   }
-  window.NAVI_PLACES.features=feats;if(window.NAVI_EVENTS)window.NAVI_EVENTS.features=evs;else window.NAVI_EVENTS={type:'FeatureCollection',features:evs};placesAll=true;
+  window.NAVI_PLACES.features=feats;evBundle=evs;joinEvents();placesAll=true;
   const fill=()=>setTimeout(()=>{map.getSource('places').setData(window.NAVI_PLACES);
     setTimeout(()=>{map.getSource('spires').setData(spires());window.dispatchEvent(new CustomEvent('navi:places',{detail:{stale}}));},0);},0);
   ready?fill():map.once('load',fill);
@@ -1985,7 +1998,7 @@ const placesFor=m=>placesReady(m)?Promise.resolve(true):loadRest().then(()=>true
 const MORE={},MORE_IN=new Map(),MORE_PT={},moreTry={},moreTimer={};
 let placesFp=window.NAVI_SPLIT?NAVI_SPLIT.fp:null;
 // with every city's first places loaded from the start (no start city), data.js's fingerprint is worked out once, before any more file
-const placesRef=()=>placesFp||(placesFp=placesPrint(window.NAVI_PLACES.features,window.NAVI_EVENTS?window.NAVI_EVENTS.features:[]));
+const placesRef=()=>placesFp||(placesFp=placesPrint(window.NAVI_PLACES.features,evBundle));
 function moreFor(m){
   if(!m||!MARKETS.some(r=>r[0]===m))return Promise.resolve(false);
   if(MORE_IN.has(m))return Promise.resolve(true);
@@ -2840,7 +2853,7 @@ function buildHits(Q,items){
   pool.forEach(h=>{h.b=band(h);});
   pool.sort((a,b)=>(b.s+(b.here?0.6:0))-(a.s+(a.here?0.6:0))||b.b-a.b||(a.k??99)-(b.k??99)||(b.f.properties.r||0)-(a.f.properties.r||0));
   const cities=MARKETS.filter(r=>fold(nice(r[0])).includes(Q.q)).slice(0,3).map(r=>({city:r[0]}));
-  const ev=m&&window.NAVI_EVENTS?NAVI_EVENTS.features.filter(f=>f.properties.m===m).map(f=>({f,s:nameScore(foldOf(f),Q),here:true})).filter(x=>x.s).sort((a,b)=>b.s-a.s).slice(0,3):[];
+  const ev=m&&window.NAVI_EVENTS?NAVI_EVENTS.features.filter(f=>f.properties.m===m&&!evOver(f.properties)).map(f=>({f,s:nameScore(foldOf(f),Q),here:true})).filter(x=>x.s).sort((a,b)=>b.s-a.s).slice(0,3):[];
   const it=m&&searchItem?itemRows(m,searchItem,w.at||(()=>{const c=map.getCenter();return [c.lng,c.lat];})(),ROWS)||[]:[];
   if(it.length){
     // an item asked alone: its places first; beside other words (a name): the name's matches first
@@ -3824,49 +3837,51 @@ function eventHeatData(rows,selected,all,market){
   }
   return {type:'FeatureCollection',features:[]};
 }
-let eventMarket=null,eventRows=[],eventUntil=0,eventRequest=null;
-async function fetchExploreEvents(market,openNow,signal){
-  const rows=[],seen=new Set();
-  const params=new URLSearchParams({type:'event',market_slug:market,limit:'50'});
-  if(openNow)params.set('open_now','true');
-  for(let page=0;page<40;page++){
-    const response=await fetch('/api/explore?'+params,{signal,credentials:'same-origin'});
-    if(!response.ok)throw Error('Events unavailable');
-    const data=await response.json();
-    if(!Array.isArray(data.items))throw Error('Invalid event page');
-    rows.push(...data.items);
-    if(!data.next_cursor||seen.has(data.next_cursor))break;
-    seen.add(data.next_cursor);params.set('cursor',data.next_cursor);
-  }
-  return rows;
+/* The events of the city on screen, from the server: the ones on now, and the next four weeks', 50 a page (New York has 15 pages). Read when
+   the city opens and every ten minutes after (every minute until 24 Dec 2026); a list that did not come is asked for again in half a
+   minute. The first page draws at once, and what is on the map stays there until the newer list is in. */
+const EVENTS_EVERY=600000,EVENTS_AGAIN=30000,EVENTS_WAIT=12000,eventsDue={};
+let eventRequest=null;
+function eventFeature(r,m){
+  const p={t:r.title,c:r.primary_category||'Entertainment',m,s:r.start_at,v:r.venue_name||'',im:r.image_url||''},cost=parseFloat((/[\d.]+/.exec(r.price_text||'')||[])[0]);
+  if(r.end_at)p.e=r.end_at;if(r.ticket_url)p.tk=1;
+  if(cost>0)p.p=cost;else if(/^free$/i.test(r.price_text||''))p.p=0; // "From $0" is a price nobody gave, not a free show
+  return {type:'Feature',geometry:{type:'Point',coordinates:[r.longitude,r.latitude]},properties:p};
+}
+function useEvents(m,rows){
+  rows=NAVI_HEAT.readyEvents(rows,t=>NAVI_TIME.instantOf(t,TZQ(m)));
+  const features=rows.map(r=>eventFeature(r,m));prepEvents(features);EV_LIVE[m]={rows,features};joinEvents();
+  drawEventHeat();if(mode==='city'&&current===m)refreshPins();
+}
+function drawEventHeat(){
+  const m=mode==='city'?current:null;
+  map.getSource('eventHeat')?.setData(eventHeatData(m&&EV_LIVE[m]?EV_LIVE[m].rows:[],picked,picked.size>=cats.length,m));
 }
 async function refreshEventHeat(){
-  const source=map.getSource('eventHeat');
-  if(!source)return;
-  const market=mode==='city'?current:null;
-  if(market!==eventMarket){
-    eventRequest?.abort();eventRequest=null;eventMarket=market;eventRows=[];eventUntil=0;
-  }
-  const draw=()=>map.getSource('eventHeat')?.setData(eventHeatData(eventRows,picked,picked.size>=cats.length,market));
-  if(Date.now()>=eventUntil)eventRows=[];
-  draw();
-  if(!market||document.hidden||eventRequest||Date.now()<eventUntil)return;
-  const controller=new AbortController();
-  eventRequest=controller;
-  const timeout=setTimeout(()=>controller.abort(),12000);
-  try{
-    const [liveRows,upcomingRows]=await Promise.all([
-      fetchExploreEvents(market,true,controller.signal),
-      fetchExploreEvents(market,false,controller.signal).catch(()=>[])
-    ]);
-    if(controller!==eventRequest||controller.signal.aborted)return;
-    eventRows=liveRows.concat(upcomingRows);eventUntil=Date.now()+60000;draw();
-  }catch(_){
-    if(controller===eventRequest){eventRows=[];eventUntil=Date.now()+15000;draw();}
-  }finally{
-    clearTimeout(timeout);
-    if(controller===eventRequest)eventRequest=null;
-  }
+  if(!map.getSource('eventHeat'))return;
+  const m=mode==='city'?current:null;
+  drawEventHeat();
+  if(!m||document.hidden||(eventRequest&&eventRequest.city===m)||Date.now()<(eventsDue[m]||0))return;
+  if(eventRequest)eventRequest.abort(); // the city left behind
+  const ask=eventRequest=new AbortController(),had=EV_LIVE[m]?EV_LIVE[m].rows:null,got=[];ask.city=m;
+  let timer=0;const wait=()=>{clearTimeout(timer);timer=setTimeout(()=>ask.abort(),EVENTS_WAIT);}; // from one page to the next
+  const read=async on=>{
+    const q=new URLSearchParams({type:'event',market_slug:m,limit:'50'}),seen=new Set();if(on)q.set('open_now','true');
+    for(let page=0;page<40;page++){
+      const r=await fetch('/api/explore?'+q,{signal:ask.signal,credentials:'same-origin'});if(!r.ok)throw Error('Events unavailable');
+      const d=await r.json();if(!Array.isArray(d.items))throw Error('Invalid event page');
+      if(ask!==eventRequest)return;
+      wait();got.push(...d.items);
+      if(!d.next_cursor||seen.has(d.next_cursor))return;
+      seen.add(d.next_cursor);q.set('cursor',d.next_cursor);
+      if(!on&&!page&&!had)useEvents(m,got);
+    }
+  };
+  wait();
+  const whole=(await Promise.allSettled([read(true),read(false)])).every(x=>x.status==='fulfilled');
+  clearTimeout(timer);if(ask!==eventRequest)return;
+  eventRequest=null;eventsDue[m]=Date.now()+(whole?EVENTS_EVERY:EVENTS_AGAIN);
+  if(whole||got.length)useEvents(m,whole?got:got.concat(had||[]));
 }
 map.on('load',filter);
 map.on('style.load',refreshEventHeat);
