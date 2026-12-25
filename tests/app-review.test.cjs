@@ -269,3 +269,30 @@ test('Find me with location off says to turn it on; a phone that cannot be found
   assert.deepEqual(run(undefined), off); assert.deepEqual(run({ getCurrentPosition: (ok, no) => no({ code: 1 }) }), off);
   assert.deepEqual(run({ getCurrentPosition: (ok, no) => no({ code: 3 }) }), ['Could not find you. Try again.']);
 });
+
+/* ---- 9. A shared plan is still there after the sign-up page: the plan is the part after the #, which never reaches a server */
+async function gateway(next, hash, reply) {
+  const went = [], made = {}, el = () => new Proxy({ elements: new Proxy({}, { get: (o, k) => (o[k] = o[k] || el()) }), value: '', addEventListener(t, f) { this['on' + t] = f; }, appendChild() {}, setAttribute() {}, focus() {} }, {});
+  const env = { console, URLSearchParams, AbortController, setTimeout, clearTimeout, localStorage: box(), location: { search: next === null ? '' : '?next=' + encodeURIComponent(next), hash, replace: x => went.push(x) },
+    document: { getElementById: id => (made[id] = made[id] || el()), createElement: el, createTextNode: t => t }, fetch: async u => ({ status: reply[u] ? 200 : 401, json: async () => reply[u] || {} }) };
+  env.window = env; vm.createContext(env);
+  vm.runInContext(read('account_core.js'), env); vm.runInContext(read('gate/gate.js'), env);
+  const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r)); };
+  await settle(); return { went, made, settle };
+}
+test('signing in goes on to the page asked for, with the plan its link carries', async () => {
+  const me = { '/api/auth/me': { id: '1' } };
+  assert.deepEqual((await gateway('/plan.html', '#plan=abc', me)).went, ['/plan.html#plan=abc']);
+  assert.deepEqual((await gateway(null, '#plan=abc', me)).went, ['/#plan=abc']);
+  assert.deepEqual((await gateway('/?tab=navi', '', me)).went, ['/?tab=navi']);
+  assert.deepEqual((await gateway('/#plan=abc', '#x', me)).went, ['/#plan=abc'], 'never two');
+  assert.deepEqual((await gateway('https://bad.test/', '#plan=abc', me)).went, ['/#plan=abc'], 'never another site');
+  const a = await gateway('/plan.html', '#plan=abc', { '/api/auth/login': { user: { id: '1' } } }); assert.deepEqual(a.went, []);
+  a.made.tabIn.onclick(); a.made.form.elements.identifier.value = 'sam@test.test'; a.made.form.elements.password.value = 'stand-in'; a.made.form.onsubmit({ preventDefault() {} });
+  await a.settle(); assert.deepEqual(a.went, ['/plan.html#plan=abc']);
+});
+test('the shared plan page says what is true, in plain words', () => {
+  const page = read('plan.html');
+  assert.doesNotMatch(page, /no sign-up|guest preview|could not be decoded|—/i);
+  assert.match(page, /Open it in LETSNAVI to save it or change it\./);
+});
