@@ -101,12 +101,20 @@ html[data-theme=light] #askPanel{--cc-bg:#ffffff;--cc-sf:#f6f6f8;--cc-sf2:#eeeef
 #askPanel .aplog .navi .acts button{width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid var(--cc-ln) !important;border-radius:999px;background:transparent !important;color:var(--cc-tx);box-shadow:none !important}
 #askPanel .aplog .navi .acts button svg{width:20px;height:20px}
 #askPanel .aplog .navi .acts [data-act=up],#askPanel .aplog .navi .acts [data-act=down],#askPanel .aplog .navi .acts [data-act=map]{display:none}
-#askPanel .aplog .navi .acts .cctour{width:auto;padding:0 16px;display:inline-flex;gap:8px;font-family:var(--mono);font-size:13px;font-weight:600;border:1.5px solid var(--cc-red) !important}
+/* "Show these on the map" is the Explore page's Ask NAVI bar (Ammar, 24 Dec 2026: "Make the Navi concierge button the same as the explore
+   button"): the bar's own glass, line, shadow, corners and height (index.html .askbar), with its round red arrow at the right end. The arrow
+   is drawn here, not in the markup, so an answer reopened from History has it too. */
+#askPanel .aplog .navi .acts .cctour{flex:1 1 auto;min-width:0;max-width:360px;width:auto;height:46px;margin-left:6px;padding:0 5px 0 16px;display:flex;align-items:center;gap:10px;overflow:hidden;font-family:var(--mono);font-size:15px;font-weight:600;text-align:left;
+  background:var(--navi-glass) !important;backdrop-filter:blur(var(--navi-blur)) !important;-webkit-backdrop-filter:blur(var(--navi-blur)) !important;border:1px solid var(--glass-line) !important;border-radius:22px;box-shadow:var(--shadow-glass) !important}
+#askPanel .aplog .navi .acts .cctour span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#askPanel .aplog .navi .acts .cctour::after{content:"";flex:none;width:34px;height:34px;border-radius:50%;box-shadow:var(--shadow-primary);
+  background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h13M13 6l6 6-6 6'/%3E%3C/svg%3E") center/18px 18px no-repeat}
+@media (max-width:413px){#askPanel .aplog .navi .acts .cctour{padding-left:14px;gap:8px;font-size:13px}}
+@media (max-width:389px){#askPanel .aplog .navi .acts .cctour{padding-left:12px;gap:6px;font-size:12px}}
+@media (max-width:374px){#askPanel .aplog .navi .acts .cctour svg{display:none}}
 /* On a phone the answer's buttons stay on one row: the more button fell to a line of its own (the concierge test, 27 Nov 2026) */
 @media (max-width:440px){#askPanel .aplog .navi .acts{flex-wrap:nowrap;gap:6px}
-  #askPanel .aplog .navi .acts button{width:40px;height:40px;flex:none}
-  #askPanel .aplog .navi .acts .cctour{padding:0 12px;font-size:12px;flex:0 1 auto;min-width:0}
-  #askPanel .aplog .navi .acts .cctour span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+  #askPanel .aplog .navi .acts button{width:40px;height:40px;flex:none}}
 #askPanel .aplog .navi .acts .menu{flex-basis:100%}
 #askPanel .aplog .old .cc-prop .btns,#askPanel .aplog .old .cc-ask,#askPanel .aplog .old .cc-find{display:none}
 
