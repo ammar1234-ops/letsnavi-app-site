@@ -219,3 +219,53 @@ test('a place, a person and a Metro link shared from the older app open what the
   // the flight home waits for the place a link names
   assert.match(html, /!\/\[\?&\]\(q\|city\|place\)=\/\.test\(location\.search\)/);
 });
+
+/* ---- 6. A thumb says what really happens to it: it is kept on this device and sent nowhere */
+test('a thumb up or down says where it is kept', async () => {
+  for (const act of ['up', 'down']) {
+    let go; const said = [], kept = box(), answer = { dataset: { q: 'tacos' }, querySelector: () => null, querySelectorAll: () => [] };
+    const button = { dataset: { act }, closest: s => (s === '[data-act]' ? button : answer), getAttribute: () => 'false', setAttribute() {} };
+    const env = vm.createContext({ $: () => ({ addEventListener: (t, f) => { go = f; } }), toast: t => said.push(t), localStorage: kept });
+    vm.runInContext(cut(html, "$('apLog').addEventListener('click',async e=>{\n  const b=e.target.closest('[data-act]')", "  else if(act==='copy')") + '});', env);
+    await go({ target: button });
+    assert.deepEqual(said, ['Saved on this device.']); assert.equal(JSON.parse(kept.getItem('atlas.feedback'))[0].v, act);
+  }
+});
+
+/* ---- 7. Open now follows the map to another city, and never empties the map when the hours do not load */
+function openNow(files) {
+  let tap; const said = [], asked = [], env = { drawn: 0, console, Date, NAVI_TIME: clockOf(), TZQ: () => 'America/Chicago', whenIdle() {}, detailsPt() {}, paintChips() {}, toast: t => said.push(t),
+    $: () => ({ addEventListener: (t, f) => { tap = f; } }), fetch: async u => { const m = /details\/([\w-]+)\.json/.exec(u)[1]; asked.push(m); if (!files[m]) throw new Error('offline'); return { ok: true, json: async () => files[m] }; } };
+  env.window = env; env.filter = () => { env.drawn++; }; vm.createContext(env);
+  vm.runInContext("let current='houston-tx';const go=m=>{current=m;cityDetails(m);};" + cut(html, 'const DETAILS={};', 'const DETAILS_PT={};') + cut(html, 'function cityDetails(m){', '\n')
+    + cut(html, 'function localNow(m){', '\n') + cut(html, 'const OPEN_HOURS={};', "$('chips').addEventListener('click'"), env);
+  const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
+  return { env, said, asked, files, ok: m => env.NAVI_OPEN_OK({ m, i: 0 }), tap: async () => { tap({ stopPropagation() {} }); await settle(); }, go: async m => { vm.runInContext(`go('${m}')`, env); await settle(); } };
+}
+const allDay = { 0: { h: [0, 1, 2, 3, 4, 5, 6].map(d => [d, 0, 1440]) } }; // open day and night, every day
+test('Open now keeps working in the next city', async () => {
+  const a = openNow({ 'houston-tx': allDay, 'austin-tx': allDay });
+  await a.tap(); assert.equal(a.env.NAVI_OPEN_NOW, true); assert.equal(a.ok('houston-tx'), true); assert.equal(a.ok('austin-tx'), false);
+  const before = a.env.drawn; await a.go('austin-tx');
+  assert.equal(a.ok('austin-tx'), true); assert.ok(a.env.drawn > before, 'the pins are drawn again'); assert.deepEqual(a.said, []);
+  await a.tap(); assert.equal(a.env.NAVI_OPEN_NOW, false); a.asked.length = 0; await a.go('dallas-tx'); assert.deepEqual(a.asked, [], 'off, nothing extra is fetched');
+});
+test('when a city’s hours do not load, Open now goes off and says so, and the next tap tries again', async () => {
+  const a = openNow({ 'houston-tx': allDay });
+  await a.tap(); await a.go('austin-tx');
+  assert.equal(a.env.NAVI_OPEN_NOW, false); assert.deepEqual(a.said, ['Opening hours did not load. Try again.']);
+  a.files['austin-tx'] = allDay; await a.tap();
+  assert.equal(a.env.NAVI_OPEN_NOW, true); assert.equal(a.ok('austin-tx'), true); assert.equal(a.said.length, 1);
+});
+
+/* ---- 8. Find me says why nothing happened */
+test('Find me with location off says to turn it on; a phone that cannot be found says so', () => {
+  const run = geolocation => {
+    let tap; const said = [];
+    vm.runInNewContext(cut(html, "$('locBtn').addEventListener('click',()=>{", "$('askGo').addEventListener('click'"), { navigator: { geolocation }, toast: t => said.push(t), $: () => ({ addEventListener: (t, f) => { tap = f; } }) });
+    tap(); return said;
+  };
+  const off = ['Turn on location for LETSNAVI to find you.'];
+  assert.deepEqual(run(undefined), off); assert.deepEqual(run({ getCurrentPosition: (ok, no) => no({ code: 1 }) }), off);
+  assert.deepEqual(run({ getCurrentPosition: (ok, no) => no({ code: 3 }) }), ['Could not find you. Try again.']);
+});

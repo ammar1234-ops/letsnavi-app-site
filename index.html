@@ -3047,7 +3047,8 @@ function setMe(at){
   me.setLngLat(at).addTo(map);
 }
 $('locBtn').addEventListener('click',()=>{
-  if(!navigator.geolocation){return;}
+  const off=()=>toast('Turn on location for LETSNAVI to find you.');
+  if(!navigator.geolocation){off();return;}
   navigator.geolocation.getCurrentPosition(pos=>{
     const at=[pos.coords.longitude,pos.coords.latitude];
     const near=MARKETS.reduce((b,r)=>Math.hypot(r[3]-at[0],r[2]-at[1])<Math.hypot(b[3]-at[0],b[2]-at[1])?r:b);
@@ -3055,7 +3056,7 @@ $('locBtn').addEventListener('click',()=>{
     if(!me){const el=document.createElement('div');el.style.cssText='width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #050506;box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,255,255,.7)';me=new maplibregl.Marker({element:el});}
     me.setLngLat(at).addTo(map);
     enterCity(near[0],inside?{center:at,zoom:15}:{});
-  },()=>{},{enableHighAccuracy:true,timeout:9000});
+  },e=>e&&e.code===1?off():toast('Could not find you. Try again.'),{enableHighAccuracy:true,timeout:9000});
 });
 $('askGo').addEventListener('click',()=>{const v=$('ask').value.trim();if(v){askFromPanel(v,{explore:true});$('ask').value='';}else replayWelcome();});
 /* NAVI's Ask panel: the app's greeting typed in red, the app's own starters
@@ -3800,8 +3801,16 @@ $('fNone').addEventListener('click',e=>{e.stopPropagation();clearFilter();});
 /* Open now (Ammar, 26 Nov 2026: "We also need open now buttons"): only places open at this minute on the city's clock, read from their hours. */
 const OPEN_HOURS={};
 window.NAVI_OPEN_OK=p=>{const d=OPEN_HOURS[p.m];if(!d)return false;const x=p.i!=null?d[p.i]:null;const st=x&&x.h&&x.h.length?NAVI_TIME.openState(x.h,localNow(p.m)):null;return !!(st&&st.open);};
-$('fOpen').addEventListener('click',async e=>{e.stopPropagation();window.NAVI_OPEN_NOW=!window.NAVI_OPEN_NOW;paintChips();
-  if(window.NAVI_OPEN_NOW&&current&&!OPEN_HOURS[current]){const m=current;OPEN_HOURS[m]=await details(m);}filter();});
+$('fOpen').addEventListener('click',e=>{e.stopPropagation();window.NAVI_OPEN_NOW=!window.NAVI_OPEN_NOW;paintChips();
+  if(window.NAVI_OPEN_NOW&&current&&!OPEN_HOURS[current])openHours(current);else filter();});
+/* A city's hours, read when Open now is tapped and, while it stays on, for every city the map moves to (cityDetails): without them the
+   next city showed no pins at all. Hours that did not load turn the filter off and say so. */
+async function openHours(m){
+  if(!OPEN_HOURS[m]){const d=await details(m);if(Object.keys(d).length)OPEN_HOURS[m]=d;}
+  if(!window.NAVI_OPEN_NOW||current!==m)return;
+  if(!OPEN_HOURS[m]){window.NAVI_OPEN_NOW=false;paintChips();toast('Opening hours did not load. Try again.');}
+  filter();
+}
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;e.stopPropagation();naviNarrowed=false;const c=b.dataset.c;
   if(picked.size>=cats.length)picked=new Set([c]);else if(picked.has(c)){picked.delete(c);if(!picked.size)picked=new Set(cats);}else picked.add(c);
   paintChips();filter();});
@@ -3919,7 +3928,8 @@ window.addEventListener('navi:more',()=>{if($('search').value.trim()&&!$('search
 /* Selecting a place */
 let sel=null;
 const DETAILS={};
-function details(m){return DETAILS[m]||(DETAILS[m]=fetch(`details/${m}.json?v=0a7a0853`).then(r=>r.ok?r.json():{}).catch(()=>({})));}
+// a file that did not come is asked for again the next time it is needed, not remembered as empty
+function details(m){return DETAILS[m]||(DETAILS[m]=fetch(`details/${m}.json?v=0a7a0853`).then(r=>r.ok?r.json():Promise.reject()).catch(()=>{delete DETAILS[m];return {};}));}
 /* Pins need only what each place is ('pt'). details/pt/<city>.json holds just that, in the same shape (Houston: about 14 KB compressed
    instead of 277 KB), and is read during the city flight; the full file follows when the browser is idle, or at once when a card, an
    answer or a plan asks for it (23 Nov 2026). Both come from tools/split_places.mjs's run over the same details files. */
@@ -3927,7 +3937,7 @@ const DETAILS_PT={};
 function detailsPt(m){return DETAILS[m]||DETAILS_PT[m]||(DETAILS_PT[m]=fetch(`details/pt/${m}.json?v=0a7a0853`).then(r=>r.ok?r.json():details(m)).catch(()=>details(m)).then(d=>withMorePt(m,d)));}
 // the extra places' types come in their more file (moreFor), whichever of the two arrives first
 const withMorePt=(m,d)=>{const x=MORE_PT[m];if(d&&x)for(const k in x)if(!d[k])d[k]={pt:x[k]};return d;};
-function cityDetails(m){detailsPt(m);whenIdle(()=>details(m),4000);}
+function cityDetails(m){detailsPt(m);if(window.NAVI_OPEN_NOW)openHours(m);whenIdle(()=>details(m),4000);}
 // each curated place's database id (details/id, tools/place_ids.mjs), read by the database pins (dbpins.js); the URL is made here so the
 // release step's 0a7a0853 swap reaches it, which it does not in a separate script
 const detailsIdUrl=m=>`details/id/${m}.json?v=0a7a0853`;
@@ -4358,7 +4368,7 @@ $('apLog').addEventListener('click',async e=>{
   const old=box.querySelector('.menu');if(old)old.remove();
   if(act==='up'||act==='down'){const on=b.getAttribute('aria-pressed')!=='true';box.querySelectorAll('[data-act=up],[data-act=down]').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on);
     if(on){try{const f=JSON.parse(localStorage.getItem('atlas.feedback')||'[]');f.unshift({q,v:act,at:new Date().toISOString()});localStorage.setItem('atlas.feedback',JSON.stringify(f.slice(0,100)))}catch(x){}
-      toast(act==='up'?'Thanks. That helps NAVI get better.':'Thanks. NAVI will learn from that.');}}
+      toast('Saved on this device.');}}
   else if(act==='copy'){try{await navigator.clipboard.writeText(answerText(box));toast('Copied.');}catch(x){toast('Copy is blocked in this browser.');}}
   // Share opens LETSNAVI's share selector and + the plan menu (concierge_controls.js, Ammar's order of 29 Nov 2026)
   else if((act==='share'||act==='plus')&&window.NAVI_CTRL){NAVI_CTRL[act](box,b);}
