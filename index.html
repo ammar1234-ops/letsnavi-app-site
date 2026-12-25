@@ -4798,13 +4798,21 @@ PAGES.profile=()=>{
   if($('pfMake'))$('pfMake').onclick=()=>{openTab('navi');naviMode('plan');};
   const seg=(id,v)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
   seg('pfTheme',NAVI_THEME.pref());seg('pfUnit',unit);seg('pfDisp',disp==='utc'?'local':disp);seg('pfMetro',metroOn?'on':'off');
-  $('pfCity').innerHTML=MARKETS.map(([k])=>`<option value="${k}"${k===cityOf()?' selected':''}>${title(nice(k))}</option>`).join('');
+  const home=homeGuess(); // the home city, not the city on the map
+  $('pfCity').innerHTML=MARKETS.map(([k])=>`<option value="${k}"${k===home?' selected':''}>${title(nice(k))}</option>`).join('');
 };
 $('pfTheme').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;NAVI_THEME.set(b.dataset.v);PAGES.profile();});
 $('pfUnit').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unit=b.dataset.v;try{localStorage.setItem(PREF_UNIT,unit)}catch(x){}PAGES.profile();});
 $('pfDisp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setDisp(b.dataset.v);$('dispSel').value=b.dataset.v;PAGES.profile();});
 $('pfMetro').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if((b.dataset.v==='on')!==metroOn)$('metroBtn').click();PAGES.profile();});
-$('pfCity').addEventListener('change',e=>{saveHome(e.target.value);enterCity(e.target.value,{quiet:true});toast(`Home city set to ${title(nice(e.target.value))}. Explore opens there.`);});
+/* A member's home city goes on the account too: the city's leaderboard and alerts are read from there. When the account does not take it,
+   the list goes back to the city it had, so picking again tries again. */
+$('pfCity').addEventListener('change',async e=>{const box=e.target,m=box.value,was=localStorage.getItem(HOME_KEY);saveHome(m);enterCity(m,{quiet:true});
+  if(localStorage.getItem('atlas.signedin')==='1'){
+    let ok=false;try{ok=(await fetch('/api/auth/me/home-city',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({home_market_slug:m})})).ok;}catch(x){}
+    if(!ok){if(was)saveHome(was);else localStorage.removeItem(HOME_KEY);box.value=homeGuess();toast('Home city did not save. Try again.');return;}
+  }
+  toast(`Home city set to ${title(nice(m))}.`);});
 (function(){
   const css=document.createElement('style');
   css.textContent=`.tabs button{transition:transform .14s cubic-bezier(.22,1,.36,1),color .15s ease}.tabs button:active{transform:scale(.92)}.nvs-send:active,.nvs-dm-send:active{transform:scale(.93);transition:transform .12s cubic-bezier(.22,1,.36,1)}@media(prefers-reduced-motion:reduce){.tabs button:active,.nvs-send:active,.nvs-dm-send:active{transform:none!important}.ptr-spin{animation:none!important}}@keyframes ptr-spin{to{transform:rotate(360deg)}}.ptr-pill{position:sticky;top:10px;z-index:20;margin:0 auto 8px;width:36px;height:36px;border-radius:50%;background:#09090b;border:1px solid #222;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;transition:transform .18s cubic-bezier(.22,1,.36,1),opacity .18s ease}.ptr-pill.on{display:flex}.ptr-pill.armed{transform:scale(1.08)}.ptr-spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.24);border-top-color:var(--red,#ff1238);animation:ptr-spin .75s linear infinite}html[data-theme=light] .ptr-pill{background:#fff;border-color:#e4e5ea;color:#111216}html[data-theme=light] .ptr-spin{border-color:rgba(17,18,22,.16);border-top-color:var(--red,#ff1238)}`;

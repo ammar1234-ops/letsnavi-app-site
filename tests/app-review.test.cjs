@@ -296,3 +296,29 @@ test('the shared plan page says what is true, in plain words', () => {
   assert.doesNotMatch(page, /no sign-up|guest preview|could not be decoded|—/i);
   assert.match(page, /Open it in LETSNAVI to save it or change it\./);
 });
+
+/* ---- 10. The home city picked on Profile reaches the account too */
+async function pickHome(store, answer) {
+  let pick; const said = [], sent = [], entered = [], kept = box(store);
+  const env = { $: () => ({ addEventListener: (t, f) => { pick = f; } }), localStorage: kept, homeGuess: () => kept.getItem('atlas.home') || 'dallas-tx', title: t => t, nice: () => 'Austin', toast: t => said.push(t), enterCity: m => entered.push(m), JSON,
+    fetch: async (url, o) => { sent.push([o.method, url, JSON.parse(o.body)]); return answer(); } };
+  vm.createContext(env); vm.runInContext(cut(html, "const HOME_KEY='atlas.home';", 'const TZ_CITY=') + cut(html, "$('pfCity').addEventListener('change'", '(function(){'), env);
+  const list = { value: 'austin-tx' }; await pick({ target: list }); await new Promise(r => setImmediate(r));
+  return { said, sent, entered, shows: list.value, home: kept.getItem('atlas.home') };
+}
+test('Profile shows the home city, not the city on the map', () => {
+  const list = {}, env = vm.createContext({ $: () => list, MARKETS: [['houston-tx'], ['austin-tx']], homeGuess: () => 'austin-tx', cityOf: () => 'houston-tx', title: t => t, nice: k => k });
+  vm.runInContext('{' + cut(html, '  const home=homeGuess();', '};\n') + '}', env);
+  assert.match(list.innerHTML, /value="austin-tx" selected/); assert.doesNotMatch(list.innerHTML, /value="houston-tx" selected/);
+});
+test('a home city picked on Profile is saved on this device and on the account', async () => {
+  const put = [['PUT', '/api/auth/me/home-city', { home_market_slug: 'austin-tx' }]], inside = { 'atlas.signedin': '1' };
+  const a = await pickHome(inside, () => ({ ok: true })); assert.equal(a.home, 'austin-tx'); assert.deepEqual(a.entered, ['austin-tx']);
+  assert.deepEqual(a.sent, put); assert.deepEqual(a.said, ['Home city set to Austin.']);
+  const guest = await pickHome({}, () => ({ ok: true })); assert.equal(guest.home, 'austin-tx'); assert.deepEqual(guest.sent, []); assert.deepEqual(guest.said, ['Home city set to Austin.']);
+  for (const fail of [() => ({ ok: false, status: 500 }), () => { throw new Error('offline'); }]) {
+    const b = await pickHome({ ...inside, 'atlas.home': 'houston-tx' }, fail), first = await pickHome(inside, fail);
+    assert.equal(b.home, 'houston-tx'); assert.equal(b.shows, 'houston-tx'); assert.equal(first.home, null); assert.equal(first.shows, 'dallas-tx');
+    assert.deepEqual(b.said, ['Home city did not save. Try again.']);
+  }
+});
