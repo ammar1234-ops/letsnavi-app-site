@@ -5,7 +5,8 @@
    page jumped twice and the map showed under the box and through the keyboard (Ammar's report, APR-000963). Now:
    - a tapped box is given the focus here, without the phone's slide;
    - the page keeps its full height, and only what is on it rises, together with the keyboard, so nothing behind it can show;
-   - it rises at once by the height the keyboard had last time, and is corrected when the phone reports the real height.
+   - it rises at once by the height the keyboard had last time, and is corrected when the phone reports the real height;
+   - a tap on the page itself closes the keyboard, because the iPhone app from Build 44 has no check mark above it to do that.
 
    Pages read three things set on <html>: --kb (how far to rise), --vvt (how far the phone slid the page all the same) and
    data-kbon="1" (the keyboard is up). Their styles are in concierge.js, social.js, voice.js and concierge_controls.js. */
@@ -20,6 +21,9 @@
   const LEAVING = 500;     // ms after leaving a box in which a late report of the keyboard is ignored
   const MOVE = 300;        // ms: the rise itself (.28s in the styles) and a frame
   const KEY = 'atlas.kb';  // [screen width, keyboard height] from last time
+
+  /* A tap on one of these does its own work and leaves the keyboard as it is. */
+  const BUSY = 'a,button,input,textarea,select,label,summary,video,audio,[role="button"],[role="tab"],[onclick],[contenteditable],[tabindex]';
 
   const root = document.documentElement, still = { passive: false };
   const agent = navigator.userAgent || '';
@@ -107,8 +111,9 @@
   document.addEventListener('touchend', e => {
     touchedAt = now();
     const el = e.target, end = e.changedTouches[0], start = from; from = null;
-    if (!iphone || !start || !end || !isBox(el) || !pageOf(el) || !e.cancelable) return;
-    if (Math.abs(end.clientX - start.x) > 10 || Math.abs(end.clientY - start.y) > 10 || touchedAt - start.at > 400) return; // a drag, or a long press for Paste
+    if (!start || !end || !pageOf(el) || Math.abs(end.clientX - start.x) > 10 || Math.abs(end.clientY - start.y) > 10 || touchedAt - start.at > 400) return; // a drag, or a long press for Paste
+    if (up && typing() && !el.closest(BUSY)) { typing().blur(); return; }
+    if (!iphone || !isBox(el) || !e.cancelable) return;
     if (el === document.activeElement) { if (up) return; el.blur(); } // already typing: the tap places the cursor
     e.preventDefault();
     el.focus({ preventScroll: true });

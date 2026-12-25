@@ -16,7 +16,7 @@ function phone({ agent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)
   const view = { height: SCREEN, offsetTop: 0, scale: 1, on: {}, addEventListener(type, f) { (this.on[type] = this.on[type] || []).push(f); } };
   const tell = type => (view.on[type] || []).forEach(f => f());
   const page = { querySelector: () => null, parentElement: null };
-  const make = (tagName, inPage = true) => ({ tagName, type: 'text', closest: () => (inPage ? page : null), parentElement: null,
+  const make = (tagName, inPage = true) => ({ tagName, type: 'text', closest: q => (/^#askPanel/.test(q) ? (inPage ? page : null) : /^(?:TEXTAREA|INPUT|BUTTON)$/.test(tagName) ? make(tagName) : null), parentElement: null,
     focus(o) { seen.push(['focus', o && o.preventScroll]); document.activeElement = this; fire('focusin', { target: this }); }, blur() { seen.push(['blur']); document.activeElement = document.body; fire('focusout', { target: this }); } });
   const document = { body: { tagName: 'BODY' }, activeElement: null, addEventListener: listen, removeEventListener: (type, f) => { on[type] = (on[type] || []).filter(x => x !== f); },
     querySelector: () => null, getElementById: () => page, documentElement: { style: { setProperty: (k, v) => { style[k] = v; } }, dataset } };
@@ -83,6 +83,16 @@ test('a drag, a long press and a box outside these pages are left to the phone',
   assert.equal(p.tap(box, { move: 30 }), false); assert.equal(p.tap(box, { hold: 600 }), false);
   const q = phone(), other = q.make('INPUT', false);
   assert.equal(q.tap(other), false); assert.equal(q.kb, '0px');
+});
+
+test('a tap on the page closes the keyboard; a button, a drag, or no keyboard does not', () => {
+  const p = phone({ saved: [402, KEYS] }), box = p.make('TEXTAREA'), answer = p.make('P'), send = p.make('BUTTON');
+  const touch = (el, move = 0) => { p.on.touchstart.forEach(f => f({ touches: [{ clientX: 100, clientY: 300 }] })); p.wait(60);
+    p.on.touchend.forEach(f => f({ target: el, changedTouches: [{ clientX: 100, clientY: 300 + move }], cancelable: true, preventDefault() {} })); };
+  touch(answer); assert.deepEqual(p.seen, [], 'nothing to close');
+  p.tap(box); p.wait(300); p.report(KEYS); p.wait(1000); p.seen.length = 0;
+  touch(send); touch(answer, 40); assert.deepEqual(p.seen, []); assert.equal(p.kb, '380px');
+  touch(answer); assert.deepEqual(p.seen, [['blur']]); p.wait(40); assert.equal(p.kb, '0px');
 });
 
 test('if the phone slides the page all the same it is put back, or followed when it cannot be', () => {
