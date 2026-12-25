@@ -75,23 +75,48 @@ function nearOf(m){
   if(!r||Math.hypot(r[3]-at.lng,r[2]-at.lat)>1.2)return null;
   return `${at.lat.toFixed(5)},${at.lng.toFixed(5)}`;
 }
-/* The map box on screen, for a question typed over the map: NAVI answers for the part of town in view.
+/* The map box on screen, for a question typed over the map: NAVI answers for the part of town in view (Ammar, 25 Dec 2026: "wherever you
+   are zoomed in on the map should be the area that is searched"). It is measured between the search bar and the chat bar: a tilted camera
+   sees nearly two screens past the middle along its top edge (map.getBounds), and picks came from out there.
    A tour leaves the camera on one stop, so until the person moves the map themselves the box from before the tour is kept. */
 ['mousedown','touchstart','wheel'].forEach(e=>map.getCanvasContainer().addEventListener(e,()=>{viaTour=false;},{passive:true}));
 document.addEventListener('click',e=>{if(e.target.closest('#zoomIn,#zoomOut,#locBtn,#searchList,#cityMenu,#listRows'))viaTour=false;});
+const boxOf=pts=>{const n=v=>+v.toFixed(5),x=pts.map(p=>p.lng),y=pts.map(p=>p.lat);return {south:n(Math.min(...y)),west:n(Math.min(...x)),north:n(Math.max(...y)),east:n(Math.max(...x))};};
+function onScreen(){
+  const c=map.getContainer(),w=c.clientWidth,h=c.clientHeight,top=h*0.22,low=h*0.8;
+  return boxOf([[0,top],[w,top],[w,low],[0,low]].map(p=>map.unproject(p)));
+}
 function viewOf(m,opts){
   if(!opts.explore||mode!=='city'||current!==m||map.getZoom()<9)return null;
   if(lastView&&lastView.m===m&&viaTour)return lastView.box;
-  const b=map.getBounds(),n=v=>+v.toFixed(5),box={south:n(b.getSouth()),west:n(b.getWest()),north:n(b.getNorth()),east:n(b.getEast())};
+  const box=onScreen();
   lastView={m,box};return box;
 }
 
-const NEARBY=/\bnear ?by\b|\bnear(est)? (to )?me\b|\baround me\b|\bclose(st)? to me\b|\bclosest\b|\bnearest\b|\bwalking distance\b/i;
+/* "Near me" is where the person is, never the part of the map on screen (Ammar, 25 Dec 2026: "Anytime someone says near me, Navi should
+   take the location"). NEARBY says it without "me"; asked about an open place (index.html placeAsk) that is near the place. */
+const NEAR_ME=/\b(?:near(?:est)?|close(?:st|r)?|next|around|by)(?: to)? (?:me|us(?![ -]?\d)|my|where i)\b|\b(?:from|of) (?:me|my (?:place|house|home|location|hotel))\b|\bcerca de mi\b|\bmy (?:location|area|neighbou?rhood)\b/i,
+  NEARBY=/\bnear ?by\b|\bclose ?by\b|\bclosest\b|\bnearest\b|\bwalking distance\b/i;
+const fromMe=q=>{const s=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'');return NEAR_ME.test(s)||(NEARBY.test(s)&&!(typeof placeAsk!=='undefined'&&placeAsk));};
 function locate(){
   return new Promise(res=>{
     if(!navigator.geolocation){res(null);return;}
-    navigator.geolocation.getCurrentPosition(p=>res([p.coords.longitude,p.coords.latitude]),()=>res(null),{enableHighAccuracy:false,timeout:5000,maximumAge:3e5});
+    navigator.geolocation.getCurrentPosition(p=>res([p.coords.longitude,p.coords.latitude]),()=>res(null),{enableHighAccuracy:false,timeout:5000,maximumAge:6e4});
   });
+}
+/* Where the person is now. It is read again when the last reading is over two minutes old, since they may have moved since the app opened;
+   an older reading is used rather than keeping the answer waiting for more than a second and a half. */
+let hereAt=0;
+async function findMe(){
+  const had=typeof me!=='undefined'&&me;if(had&&Date.now()-hereAt<12e4)return;
+  const at=await(had?Promise.race([locate(),new Promise(r=>setTimeout(r,1500,null))]):locate());
+  if(at){setMe(at);hereAt=Date.now();}
+}
+/* The person's own city, for "near me" asked with the map somewhere else. A city in the words still wins ("near me in Austin"). */
+function cityOfMe(q){
+  if(cityIn(q.toLowerCase())||typeof me==='undefined'||!me)return null;
+  const at=me.getLngLat(),r=MARKETS.reduce((b,x)=>Math.hypot(x[3]-at.lng,x[2]-at.lat)<Math.hypot(b[3]-at.lng,b[2]-at.lat)?x:b);
+  return nearOf(r[0])?r[0]:null;
 }
 async function post(url,body){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),WAIT);
@@ -117,14 +142,17 @@ async function ask(q,box,opts={}){
   if(pending){box._nv={q,opts};typeInto(box.querySelector('.txt'),esc('Before NAVI answers, your account needs one thing.'),12);showCheck(box,pending);if(opts.explore)openAsk();return;}
   // the map's places help NAVI's answer, but a question never waits on a slow map for more than 6 s (build 38 review)
   if(!ready)await new Promise(r=>{map.once('load',r);setTimeout(r,6000);});
-  const m=await marketAsk(q,opts),body={message:q.slice(0,1000),market_slug:m};
-  if(sid)body.session_id=sid;
-  const view=viewOf(m,opts);if(view)body.view=view;box._view=view;
-  const my=++seq;box._nv={q,opts};
+  let m=await marketAsk(q,opts),view=viewOf(m,opts);
+  const my=++seq,mine=fromMe(q);box._nv={q,opts};
   if(opts.explore)cbSay('navi',cityName(m).toUpperCase(),'Thinking\u2026');
   // "near me" needs to know where the person is: the browser asks once, and a no leaves the question to the map in view or the city
-  if(NEARBY.test(q)&&(typeof me==='undefined'||!me)){const at=await locate();if(at)setMe(at);}
-  const near=nearOf(m);if(near)body.near=near;
+  if(mine){await findMe();m=cityOfMe(q)||m;}
+  const near=nearOf(m);
+  if(mine&&near){ // the map in view has no say, and a follow-up during the tour is still about where they are
+    const [y,x]=near.split(',').map(Number);view=null;lastView={m,box:boxOf([{lng:x-0.04,lat:y-0.035},{lng:x+0.04,lat:y+0.035}])};
+  }
+  box._view=view;
+  const body={message:q.slice(0,1000),market_slug:m};if(sid)body.session_id=sid;if(view)body.view=view;if(near)body.near=near;
   let r;try{r=await send(body);}catch(e){console.error(e);if(my===seq)offline(q,box,opts);return;}
   // not for an answer a new conversation has already let go (New chat or History during the wait: the box is gone)
   if(r.status===200&&r.j&&my===seq&&box.isConnected)warmFirst(r.j.items,m);
@@ -156,6 +184,7 @@ function refuse(box,q,opts,text,signin){
   box.querySelectorAll('.nv-refuse').forEach(n=>n.remove());
   box.querySelector('.acts').insertAdjacentHTML('beforebegin',`<div class="nv-refuse">${form}<div class="nb-btns"><button class="nb-btn" data-nv="local">Answer from the map\u2019s data instead</button></div></div>`);
   if(opts.explore){
+    if(typeof tourRest==='function')tourRest();
     cbSay('navi','NAVI 1.0',esc(text));
     if(signin)openAsk();
     else{$('cbCard').innerHTML='<div class="tourask"><button data-nvl="1">Answer from the map\u2019s data</button></div>';$('cbCard').onclick=e=>{if(e.target.closest('[data-nvl]'))offline(q,box,opts,true);};}
@@ -519,6 +548,7 @@ function show(box,j,m,opts,nearSent){
   const run=tourRun;let gone=false;const go=()=>{if(gone||run!==tourRun)return;gone=true;startTour(stops,m,2200);};
   cbSay('navi',cityName(m).toUpperCase(),reply,0,go);setTimeout(go,j.reply.length*22+5000);
   if(stops.length)return;
+  if(typeof tourRest==='function')tourRest();
   const next=(j.clarification_options||[]).length?j.clarification_options:(j.next_steps||[]);
   if(next.length){$('cbCard').innerHTML=`<div class="tourask" style="flex-wrap:wrap">${next.map(t=>`<button data-nq="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
     $('cbCard').onclick=e=>{const b=e.target.closest('[data-nq]');if(b)askFromPanel(b.dataset.nq,{explore:true});};}

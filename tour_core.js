@@ -148,9 +148,10 @@
   }
 
   /* An errand is not a day out: Swap a stop offered H-E-B and a nail salon (24 Dec 2026). Markets worth a visit (flea, farmers',
-     seafood) and department stores stay. */
+     seafood) and department stores stay. Nor is a grocery store an answer to "food near me", though our listings file some under food
+     (Ammar, 25 Dec 2026: "never recommend an H-E-B or a grocery store"); the server has the same rule (domain/groceries.py). */
   const ERRAND_TYPE=/supermarket|grocery|convenience|liquor store|gas station|pharmac|drugstore|laundr|dry clean|(beauty|hair|nail) salon|barber|car (dealer|wash|repair)|storage/i;
-  const ERRAND_NAME=/\bh-?e-?b\b|\bkroger\b|\bwalmart\b|\bcostco\b|sam's club|\baldi\b|\bsafeway\b|\bpublix\b|jewel-osco|\bcvs\b|walgreens|\b7-eleven\b|\bnails?\b/i;
+  const ERRAND_NAME=/\bh-?e-?b\b|\bkroger\b|\bwalmart\b|\bcostco\b|sam's club|\baldi\b|\bsafeway\b|\bpublix\b|jewel-osco|\bcvs\b|walgreens|\b7-eleven\b|\bnails?\b|\bwhole foods\b|\btrader joe'?s\b|\balbertsons\b|\brandall'?s\b|\bfood town\b|\bfiesta mart\b|\bh mart\b|\b99 ranch\b|\bsprouts farmers\b|\bwinn-dixie\b|^(?:super ?)?target$|^total wine\b|^spec'?s\b/i;
   function isErrand(name,type){return ERRAND_TYPE.test(type||'')||ERRAND_NAME.test(String(name||'').replace(/\u2019/g,"'"));}
 
   const api={isErrand,spendCap,stopCost,fits,km,homeOk,endView,narrowNote,seenStops,DRAW_WAIT_MS,orbitReady,cardCity,LEVEL_COST,

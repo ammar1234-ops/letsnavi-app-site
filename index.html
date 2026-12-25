@@ -1839,7 +1839,7 @@ html body #toast{z-index:95}
 <script src="auth_state.js?v=20261224-sweep1"></script>
 <script src="demo.js?v=0a7a0853"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
-<script src="tour_core.js?v=20261224-tour1"></script>
+<script src="tour_core.js?v=20261225-place1"></script>
 <!-- The start city's places, or every city's (see NAVI_START in <head>). Written here so it still runs before the app script, as data.js did. -->
 <script>document.write('<script src="'+window.NAVI_DATA_URL+'"><\/script>');</script>
 <!-- If a city's file did not arrive, every city's places instead, so the map still works. -->
@@ -2610,7 +2610,7 @@ function enterCity(m,opts={}){
   const landed=()=>{
     if(current!==m||mode!=='city')return;
     cityHasLanded(m);sweep();refreshPins();
-    if((switching||opts.replay)&&!opts.quiet)welcome(m);
+    if(switching&&!opts.quiet)welcome(m);
     // the city's pins are drawn: now its neighbours' extra places, then the other cities' places
     whenIdle(()=>moreFor(m).then(ok=>{if(ok&&current===m)moreNear(m);}),2000);
     if(!placesAll)whenIdle(()=>placesFor(null),2000);
@@ -3138,7 +3138,7 @@ function askFromPanel(q,opts={}){
   // "Plan my day" typed is the planner, as the chip is (the concierge test, 27 Nov 2026)
   if(/^(?:please\s+)?(?:plan|build|make)\s+(?:me\s+)?(?:my|a)\s+day[.!?]*$/i.test(q)&&typeof naviMode==='function'){if($('askPanel').hidden)openAsk();naviMode('plan');return;}
   if(window.NAVI_CC&&NAVI_CC.setActiveMode)NAVI_CC.setActiveMode(null); // a new question: the shortcut picked before no longer applies
-  if(ready){if($('answer').classList.contains('show'))closeAnswer();stopTour();}
+  if(ready){stopTour(!!opts.explore);if($('answer').classList.contains('show'))closeAnswer();}
   placeAsk=opts.explore&&openPlace?openPlace.name:null;
   askHist=[q,...askHist.filter(x=>x!==q)].slice(0,12);try{if(localStorage.getItem('atlas.keephist')!=='0')localStorage.setItem('atlas.asks',JSON.stringify(askHist))}catch(e){}
   $('apHello').hidden=true;$('apCards').hidden=true;$('apHist').hidden=true;
@@ -3192,9 +3192,11 @@ $('apHistory').addEventListener('click',()=>{if(window.NAVI_CTRL){NAVI_CTRL.hist
   const when=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   h.innerHTML='<button data-new="1">+ New conversation</button>'+(sessions.length?sessions.map(s=>`<button data-s="${esc(s.id)}">${esc(s.title)}<span class="when">${esc(s.city?title(nice(s.city))+' \u00b7 ':'')}${esc(when(s.at))}</span></button>`).join(''):'<div class="none">No sessions yet.</div>');});
 $('apHist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new)newConversation();else if(b.dataset.s)openSession(b.dataset.s);});
-/* Pressing the chat bar on Explore plays the load animation and welcome again (Ammar, 19 Nov); only the NAVI tab opens the full page. */
+/* Pressing the chat bar on Explore says the greeting again (Ammar, 19 Nov); only the NAVI tab opens the full page. The map stays where the
+   person has it: it used to fly to the city's skyline, so a question about the streets on screen was asked about the skyline (Ammar, 25 Dec
+   2026: "It should just stay where it is. It should only move when the response is given"). */
 // Not while a listing is open or NAVI is answering about a place: tapping Ask NAVI then is to ask about that place (Ammar, 23 Nov 2026).
-function replayWelcome(){if(document.body.classList.contains('touring')||tourPaused||cbOwner==='tour'||cbOwner==='welcome'||cbOwner==='plan'||cbOwner==='navi'||cbOwner==='listing'||openPlace)return;if(mode==='city'&&current)enterCity(current,{replay:true});else openHome();}
+function replayWelcome(){if(document.body.classList.contains('touring')||tourPaused||cbOwner==='tour'||cbOwner==='welcome'||cbOwner==='plan'||cbOwner==='navi'||cbOwner==='listing'||openPlace)return;if(mode==='city'&&current)welcome(current);}
 $('ask').addEventListener('focus',replayWelcome);
 
 /* The radar sweep, once the camera reaches a city. */
@@ -3316,7 +3318,8 @@ function ask(raw,box,noTour,waited){
     $('ansMeta').textContent=nice(m);enterCity(m);
     sayTo(`Flying to <b>${nice(m)}</b>. ${mk[1].toLocaleString()} places tracked here. Ask me what you want: "tacos", "nightlife", "a park".`);return;
   }
-  const [,cs,named,label,namedOnly]=want,inCity=window.NAVI_PLACES.features.filter(f=>f.properties.m===m&&cs.includes(f.properties.c));
+  const [,cs,named,label,namedOnly]=want,errand=f=>!cs.includes('Shopping')&&NAVI_TOUR.isErrand(f.properties.n); // food is never a grocery store
+  const inCity=window.NAVI_PLACES.features.filter(f=>f.properties.m===m&&cs.includes(f.properties.c)&&!errand(f));
   const byName=named?inCity.filter(f=>named.test(f.properties.n.toLowerCase())):[];
   // namedOnly (free places): the names are the whole answer; every Outdoor place would bring back paid ones (Flamingo Gardens, Bass Pro Shops)
   const pool=byName.length>=3||namedOnly?byName:inCity;
@@ -3486,7 +3489,8 @@ window.tourWarm=tourWarm;
    (tour review, 23 Nov 2026: after a tour the map stayed low over the last stop with no pins, only its numbered ring). A pause keeps it for
    Resume; moving the map yourself between tours lets it go. */
 let tourHome=null,tourKind='answer';
-map.on('dragstart',e=>{if(e.originalEvent&&tourAt<0&&!tourPaused)tourHome=null;});
+let tourLeft=false; // the person has moved the map off a paused tour's stop
+['dragstart','zoomstart'].forEach(ev=>map.on(ev,e=>{if(!e.originalEvent)return;if(tourPaused)tourLeft=true;else if(tourAt<0)tourHome=null;}));
 function haltTour(){
   tourRun++;holoTok++;clearTimeout(tourTimer);const was=document.body.classList.contains('touring');document.body.classList.remove('touring');cbHide('tour');
   $('holo').classList.remove('on');clearInterval(shotTimer);holoAt=null;tourAt=-1;dropStop();
@@ -3496,11 +3500,23 @@ function haltTour(){
   // and only after the tap when a finger on the map stopped it: the pin under the finger stays where it was pressed
   if(was)setTimeout(()=>{if(!map.isMoving()&&!document.body.classList.contains('touring'))refreshPins();},Date.now()-touchedAt<50?400:0);
 }
-function stopTour(){
+/* stay: a new question asked over the map. The tour is over but the camera waits where it is for the answer, whose own tour flies on from
+   there; an answer with nothing to show calls tourRest (navi_api.js). The view to go back to at the end is kept, unless the person has
+   moved the map off the stop themselves: then where they are now is what they are looking at. */
+function stopTour(stay){
   const was=document.body.classList.contains('touring')||!!tourPaused,home=tourHome;
   haltTour();tourPaused=null;$('tourResume').hidden=true;
-  if(was){tourHome=null;tourBack(home);} // a new question ends the tour too; whatever it shows next flies on from a usable map
+  if(!was)return;
+  if(stay===true){if(tourLeft)tourHome=null;if(!$('answer').classList.contains('show'))document.body.classList.remove('asking');return;}
+  tourHome=null;tourBack(home); // whatever comes next flies on from a usable map
 }
+/* The answer after that has no places to fly to: a map left at a stop's close-up goes back as it does when a tour ends. */
+function tourRest(){
+  const home=tourHome;if(!home||tourPaused||document.body.classList.contains('touring'))return;
+  tourHome=null;const c=map.getCenter();
+  if(!NAVI_TOUR.homeOk({center:c,zoom:map.getZoom(),pitch:map.getPitch()},mode==='city'&&current?landView(current):null))tourBack(home);
+}
+window.tourRest=tourRest;
 /* Every way a tour ends (End, its last stop, a new question) goes back to the map as it was: the camera where the tour began, or the
    city's own view when that was a tour stop, a frame from mid-flight or another place (tour_core.js endView), with the map's buttons and
    pins back. Critic review, 24 Nov 2026: after Stop, End and Not now, Explore was a grey screen with the camera inside a building. */
@@ -3558,7 +3574,7 @@ function endTour(how={}){
 function nextStop(){
   // Next stops the last stop's card at once: its typing, its numbers and its photos no longer write over the new stop's card
   // (tour review, 23 Nov 2026: after Next the card showed the new name over the last place's rating, kind and crowd for seconds).
-  clearTimeout(tourTimer);clearInterval(shotTimer);holoTok++;tourAt++;
+  clearTimeout(tourTimer);clearInterval(shotTimer);holoTok++;tourAt++;tourLeft=false;
   if(tourAt>=tourStops.length){endTour({natural:true});return;}
   const f=tourStops[tourAt],p=f.properties,xy=f.geometry.coordinates,run=tourRun,at=tourAt,here=()=>run===tourRun&&at===tourAt,where=placeArea(p);
   $('tourStep').textContent=`STOP ${tourAt+1}/${tourStops.length}`;$('holoIdx').textContent=`${tourAt+1}/${tourStops.length}`;
@@ -4858,9 +4874,9 @@ $('pfCity').addEventListener('change',async e=>{const box=e.target,m=box.value,w
 
 </script>
 <script src="concierge_core.js?v=0a7a0853"></script>
-<script src="navi_brain.js?v=20261224-rel2"></script>
+<script src="navi_brain.js?v=20261225-place1"></script>
 <script src="account_core.js?v=0a7a0853"></script>
-<script src="navi_api.js?v=20261224-photos1"></script>
+<script src="navi_api.js?v=20261225-place1"></script>
 <script src="people.js?v=20261224-sweep1"></script>
 <script src="keyboard.js?v=20261224-keys1"></script>
 <script src="voice.js?v=20261224-ours1"></script>

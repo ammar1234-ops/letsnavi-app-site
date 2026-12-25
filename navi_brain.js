@@ -250,6 +250,7 @@ function rankPlaces(it,part,ctx,at){
   for(const f of ctx.feats){
     const p=f.properties;if(!cats.includes(p.c))continue;
     const d=ctx.D[p.i]||{},pt=ptOf(d);
+    if(kind.k!=='shopping'&&typeof NAVI_TOUR!=='undefined'&&NAVI_TOUR.isErrand(p.n,pt))continue; // food is never a grocery store
     if(kind.food&&(kind.k!=='breakfast')&&(dateish||it.vibes.includes('quiet'))&&fastFood(pt))continue;
     if(kind.food&&/coffee|cafe|bakery|ice_cream|dessert/.test(pt)&&!['brunch','breakfast'].includes(kind.k)&&!want.length)continue;
     if(KIND_TEST[kind.k]&&!KIND_TEST[kind.k](f,d))continue;

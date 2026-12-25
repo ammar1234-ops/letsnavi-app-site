@@ -157,6 +157,6 @@ test('white mode: street names are dark on the ground and white again over the p
 
 test('the tour says where it is flying and how it will stand there, and when it is over', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), body = (from, to) => { const a = html.indexOf(from); return html.slice(a, html.indexOf(to, a)); };
-  const next = body('function nextStop(){', 'let shotTimer=0;'), halt = body('function haltTour(){', 'function stopTour(){');
+  const next = body('function nextStop(){', 'let shotTimer=0;'), halt = body('function haltTour(){', 'function stopTour(');
   assert.match(next, /NAVI_MAP\.stop\(xy,\{bearing:flight\.bearing\}\)/); assert.ok(next.indexOf('NAVI_MAP.stop(') < next.indexOf('flyFlat(flight'), 'before the flight'); assert.match(halt, /NAVI_MAP\.stop\(null\)/);
 });

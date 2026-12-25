@@ -122,7 +122,7 @@ test('each stop’s own pin is the one lit from the start of its flight, and non
   go("lightStop({pid:'db:9',id:'9',kind:'dbplace'})"); assert.deepEqual([pins.held, db.held], [null, '9']);
   go("lightStop({t:'A show'})"); assert.equal(db.held, null); assert.deepEqual(plain(lit), [[7, true], ['db:9', true], ['__none__', true]]);
   go('lightStop({pid:7})'); pins.held = 8; go('dropStop()'); assert.equal(pins.held, 8, 'a pin tapped meanwhile keeps the light');
-  assert.match(cut(html, 'function haltTour(){', 'function stopTour(){'), /dropStop\(\);\s*if\(map\.getLayer\('pins3d'\)\)\{focusPins\(null\);eventRings\(\);\}/);
+  assert.match(cut(html, 'function haltTour(){', 'function stopTour('), /dropStop\(\);\s*if\(map\.getLayer\('pins3d'\)\)\{focusPins\(null\);eventRings\(\);\}/);
 });
 
 test('pins.js draws the held pin even when the filter hides its kind, and lets go of it only by its own id', () => {
@@ -148,7 +148,7 @@ test('a tap on the pin the tour is at opens that place, not the other one at its
   assert.equal(pick(3, 7), 7); assert.equal(pick(3, 4), 3, 'a tap elsewhere is for what is there');
   now += 2000; assert.equal(pick(3, 7), 3); assert.equal(pick(undefined, 7), undefined, 'a bundle on top is still the one pressed');
   // the pins are laid again after the tap, not under the finger; Stop and the card's cross lay them at once
-  const src = cut(html, 'function haltTour(){', 'function stopTour(){'); assert.match(src, /refreshPins\(\);\},Date\.now\(\)-touchedAt<50\?400:0\)/);
+  const src = cut(html, 'function haltTour(){', 'function stopTour('); assert.match(src, /refreshPins\(\);\},Date\.now\(\)-touchedAt<50\?400:0\)/);
 });
 
 /* The photo tiles MapLibre 5.8.0 drew for three stops at 390 x 844 (zoom 17, pitch 62, the pin in its gap), noted from the page. */
