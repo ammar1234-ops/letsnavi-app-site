@@ -26,10 +26,14 @@ test('the mic is never offered in an iPhone app that has no microphone permissio
   assert.equal(voice({ mic: false }).canRecord(), false);
 });
 
-test('only a real voice message plays, and only from a safe address', () => {
+/* Anyone can type the words of a voice message, so an address that is not our own storage would tell its owner who listened. */
+test('only a real voice message plays, and only from our own storage', () => {
   const V = voice();
-  assert.deepEqual({ ...V.parse('[[voice:7:https://cdn.example/messages/voice-1.m4a?s=1]]') }, { secs: 7, url: 'https://cdn.example/messages/voice-1.m4a?s=1' });
-  for (const bad of ['hello', '[[voice:7:javascript:alert(1)]]', '[[voice:7:http://x.test/a]]', '[[voice:7://x.test/a]]', '[[voice:x:https://a.test/b]]', 'say [[voice:7:https://a.test/b]]', null]) assert.equal(V.parse(bad), null, String(bad));
+  const ours = 'https://cdn.letsnavi.com/messages/voice-0b1c2d3e-0000-4000-8000-000000000001.m4a';
+  assert.deepEqual({ ...V.parse(`[[voice:7:${ours}]]`) }, { secs: 7, url: ours });
+  assert.deepEqual({ ...V.parse('[[voice:7:/api/conversations/c1/messages/m1/voice?sig=a-b_c]]') }, { secs: 7, url: '/api/conversations/c1/messages/m1/voice?sig=a-b_c' });
+  for (const bad of ['hello', '[[voice:7:javascript:alert(1)]]', '[[voice:7:http://x.test/a]]', '[[voice:7://x.test/a]]', '[[voice:x:https://a.test/b]]', 'say [[voice:7:https://a.test/b]]', '[[voice:7:https://a.test/messages/voice-1.m4a]]',
+    '[[voice:7:https://cdn.letsnavi.com.a.test/messages/voice-1.m4a]]', '[[voice:7:https://cdn.letsnavi.com/messages/voice-/../../x]]', '[[voice:7:/api/auth/logout]]', null]) assert.equal(V.parse(bad), null, String(bad));
   const h = V.bubble({ secs: 65, url: 'https://a.test/"><img>' });
   assert.ok(!h.includes('"><img>') && h.includes('1:05') && h.includes('aria-label="Play voice message"'));
 });

@@ -84,10 +84,12 @@
     const p = audio.play(); if (p && p.catch) p.catch(failed);
   }
 
-  /* ---- A voice message in a conversation: "[[voice:SECONDS:ADDRESS]]", written by the server */
+  /* ---- A voice message in a conversation: "[[voice:SECONDS:ADDRESS]]", written by the server. Anyone can type the same words, so only a
+     recording in our own storage counts: playing one from somewhere else would show that place the listener's internet address. */
+  const OURS = /^(?:https:\/\/cdn\.letsnavi\.com\/messages\/voice-|\/api\/conversations\/)[\w\-./?=&%]+$/;
   function parse(text) {
     const m = typeof text === 'string' && text.match(/^\[\[voice:(\d{1,4}):([^\]\s]+)\]\]$/);
-    return m && /^(https:\/\/|\/(?!\/))/.test(m[2]) ? { secs: +m[1], url: m[2] } : null;
+    return m && OURS.test(m[2]) && !m[2].includes('..') ? { secs: +m[1], url: m[2] } : null;
   }
   const bubble = v => `<div class="nvv-play" data-voice="${esc(v.url)}" data-secs="${v.secs}"><button type="button" data-vplay aria-label="Play voice message">${PLAY}</button><div class="nvv-wave" aria-hidden="true">${barsHtml(seeded(v.url))}</div><span class="nvv-t">${fmt(v.secs)}</span></div>`;
   function tapped(target, onFail) {
