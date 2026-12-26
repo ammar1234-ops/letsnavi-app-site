@@ -316,12 +316,31 @@
   }
   let quiet = 0, uid = null, syncing = null;
   const writeLocal = list => { quiet++; try { rawSet.call(localStorage, SKEY, JSON.stringify(list.slice(0, MAX))); } catch (e) {} finally { quiet--; } };
+  /* A pin of the app's own files, and an event, was saved by its name alone, so it stayed on this phone and was gone after signing out
+     (LETSNAVI REVIEW s06-06, 26 Dec 2026). Its record id is looked up here: a place keeps it in the list, an event's is returned with its key.
+     A pin with no id, or of a city that is not loaded yet, stays as it is and is looked up again at the next look. */
+  const pinOf = (list, key, e) => (list && list.features || []).find(f => { const p = f.properties; return p[key] === e.name && p.m === e.m && (key === 'n' || p.s === e.at) && S().same({ name: e.name, xy: f.geometry.coordinates }, { name: e.name, xy: e.xy }); });
+  const lacksId = e => !(e.db && UUID.test(e.db)) && !!(e.m && e.xy);
+  async function giveIds() {
+    const found = [];
+    await Promise.all(local().filter(e => !e.at && lacksId(e)).map(async e => {
+      const f = pinOf(window.NAVI_PLACES, 'n', e), id = f && window.NAVI_LISTING ? await NAVI_LISTING.idOf(f.properties).catch(() => null) : null;
+      if (id && UUID.test(id)) found.push([e, String(id)]);
+    }));
+    if (!found.length) return;
+    const list = local(); // read anew: the person may have saved or removed something meanwhile
+    for (const e of list) { const hit = lacksId(e) && !e.at && found.find(([x]) => S().same(x, e)); if (hit) e.db = hit[1]; }
+    writeLocal(list);
+  }
+  const eventIds = list => { const ids = new Map(); for (const e of list) { const f = e.at && lacksId(e) ? pinOf(window.NAVI_EVENTS, 't', e) : null, id = f && f.properties.ev; if (id && UUID.test(id)) ids.set(String(id).toLowerCase(), evKey(e)); } return ids; };
+  let again = false;
   async function syncSaves() {
     if (!signedIn() || !S()) return null;
-    if (syncing) return syncing;
+    if (syncing) { again = true; return syncing; }
     syncing = (async () => {
       if (!uid) { const r = await loadMe(); if (r.status === 401) return null; uid = me && me.id; }
       if (!uid) return null;
+      await giveIds();
       const r = await api('/api/saves'); if (r.status !== 200 || !r.j || !Array.isArray(r.j.items)) return null;
       let prev = null; try { prev = JSON.parse(rawGet.call(localStorage, SYNC) || 'null'); } catch (e) {}
       const st = syncState(uid), was = new Set(st.places), items = r.j.items, same = S().same;
@@ -338,7 +357,7 @@
       // removed on another device since this browser last looked: removed here too
       list = list.filter(e => { const id = idOf(e); return !(id && was.has(id) && !remote.has(id)); });
       for (const [id, k] of Object.entries(st.events)) if (!remoteEv.has(id)) { list = list.filter(e => !(e.at && evKey(e) === k)); delete st.events[id]; }
-      const here = new Set(list.map(idOf).filter(Boolean)), gone = new Set(st.gone.filter(id => !here.has(id)));
+      const here = new Set(list.map(idOf).filter(Boolean)), evHere = eventIds(list), gone = new Set(st.gone.filter(id => !here.has(id) && !evHere.has(id)));
       // on this browser only: sent to the account (the first sign in sends them all, once)
       const sent = [...here].filter(id => !remote.has(id)), dropped = [...gone].filter(id => remote.has(id) || remoteEv.has(id));
       // on the account only: brought in, unless the person removed it here
@@ -348,20 +367,28 @@
         if (!twin) { if (!fresh.some(o => same(o, e))) fresh.push(e); } else if (e.db && !twin.db) twin.db = e.db; // the same place without its id: now it can leave the account too
       };
       for (const [id, item] of remote) { if (here.has(id) || gone.has(id)) continue; const e = entryOf(item); if (e) bring(e); }
-      for (const [id, item] of remoteEv) { if (gone.has(id)) continue; const e = entryOf(item); if (!e) continue; st.events[id] = evKey(e); bring(e); }
+      for (const [id, item] of remoteEv) { if (gone.has(id)) continue; if (evHere.has(id)) st.events[id] = evHere.get(id); if (list.some(e => e.at && evKey(e) === st.events[id])) continue; const e = entryOf(item); if (!e) continue; st.events[id] = evKey(e); bring(e); }
+      // events saved on this phone only. One the account already has under another date of the same show is not sent twice
+      const kept = new Set(Object.values(st.events)), sentEv = [...evHere].filter(([id, k]) => !remoteEv.has(id) && !kept.has(k));
       list = [...list, ...fresh];
       writeLocal(list);
       st.places = [...remote.keys()].filter(id => !gone.has(id)); st.sent = sent; st.gone = dropped; delete st.cap; putState(st);
-      await Promise.all([...sent.map(sendSave), ...dropped.map(sendGone)]);
+      await Promise.all([...sent.map(sendSave), ...sentEv.map(sendEvent), ...dropped.map(sendGone)]);
       redrawProfile();
-      return { sent: sent.length, added: fresh.length, removed: dropped.length };
+      return { sent: sent.length + sentEv.length, added: fresh.length, removed: dropped.length };
     })();
-    try { return await syncing; } finally { syncing = null; }
+    try { return await syncing; } finally { syncing = null; if (again) { again = false; syncSaves(); } }
   }
   // An answer that does not come, or says no, leaves the id in `sent` or `gone`, and the next start tries again.
   async function sendSave(id) {
     const r = await api('/api/saves', 'POST', { navi_id: id, kind: 'place', intent: 'saved' });
     if (ok(r.status)) change(s => { s.sent = minus(s.sent, id); if (!s.gone.includes(id)) s.places = plus(s.places, id); });
+  }
+  async function sendEvent([id, k]) {
+    const r = await api('/api/saves', 'POST', { navi_id: id, kind: 'event', intent: 'saved' });
+    if (!ok(r.status)) return;
+    if (local().some(e => e.at && evKey(e) === k)) change(s => { s.events[id] = k; s.gone = minus(s.gone, id); });
+    else { change(s => { s.gone = plus(s.gone, id); }); await sendGone(id); } // unsaved while it was on its way
   }
   async function sendGone(id) {
     const r = await api('/api/saves/' + encodeURIComponent(id), 'DELETE');
@@ -380,7 +407,7 @@
       for (const [id, k] of Object.entries(s.events)) if (A.some(e => e.at && evKey(e) === k) && !B.some(e => e.at && evKey(e) === k)) { out.push(id); delete s.events[id]; }
       for (const id of out) { s.gone = plus(s.gone, id); s.sent = minus(s.sent, id); s.places = minus(s.places, id); }
     });
-    if (live) { saved.forEach(sendSave); out.forEach(sendGone); }
+    if (live) { saved.forEach(sendSave); out.forEach(sendGone); if (B.length > A.length && B.some(e => lacksId(e) && !A.some(o => S().same(o, e)))) syncSaves(); }
   }
   /* The page writes these keys in many places; watching the writes is the one hook that sees them all. Only these keys. */
   Storage.prototype.setItem = function (k, v) {
@@ -585,6 +612,7 @@
   watchSignin();
   fromLink(); window.addEventListener('hashchange', fromLink);
   if (signedIn()) setTimeout(() => { syncSaves(); }, 1500);
+  window.addEventListener('navi:places', () => { if (signedIn() && local().some(e => !e.at && lacksId(e))) syncSaves(); }); // the other cities' pins are in now
 
   window.NAVI_ACCOUNT_MORE = { forgot, syncSaves, accountPlans, openPlan, verify, phone, nearestMarket };
 })();

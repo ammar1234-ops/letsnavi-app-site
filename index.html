@@ -3919,7 +3919,7 @@ function eventHeatData(rows,selected,all,market){
 const EVENTS_EVERY=600000,EVENTS_AGAIN=30000,EVENTS_WAIT=12000,eventsDue={};
 let eventRequest=null;
 function eventFeature(r,m){
-  const p={t:r.title,c:r.primary_category||'Entertainment',m,s:r.start_at,v:r.venue_name||'',im:r.image_url||''},cost=parseFloat((/[\d.]+/.exec(r.price_text||'')||[])[0]);
+  const p={t:r.title,c:r.primary_category||'Entertainment',m,s:r.start_at,v:r.venue_name||'',im:r.image_url||'',ev:r.id},cost=parseFloat((/[\d.]+/.exec(r.price_text||'')||[])[0]);
   if(r.end_at)p.e=r.end_at;if(r.ticket_url)p.tk=1;
   if(cost>0)p.p=cost;else if(/^free$/i.test(r.price_text||''))p.p=0; // "From $0" is a price nobody gave, not a free show
   return {type:'Feature',geometry:{type:'Point',coordinates:[r.longitude,r.latitude]},properties:p};
@@ -4938,7 +4938,7 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="host.js?v=20261224-badges1"></script>
 <script src="door_core.js?v=0a7a0853"></script>
 <script src="door.js?v=20261224-sweep1"></script>
-<script src="account_more.js?v=20261226-ask1"></script>
+<script src="account_more.js?v=20261226-saves2"></script>
 <script src="planet.js?v=20261224-sweep1"></script>
 <script src="postcard.js?v=20261226-ask1"></script>
 <script src="passport.js?v=20261224-sweep1"></script>

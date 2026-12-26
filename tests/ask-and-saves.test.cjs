@@ -45,7 +45,7 @@ function phone(saved, state, account, { signed = true, net = () => 204 } = {}) {
   ctx.window = ctx; vm.createContext(ctx);
   // a new start of the app: the same store and account, the page read anew
   vm.runInContext(read('saved_core.js'), ctx); vm.runInContext(read('account_more.js'), ctx);
-  return { kept, calls, acc, sync: () => ctx.NAVI_ACCOUNT_MORE.syncSaves(), list: () => JSON.parse(kept['atlas.saved'] || '[]'), state: () => JSON.parse(kept['atlas.saved.account']),
+  return { kept, calls, acc, ctx, sync: () => ctx.NAVI_ACCOUNT_MORE.syncSaves(), list: () => JSON.parse(kept['atlas.saved'] || '[]'), state: () => JSON.parse(kept['atlas.saved.account']),
     toggle: (e, on) => ctx.NAVI_SAVED.toggle(localStorage, e, on), has: (n, m, at) => ctx.NAVI_SAVED.has(localStorage, n, m, at), dels: () => calls.filter(c => c.startsWith('DELETE')) };
 }
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -133,4 +133,49 @@ test('a saved event stays until the person removes it', async () => {
   const x = phone([], null, [{ navi_id: id(50), kind: 'event', record: { title: 'Concert', starts_local: '2026-12-31T20:00' } }]); await x.sync();
   x.kept['atlas.saved'] = '[]'; await x.sync(); assert.equal(x.list().length, 1); assert.deepEqual(x.dels(), []);
   x.toggle({ name: 'Concert', at: '2026-12-31T20:00' }, false); await settle(); await x.sync(); assert.equal(x.acc.size, 0); assert.equal(x.list().length, 0);
+});
+
+// the map's own pins: `i` finds a place's id in its city's file (listing.js idOf); an event carries its own
+const pins = (x, { places: pl = [], events = [], slow } = {}) => {
+  x.ctx.NAVI_PLACES = { features: pl.map(([n, no, xy]) => ({ geometry: { coordinates: xy }, properties: { n, m: 'houston-tx', i: no } })) };
+  x.ctx.NAVI_EVENTS = { features: events.map(([t, no, s]) => ({ geometry: { coordinates: [-95.36, 29.76] }, properties: { t, m: 'houston-tx', s, ev: no && id(no) } })) };
+  x.ctx.NAVI_LISTING = { idOf: async p => { if (slow) await slow; return p.i == null ? null : id(p.i); } };
+  return x;
+};
+const pin = (name, xy = [-95.36, 29.76], at) => ({ name, m: 'houston-tx', xy, ...(at ? { at } : {}) });
+
+test('a map pin saved by its name goes to the account with its id, at once and from an older list, and never twice', async () => {
+  const x = pins(phone([pin('Old Cafe')], null, []), { places: [['Old Cafe', 1, [-95.36, 29.76]], ['New Cafe', 2, [-95.36, 29.76]], ['No Id', null, [-95.36, 29.76]]] });
+  await x.sync(); assert.deepEqual([...x.acc.keys()], [id(1)]);
+  x.toggle(pin('New Cafe'), true); await settle(); assert.equal(x.acc.has(id(2)), true);
+  x.toggle(pin('No Id'), true); await settle(); await x.sync(); await x.sync();
+  assert.equal(x.list().length, 3); assert.equal(x.acc.size, 2); assert.equal(x.calls.filter(c => c.startsWith('POST')).length, 2);
+  assert.equal(x.has('New Cafe', 'houston-tx', { xy: [-95.36, 29.76] }), true);
+  x.toggle(pin('New Cafe'), false); await settle(); assert.equal(x.acc.has(id(2)), false); assert.deepEqual(x.dels(), [`DELETE /api/saves/${id(2)}`]);
+});
+
+test('two branches of a chain each get their own id', async () => {
+  const x = pins(phone([pin('Taco Stand'), pin('Taco Stand', [-95.41, 29.74])], null, []), { places: [['Taco Stand', 1, [-95.36, 29.76]], ['Taco Stand', 2, [-95.41, 29.74]]] });
+  await x.sync(); assert.deepEqual(x.list().map(e => e.db), [id(1), id(2)]); assert.equal(x.acc.size, 2);
+});
+
+test('a place removed while its id was being looked up stays removed', async () => {
+  let go; const x = pins(phone([pin('Old Cafe')], null, []), { places: [['Old Cafe', 1, [-95.36, 29.76]]], slow: new Promise(r => { go = r; }) });
+  const run = x.sync(); await settle(); x.toggle(pin('Old Cafe'), false); go(); await run; await settle(); await x.sync();
+  assert.equal(x.list().length, 0); assert.equal(x.acc.size, 0);
+});
+
+test('a saved event goes to the account once, comes off it when removed, and can be saved again', async () => {
+  const at = '2026-12-31T20:00:00-06:00', e = pin('Concert', undefined, at), x = pins(phone([], null, []), { events: [['Concert', 50, at]] });
+  await x.sync(); x.toggle(e, true); await settle(); await x.sync(); await x.sync();
+  assert.equal(x.acc.get(id(50)).kind, 'event'); assert.equal(x.calls.filter(c => c.startsWith('POST')).length, 1);
+  x.toggle(e, false); await settle(); await x.sync(); assert.equal(x.acc.size, 0); assert.equal(x.list().length, 0);
+  x.toggle(e, true); await settle(); await x.sync(); assert.equal(x.acc.has(id(50)), true); assert.equal(x.list().length, 1);
+});
+
+test('an event the account did not take is sent again, and one removed on another phone does not come back', async () => {
+  let up = false; const at = '2026-12-31T20:00:00-06:00', x = pins(phone([pin('Concert', undefined, at)], null, [], { net: () => up ? 204 : 500 }), { events: [['Concert', 50, at]] });
+  await x.sync(); assert.equal(x.acc.size, 0); assert.equal(x.list().length, 1);
+  up = true; await x.sync(); assert.equal(x.acc.size, 1);
+  x.acc.clear(); await x.sync(); await x.sync(); assert.equal(x.list().length, 0); assert.equal(x.acc.size, 0);
 });
