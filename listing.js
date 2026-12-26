@@ -180,6 +180,7 @@ async function profile(p,xy,d,scene,onClose){
   if(!sh){sh=document.createElement('section');sh.id='pfSheet';sh.className='pfsheet';sh.setAttribute('aria-label','Listing');document.body.appendChild(sh);}
   clearTimeout(sh._hide);sh._onClose=onClose||null; // reopened mid-close: the old close must not hide the new sheet
   const ph=photosOf(p,d),st=p.t?null:openState(d,p.m),kind=p.t?`${p.c} · Event`:(d.pt&&!/[._]/.test(d.pt)?d.pt:p.c),name=p.t||p.n;
+  const ent=savedEntry(p,xy,name),saved=isSaved(name,p.m,savedAt(ent));
   const facts=(d.f||[]).slice(0,6),dishes=(d.d||[]).slice(0,6),fe=(d.fe||[]);
   sh.innerHTML=`
     <header class="pfhead"><button class="iconbtn" id="pfBack" aria-label="Back to the listing on the map"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -189,7 +190,7 @@ async function profile(p,xy,d,scene,onClose){
       <div class="pfmeta">${p.ra?`<span class="stars">★ ${esc(p.ra)}</span>`:''}${p.r?`<span>${(+p.r).toLocaleString()} reviews</span>`:''}${d.pl?`<span>${PRICE(d.pl)}</span>`:''}</div>
       ${st?`<div class="pfopen ${st.open?'ok':''}">${esc(st.text)}</div>`:''}<div class="pfopen pfaddr" hidden></div>
       ${scene?'<canvas class="pfscene" id="pfScene" aria-hidden="true"></canvas>':''}
-      <div class="pfbtns"><button data-a="save" class="lsave" data-sname="${esc(name)}" data-sm="${esc(p.m||'')}" aria-pressed="${isSaved(name,p.m)}" aria-label="${saveLabel(isSaved(name,p.m))}" title="${saveLabel(isSaved(name,p.m))}">${saveIcon(isSaved(name,p.m))}</button></div>
+      <div class="pfbtns"><button data-a="save" class="lsave" data-sname="${esc(name)}" data-sm="${esc(p.m||'')}" ${savedData(ent)} aria-pressed="${saved}" aria-label="${saveLabel(saved)}" title="${saveLabel(saved)}">${saveIcon(saved)}</button></div>
       ${dishes.length?`<div class="pfsec"><div class="pflab">People like</div>${dishes.map(([n,c])=>`<div class="lprow"><span>${esc(n)}</span><em>${c} reviewer${c===1?'':'s'}</em></div>`).join('')}</div>`:''}
       ${facts.length?`<div class="pfsec"><div class="pflab">What people say</div>${facts.map(f=>`<div class="lprow"><span>${esc(factLine(f))}</span><em>${f[2]} review${f[2]===1?'':'s'}</em></div>`).join('')}</div>`:''}
       ${!p.t?`<div class="pfsec"><div class="pflab">Hours</div>${hoursTable(d,p.m)}</div>`:''}
@@ -210,7 +211,7 @@ async function profile(p,xy,d,scene,onClose){
   fillSheet(contactNow(p));
   if(!contactNow(p)&&!p.t)contact(p).then(c=>{if(c&&sh.querySelector('.pfbody')===body)fillSheet(c);});
   sh.querySelector('.pfbtns').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;
-    if(b.dataset.a==='save')toggleSaved(savedEntry(p,xy,name)); // the card under this page follows (critic M5)
+    if(b.dataset.a==='save')toggleSaved(ent); // the card under this page follows (critic M5)
   });
 }
 function closeProfile(){const sh=$('pfSheet');if(!sh||sh.hidden||!document.body.classList.contains('pfopen'))return;sh.classList.remove('on');document.body.classList.remove('pfopen');sh._hide=setTimeout(()=>{sh.hidden=true;},260);

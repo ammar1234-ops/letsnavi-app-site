@@ -284,14 +284,22 @@
   const rawGet = Storage.prototype.getItem, rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
   const local = () => { try { return S() ? S().read(localStorage) : []; } catch (e) { return []; } };
   const readList = raw => { try { return S() ? S().read({ getItem: () => raw }) : []; } catch (e) { return []; } };
-  /* What this browser last knew was on the account: {uid, places: [ids], events: {id: "name|city"}}, so a save removed in one place
-     is removed in the other rather than brought back. */
+  /* What this browser knows of the account {uid, places: [ids], sent: [ids], gone: [ids], events: {id: "name|city"}}:
+     places  were on the account when last asked, so one missing there now was removed on another device and goes from this list too;
+     sent    were saved here and the account has not said yes yet, so they are sent again;
+     gone    were removed here BY THE PERSON, kept until the account has deleted them.
+     The account loses a save only through `gone`. A place that is merely missing from this list (the list was cut at 100 until
+     26 December 2026, a full or cleared store, a place that came without details) is brought back, never deleted. */
   function syncState(u) {
     let s = null; try { s = JSON.parse(rawGet.call(localStorage, SYNC) || 'null'); } catch (e) {}
-    if (!s || s.uid !== u) s = { uid: u, places: [], events: {} };
-    if (!Array.isArray(s.places)) s.places = []; if (!s.events || typeof s.events !== 'object') s.events = {};
+    if (!s || typeof s !== 'object' || (u && s.uid !== u)) s = { uid: u };
+    for (const k of ['places', 'sent', 'gone']) if (!Array.isArray(s[k])) s[k] = [];
+    if (!s.events || typeof s.events !== 'object') s.events = {};
     return s;
   }
+  // every change reads the state anew, so an answer that comes late never undoes what the person did meanwhile
+  const change = fn => { const s = syncState(uid); fn(s); putState(s); return s; };
+  const plus = (l, id) => l.includes(id) ? l : [...l, id], minus = (l, id) => l.filter(x => x !== id);
   const putState = s => { try { rawSet.call(localStorage, SYNC, JSON.stringify(s)); } catch (e) {} };
   const evKey = e => `${e.name}|${e.m || ''}`;
   function nearestMarket(lat, lng) {
@@ -306,8 +314,6 @@
     if (item.kind === 'event') { if (r.starts_local) e.at = String(r.starts_local); } else e.db = String(item.navi_id);
     return e;
   }
-  /* Until 26 December 2026 this list stopped at 100. What fell off its end looked like a place the person had removed, and the next
-     start deleted it from the account. A list that was full says nothing about what is missing from it: `cap` is the size it was kept at. */
   let quiet = 0, uid = null, syncing = null;
   const writeLocal = list => { quiet++; try { rawSet.call(localStorage, SKEY, JSON.stringify(list.slice(0, MAX))); } catch (e) {} finally { quiet--; } };
   async function syncSaves() {
@@ -319,55 +325,62 @@
       const r = await api('/api/saves'); if (r.status !== 200 || !r.j || !Array.isArray(r.j.items)) return null;
       let prev = null; try { prev = JSON.parse(rawGet.call(localStorage, SYNC) || 'null'); } catch (e) {}
       const st = syncState(uid), was = new Set(st.places), items = r.j.items, same = S().same;
-      const remote = new Map(items.filter(i => i.kind === 'place').map(i => [String(i.navi_id).toLowerCase(), i]));
-      const remoteEv = new Map(items.filter(i => i.kind === 'event').map(i => [String(i.navi_id).toLowerCase(), i]));
-      let list = local(); const full = list.length >= (st.cap || 100);
+      const key = i => String(i.navi_id).toLowerCase(), idOf = e => { const id = e.db && e.db.toLowerCase(); return id && UUID.test(id) ? id : ''; };
+      const remote = new Map(items.filter(i => i.kind === 'place').map(i => [key(i), i]));
+      const remoteEv = new Map(items.filter(i => i.kind === 'event').map(i => [key(i), i]));
+      let list = local();
       // AT-05 (5 Dec 2026, V3): saves this browser still holds from another account (its session ran out, nobody signed out) are
       // that account's: they are dropped here, never sent to the account signing in now
-      if (prev && prev.uid && prev.uid !== uid && Array.isArray(prev.places)) {
-        const old = new Set(prev.places.map(x => String(x).toLowerCase()));
-        list = list.filter(e => !(e.db && old.has(e.db.toLowerCase())));
+      if (prev && prev.uid && prev.uid !== uid) {
+        const old = new Set([...(prev.places || []), ...(prev.sent || [])].map(x => String(x).toLowerCase()));
+        list = list.filter(e => !old.has(idOf(e)));
       }
-      const sent = [], dropped = [];
       // removed on another device since this browser last looked: removed here too
-      list = list.filter(e => { const id = e.db && e.db.toLowerCase(); return !(id && UUID.test(id) && was.has(id) && !remote.has(id)); });
-      for (const [id, key] of Object.entries(st.events)) if (!remoteEv.has(id)) { list = list.filter(e => !(e.at && evKey(e) === key)); delete st.events[id]; }
+      list = list.filter(e => { const id = idOf(e); return !(id && was.has(id) && !remote.has(id)); });
+      for (const [id, k] of Object.entries(st.events)) if (!remoteEv.has(id)) { list = list.filter(e => !(e.at && evKey(e) === k)); delete st.events[id]; }
+      const here = new Set(list.map(idOf).filter(Boolean)), gone = new Set(st.gone.filter(id => !here.has(id)));
       // on this browser only: sent to the account (the first sign in sends them all, once)
-      for (const e of list) { const id = e.db && e.db.toLowerCase(); if (id && UUID.test(id) && !remote.has(id) && !was.has(id)) sent.push(id); }
-      // on the account only: brought in, unless this browser removed it while signed out, which then leaves the account too
+      const sent = [...here].filter(id => !remote.has(id)), dropped = [...gone].filter(id => remote.has(id) || remoteEv.has(id));
+      // on the account only: brought in, unless the person removed it here
       const fresh = [];
-      for (const [id, item] of remote) {
-        if (list.some(e => e.db && e.db.toLowerCase() === id)) continue;
-        if (was.has(id) && !full) { dropped.push(id); continue; }
-        const e = entryOf(item); if (e && !list.some(o => same(o, e)) && !fresh.some(o => same(o, e))) fresh.push(e);
-      }
-      for (const [id, item] of remoteEv) {
-        if (st.events[id]) continue; // known: kept or removed here already
-        const e = entryOf(item); if (!e) continue; st.events[id] = evKey(e);
-        if (!list.some(o => same(o, e)) && !fresh.some(o => same(o, e))) fresh.push(e);
-      }
+      const bring = e => {
+        const twin = list.find(o => same(o, e));
+        if (!twin) { if (!fresh.some(o => same(o, e))) fresh.push(e); } else if (e.db && !twin.db) twin.db = e.db; // the same place without its id: now it can leave the account too
+      };
+      for (const [id, item] of remote) { if (here.has(id) || gone.has(id)) continue; const e = entryOf(item); if (e) bring(e); }
+      for (const [id, item] of remoteEv) { if (gone.has(id)) continue; const e = entryOf(item); if (!e) continue; st.events[id] = evKey(e); bring(e); }
       list = [...list, ...fresh];
       writeLocal(list);
-      await Promise.all(sent.map(id => api('/api/saves', 'POST', { navi_id: id, kind: 'place', intent: 'saved' })));
-      await Promise.all(dropped.map(id => api('/api/saves/' + encodeURIComponent(id), 'DELETE')));
-      const now = new Set([...remote.keys(), ...sent]); dropped.forEach(id => now.delete(id));
-      st.places = [...now]; st.cap = MAX; putState(st);
+      st.places = [...remote.keys()].filter(id => !gone.has(id)); st.sent = sent; st.gone = dropped; delete st.cap; putState(st);
+      await Promise.all([...sent.map(sendSave), ...dropped.map(sendGone)]);
       redrawProfile();
       return { sent: sent.length, added: fresh.length, removed: dropped.length };
     })();
     try { return await syncing; } finally { syncing = null; }
   }
-  /* One save or unsave while signed in goes to the account as it happens. */
+  // An answer that does not come, or says no, leaves the id in `sent` or `gone`, and the next start tries again.
+  async function sendSave(id) {
+    const r = await api('/api/saves', 'POST', { navi_id: id, kind: 'place', intent: 'saved' });
+    if (ok(r.status)) change(s => { s.sent = minus(s.sent, id); if (!s.gone.includes(id)) s.places = plus(s.places, id); });
+  }
+  async function sendGone(id) {
+    const r = await api('/api/saves/' + encodeURIComponent(id), 'DELETE');
+    if (ok(r.status) || r.status === 404) change(s => { s.gone = minus(s.gone, id); });
+  }
+  /* One save or unsave goes to the account as it happens. A removal made while nobody is signed in, or before this start's first
+     look at the account, is written down and made at the next look. */
   function onSavedWrite(before, after) {
-    if (quiet || !signedIn() || !uid) return;
-    const A = readList(before), B = readList(after), st = syncState(uid);
+    if (quiet) return;
+    const A = readList(before), B = readList(after), live = signedIn() && !!uid;
     const ids = l => new Set(l.map(e => e.db && e.db.toLowerCase()).filter(id => id && UUID.test(id)));
-    const a = ids(A), b = ids(B);
-    for (const id of b) if (!a.has(id)) { api('/api/saves', 'POST', { navi_id: id, kind: 'place', intent: 'saved' }); if (!st.places.includes(id)) st.places.push(id); }
-    if (B.length < MAX) for (const id of a) if (!b.has(id)) { api('/api/saves/' + encodeURIComponent(id), 'DELETE'); st.places = st.places.filter(x => x !== id); }
-    // an event that came from the account, unsaved here
-    for (const [id, key] of Object.entries(st.events)) if (A.some(e => e.at && evKey(e) === key) && !B.some(e => e.at && evKey(e) === key)) api('/api/saves/' + encodeURIComponent(id), 'DELETE');
-    putState(st);
+    const a = ids(A), b = ids(B), saved = [...b].filter(id => !a.has(id)), out = B.length < MAX ? [...a].filter(id => !b.has(id)) : [];
+    change(s => {
+      for (const id of saved) { s.gone = minus(s.gone, id); if (live) s.sent = plus(s.sent, id); }
+      // an event that came from the account, unsaved here
+      for (const [id, k] of Object.entries(s.events)) if (A.some(e => e.at && evKey(e) === k) && !B.some(e => e.at && evKey(e) === k)) { out.push(id); delete s.events[id]; }
+      for (const id of out) { s.gone = plus(s.gone, id); s.sent = minus(s.sent, id); s.places = minus(s.places, id); }
+    });
+    if (live) { saved.forEach(sendSave); out.forEach(sendGone); }
   }
   /* The page writes these keys in many places; watching the writes is the one hook that sees them all. Only these keys. */
   Storage.prototype.setItem = function (k, v) {

@@ -3576,7 +3576,7 @@ function endTour(how={}){
   $('cbCard').onclick=e=>{const b=e.target.closest('[data-tp]');if(!b)return;
     if(b.dataset.tp==='no'){cbHide('plan');return;}
     const keep=stops.map(f=>({...savedEntry(f.properties,f.geometry.coordinates),m:f.properties.m||m}));
-    try{NAVI_SAVED.add(localStorage,keep);}catch(x){}syncSaved();const kept=keep.every(x=>isSaved(x.name,x.m));cbHide('plan');
+    try{NAVI_SAVED.add(localStorage,keep);}catch(x){}syncSaved();const kept=keep.every(x=>isSaved(x.name,x.m,savedAt(x)));cbHide('plan');
     // the plan's interests are read from the city's places: wait for them (per-city data) before choosing
     // and the city's extra places (moreFor), so a tour stop from among them counts towards its interest; at most 3 s
     Promise.all([placesFor(m||cityOf()),Promise.race([moreFor(m||cityOf()),new Promise(w=>setTimeout(w,3000))])]).then(()=>{const ints=cityInts(m||cityOf()),kinds=[...new Set(stops.map(f=>f.properties.c))].filter(c=>ints.includes(c));
@@ -4442,25 +4442,28 @@ const saveIcon=on=>`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden=
 const saveLabel=on=>on?'Saved. Tap to remove':'Save';
 /* One saved list for every Save button (saved_core.js), kept in this browser. Every button showing the place
    follows a change, so See more and the card under it never disagree (critic M5). */
-function isSaved(name,m){try{return NAVI_SAVED.has(localStorage,name,m);}catch(e){return false;}}
+function isSaved(name,m,at){try{return NAVI_SAVED.has(localStorage,name,m,at);}catch(e){return false;}}
+/* What a Save button carries of its place, so that two branches of a chain are two places: its id and where it is. */
+const savedAt=e=>({db:e&&e.db,xy:e&&e.xy}),savedData=e=>`data-sat="${esc(JSON.stringify(savedAt(e)))}"`;
+const savedOf=b=>{try{return JSON.parse(b.dataset.sat||'{}');}catch(e){return {};}};
 /* The result is read back from the store: a private window or a full store can refuse the write, and then the
    button and the message say so instead of claiming a save (or a removal) that did not happen. */
 const NO_STORE='This browser is not letting Atlas keep saved places. A private window can do that.';
-function toggleSaved(entry,on){const want=on==null?!isSaved(entry.name,entry.m):!!on;
+function toggleSaved(entry,on){const want=on==null?!isSaved(entry.name,entry.m,savedAt(entry)):!!on;
   // Saving is for members (Ammar, 12 Dec 2026): a guest may look at everything, and saving a place asks for a free account first.
   if(want&&!(window.NAVI_AUTH&&NAVI_AUTH.signedIn())){toast('Create a free account to save places.');try{window.NAVI_SOCIAL&&NAVI_SOCIAL.needSignIn?NAVI_SOCIAL.needSignIn():window.NAVI_API&&NAVI_API.signin&&NAVI_API.signin();}catch(e){}syncSaved();return false;}
-  try{NAVI_SAVED.toggle(localStorage,entry,want);}catch(e){}const r=isSaved(entry.name,entry.m);syncSaved();
+  try{NAVI_SAVED.toggle(localStorage,entry,want);}catch(e){}const r=isSaved(entry.name,entry.m,savedAt(entry));syncSaved();
   try{if(r===want)window.NAVI_HAPTIC&&(r?window.NAVI_HAPTIC.notify('success'):window.NAVI_HAPTIC.impact('light'));}catch(e){}
   toast(r!==want?NO_STORE:r?`Saved ${entry.name}. Find it in Profile under Saved places.`:`Removed ${entry.name} from saved.`);return r;}
 function syncSaved(){
-  document.querySelectorAll('[data-sname]').forEach(b=>{const on=isSaved(b.dataset.sname,b.dataset.sm||null);
+  document.querySelectorAll('[data-sname]').forEach(b=>{const on=isSaved(b.dataset.sname,b.dataset.sm||null,savedOf(b));
     b.setAttribute('aria-pressed',on);b.innerHTML=saveIcon(on);b.setAttribute('aria-label',saveLabel(on));b.title=saveLabel(on);});
   if(window.PAGES&&PAGES.profile&&!$('pgProfile').hidden)PAGES.profile();
 }
 /* What a save keeps of a place: enough to open it again later from Profile, in any city. A database place keeps its id, so its card
    comes back with its profile (read-only /profile, never the paid open). */
 function savedEntry(p,xy,name){const e={name:name||p.t||p.n,m:p.m,xy,c:p.c,at:p.s};if(p.kind==='dbplace'&&p.id)e.db=String(p.id);return e;}
-window.isSaved=isSaved;window.toggleSaved=toggleSaved;window.savedEntry=savedEntry;
+window.isSaved=isSaved;window.toggleSaved=toggleSaved;window.savedEntry=savedEntry;window.savedAt=savedAt;window.savedData=savedData;
 function photosOf(p,d){const CDN='https://cdn.letsnavi.com/',ph=(d.ph||[]).map(x=>x[0].startsWith('http')?x[0]:CDN+x[0]);if(p.t&&p.im)ph.unshift(p.im);return ph;}
 /* What a listing card shows of a place: its photos, kind, area, rating line and hours. */
 function listingParts(p,d){
@@ -4495,15 +4498,15 @@ async function showListing(p,xy){
     if(st)bits.push(st.open?`<b>${esc(st.text)}</b>.`:`${esc(st.text)}.`);
     line=`<b>${esc(name)}</b>${area?`, ${esc(area)}`:''}. `+(bits.join(' ')||`${esc(kind)}${p.ra?`, rated ${p.ra}`:''}.`);}
   cbSay('listing',(p.m?title(nice(p.m)):'').toUpperCase(),line);setPlace({name,area});
-  const saved=isSaved(name,p.m);
+  const ent=savedEntry(p,xy,name),saved=isSaved(name,p.m,savedAt(ent));
   $('cbCard').innerHTML=`<div class="lcard">
     ${ph.length?`<div class="lph">${ph.map(u=>`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</div>`:''}
     <div class="lbody"><div class="lk${p.c||p.k?' g-'+groupOf(p.k||p.c):''}">${p.c||p.k?catGlyph(p.k||p.c):''}${esc(kind)}${area?' · '+esc(area):''}</div><div class="ln">${esc(name)}</div>${meta?`<div class="lm">${esc(meta)}</div>`:''}
       ${st?`<div class="ls ${st.open?'ok':''}">${esc(st.text)}</div>`:p.t?'':'<div class="ls">Hours not listed</div>'}
-      <div class="lbtns"><button data-l="dir">Directions</button><button data-l="save" class="lsave" data-sname="${esc(name)}" data-sm="${esc(p.m||'')}" aria-pressed="${saved}" aria-label="${saveLabel(saved)}" title="${saveLabel(saved)}">${saveIcon(saved)}</button></div></div></div>`;
+      <div class="lbtns"><button data-l="dir">Directions</button><button data-l="save" class="lsave" data-sname="${esc(name)}" data-sm="${esc(p.m||'')}" ${savedData(ent)} aria-pressed="${saved}" aria-label="${saveLabel(saved)}" title="${saveLabel(saved)}">${saveIcon(saved)}</button></div></div></div>`;
   $('cbCard').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;
     if(b.dataset.l==='dir')window.open(`https://www.google.com/maps/dir/?api=1&destination=${xy[1]},${xy[0]}`,'_blank','noopener');
-    else if(b.dataset.l==='save')toggleSaved(savedEntry(p,xy,name));
+    else if(b.dataset.l==='save')toggleSaved(ent);
     else{openAsk();naviMode('ask');askFromPanel(`Tell me about ${name}`);}};
 }
 showCard=showListing;
@@ -4903,9 +4906,9 @@ $('pfCity').addEventListener('change',async e=>{const box=e.target,m=box.value,w
 
 </script>
 <script src="concierge_core.js?v=0a7a0853"></script>
-<script src="navi_brain.js?v=20261225-place1"></script>
+<script src="navi_brain.js?v=20261226-ask1"></script>
 <script src="account_core.js?v=0a7a0853"></script>
-<script src="navi_api.js?v=20261225-place1"></script>
+<script src="navi_api.js?v=20261226-ask1"></script>
 <script src="people.js?v=20261224-sweep1"></script>
 <script src="keyboard.js?v=20261225-keys2"></script>
 <script src="voice.js?v=20261224-ours1"></script>
@@ -4942,7 +4945,7 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="weather.js?v=20261224-sweep1"></script>
 <script src="tonight.js?v=20261224-sweep1"></script>
 <script src="metro.js?v=20261224-metro1"></script>
-<script src="listing.js?v=20261224-sweep1"></script>
+<script src="listing.js?v=20261226-ask1"></script>
 <script src="cardscene.js?v=20261225-keys2"></script>
 <script src="tiers.js?v=0a7a0853"></script>
 <script src="pin_look_core.js?v=0a7a0853"></script>
@@ -4951,7 +4954,7 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="dbpins.js?v=20261225-keys2"></script>
 <script src="satellite.js?v=20261224-photos2"></script>
 <script src="sun.js?v=0a7a0853"></script>
-<script src="concierge.js?v=20261225-keys2"></script>
+<script src="concierge.js?v=20261226-ask1"></script>
 <script src="concierge_controls_core.js?v=0a7a0853"></script>
 <script src="concierge_controls.js?v=20261224-keys1"></script>
 <script src="constraint_chips.js?v=20261226-ask1"></script>

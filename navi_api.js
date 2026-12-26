@@ -459,14 +459,14 @@ function card(s,n,nearSent){
   if(nearSent&&r.distance_km!=null)chips.push(`${dist(r.distance_km)} from you`);
   if(r.transit_stop&&r.transit_walk_minutes!=null)chips.push(`${r.transit_walk_minutes} min walk from ${r.transit_stop}`);
   const why=s.it.reason||r.description||'';
-  const sn=p.t||p.n||r.title,saved=isSaved(sn,p.m); // the map's own name, so this card and the map's card agree
+  const sn=p.t||p.n||r.title,ent=savedEntry(p,s.xy,sn),saved=isSaved(sn,p.m,savedAt(ent)); // the map's own name, so this card and the map's card agree
   const ref=typeof p.pid==='number'?`data-pid="${p.pid}"`:p.kind==='dbplace'?`data-db="${esc(p.id)}"`:`data-p="${esc(JSON.stringify(p))}"`;
   return `<div class="nb-card" data-k="${esc(r.id)}" data-xy="${s.xy[0]},${s.xy[1]}" data-name="${esc(r.title)}" ${ref}>
     ${r.image_url?`<div class="nb-ph n1"><img src="${esc(r.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="NAVI_BRAIN._drop(this)">${r.image_credit?`<span class="nv-credit">${esc(r.image_credit)}</span>`:''}</div>`:''}
     <div class="nb-hd"><span class="nb-n">${n}</span><div><div class="lk">${esc(lk)}</div><div class="ln">${esc(r.title)}</div>${lm?`<div class="lm">${esc(lm)}</div>`:''}${st?`<div class="ls ${st.ok?'ok':''}">${esc(st.text)}</div>`:''}</div></div>
     ${chips.length?`<div class="nb-chips">${chips.map(c=>`<span class="nb-chip">${esc(c)}</span>`).join('')}</div>`:''}
     ${why?`<p class="nb-why">${esc(why)}</p>`:''}
-    <div class="nb-btns"><button class="nb-btn" data-nv="dir">Directions</button><button class="nb-btn lsave" data-nv="save" data-sname="${esc(sn)}" data-sm="${esc(p.m||'')}" aria-label="${saveLabel(saved)}" title="${saveLabel(saved)}" aria-pressed="${saved}">${saveIcon(saved)}</button><button class="nb-btn" data-nv="map">Show on map</button></div></div>`;
+    <div class="nb-btns"><button class="nb-btn" data-nv="dir">Directions</button><button class="nb-btn lsave" data-nv="save" data-sname="${esc(sn)}" data-sm="${esc(p.m||'')}" ${savedData(ent)} aria-label="${saveLabel(saved)}" title="${saveLabel(saved)}" aria-pressed="${saved}">${saveIcon(saved)}</button><button class="nb-btn" data-nv="map">Show on map</button></div></div>`;
 }
 /* The concierge page's card (concierge.js) for one record: the map's own card, with NAVI 1.0's reason and the distance it gave. */
 function ccOf(s,nearSent,D){
@@ -575,7 +575,7 @@ $('apLog').addEventListener('click',e=>{
   if(act==='dir')window.open('https://www.google.com/maps/dir/?api=1&destination='+xy[1]+','+xy[0],'_blank','noopener');
   else if(act==='save'){
     let p=null;if(c.dataset.pid!=null){const f=window.NAVI_PID[+c.dataset.pid];p=f&&f.properties;}else if(c.dataset.db&&window.NAVI_DBPINS)p=NAVI_DBPINS.get(c.dataset.db);if(!p){try{p=JSON.parse(c.dataset.p)}catch(x){}}
-    toggleSaved({...(p?savedEntry(p,xy):{}),name:b.dataset.sname||name,m:b.dataset.sm||(p&&p.m)});
+    toggleSaved({...(p?savedEntry(p,xy):{xy}),name:b.dataset.sname||name,m:b.dataset.sm||(p&&p.m)});
   }
   else if(act==='map'){
     let p=null;if(c.dataset.pid!=null){const f=window.NAVI_PID[+c.dataset.pid];p=f&&f.properties;}else if(c.dataset.db&&window.NAVI_DBPINS)p=NAVI_DBPINS.get(c.dataset.db);if(!p){try{p=JSON.parse(c.dataset.p)}catch(x){}}

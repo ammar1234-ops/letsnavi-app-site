@@ -17,8 +17,10 @@ function norm(x){
   if(x.db)e.db=String(x.db); // a database place's id, so its card opens again with its profile
   return e;
 }
-/* The same place: the same name, in the same city when both say a city. */
-const same=(a,b)=>a.name===b.name&&(!a.m||!b.m||a.m===b.m);
+/* The same place: the same id when both have one. Else the same name, in the same city when both say a city, and within 300 m when both
+   say where: two branches of a chain are two places, and taking one off the list never takes the other (26 December 2026). */
+const near=(p,q)=>Math.hypot(p[1]-q[1],(p[0]-q[0])*Math.cos(p[1]*Math.PI/180))*111320<300;
+const same=(a,b)=>a.db&&b.db?a.db.toLowerCase()===b.db.toLowerCase():a.name===b.name&&(!a.m||!b.m||a.m===b.m)&&(!a.xy||!b.xy||near(a.xy,b.xy));
 function read(store){
   let a=[];try{a=JSON.parse(store.getItem(KEY)||'[]');}catch(e){}
   if(!Array.isArray(a))return [];
@@ -27,7 +29,8 @@ function read(store){
   return out;
 }
 function write(store,list){try{store.setItem(KEY,JSON.stringify(list.slice(0,MAX)));}catch(e){}}
-const has=(store,name,m)=>read(store).some(o=>same(o,{name,m}));
+/* `at` is the rest of what a button knows of its place: {db, xy}. */
+const has=(store,name,m,at)=>{const e=norm({name,m,...at});return !!e&&read(store).some(o=>same(o,e));};
 /* Saves or removes one place; `on` forces a side. Returns whether it is saved now, read back from the store:
    a private window or a full store can refuse the write, and then the place is not saved. */
 function toggle(store,entry,on){

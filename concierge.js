@@ -285,12 +285,12 @@ function card(o){
   const rating=(r&&r.rating)||p.ra,reviews=(r&&r.review_count)||p.r;
   const meta=p.t||(r&&r.type==='event')?dot(o.when||(p.s?evWhen(p):''),r&&r.price_text||(p.p!=null?(p.p?'From $'+Math.round(p.p):'Free'):''),(p.tk||(r&&r.ticket_url))?'Tickets on sale':'')
     :[rating?`<span class="st">★</span> ${E(rating)}`:'',reviews?`${(+reviews).toLocaleString()} reviews`:'',E((r&&r.price_text)||PRICE(d.pl))].filter(Boolean).join(' · ');
-  const st=stateOf(p,d,r),saved=isSaved(name,p.m);
+  const st=stateOf(p,d,r),ent=savedEntry(p,o.xy,name),saved=isSaved(name,p.m,savedAt(ent));
   const link=r&&r.type!=='event'?` data-rid="${E(r.id||'')}"${r.website_url?` data-web="${E(r.website_url)}"`:''}${r.phone?` data-tel="${E(r.phone)}"`:''}`:'';
   return `<div class="cc-card g-${g}" ${refOf(p,o.xy,name)}${link}>${ph.length?`<div class="cc-ph">${imgs(ph)}</div>`:''}
     <div class="cc-cb"><div class="cc-kind">${p.k||p.c?catGlyph(p.k||p.c):''}${E(dot(kindText(p,d,r),area))}</div><div class="cc-name">${E(name)}</div>${meta?`<div class="cc-meta">${p.t?E(meta):meta}</div>`:''}
       ${st?`<div class="cc-state ${st.cls}">${E(st.text)}</div>`:''}${o.chips&&o.chips.length?`<div class="cc-chips">${o.chips.map(c=>`<span>${E(c)}</span>`).join('')}</div>`:''}${o.why?`<p class="cc-why">${o.whyHtml?o.why:E(o.why)}</p>`:''}
-      <div class="cc-row"><button class="cc-btn" data-cc="dir">${I.dir}Directions</button><button class="cc-btn ic" data-cc="save" data-sname="${E(name)}" data-sm="${E(p.m||'')}" aria-pressed="${saved}" aria-label="${saveLabel(saved)}" title="${saveLabel(saved)}">${saveIcon(saved)}</button><button class="cc-btn ic" data-cc="map" aria-label="Show on map" title="Show on map">${I.map}</button><button class="cc-btn txt" data-cc="more">See more</button></div></div></div>`;
+      <div class="cc-row"><button class="cc-btn" data-cc="dir">${I.dir}Directions</button><button class="cc-btn ic" data-cc="save" data-sname="${E(name)}" data-sm="${E(p.m||'')}" ${savedData(ent)} aria-pressed="${saved}" aria-label="${saveLabel(saved)}" title="${saveLabel(saved)}">${saveIcon(saved)}</button><button class="cc-btn ic" data-cc="map" aria-label="Show on map" title="Show on map">${I.map}</button><button class="cc-btn txt" data-cc="more">See more</button></div></div></div>`;
 }
 /* After three cards, the rest of a long answer as short rows: tap one for its full listing. */
 function row(o){

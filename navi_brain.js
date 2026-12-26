@@ -534,7 +534,7 @@ function placeCard(c,n,it,part,ctx){
     <div class="nb-hd"><span class="nb-n">${n}</span><div><div class="lk">${esc(kind)}${placeArea(p)?' \u00b7 '+esc(placeArea(p)):''}</div><div class="ln">${esc(p.n)}</div>${meta?`<div class="lm">${esc(meta)}</div>`:''}<div class="ls ${st&&st.open?'ok':''}">${st?esc(st.text):'Hours not listed'}</div></div></div>
     <div class="nb-chips">${part.budget||d.pl?priceChip(c,part.budget):''}<span class="nb-chip">${esc(dist(km))} ${from}</span>${c.trTo!=null&&ctxEvent(ctx)?`<span class="nb-chip">${c.trTo} min to the show</span>`:''}${c.trFrom!=null?`<span class="nb-chip">${c.trFrom} min from the show</span>`:''}</div>
     <p class="nb-why">${why(c,it,part,ctx)}</p>
-    <div class="nb-btns"><button class="nb-btn" data-nb="dir" data-id="${esc(c.id)}">Directions</button>${(()=>{const on=typeof isSaved==='function'&&isSaved(p.n,p.m),lab=on?'Saved. Tap to remove':'Save';return `<button class="nb-btn lsave" data-nb="save" data-id="${esc(c.id)}" data-sname="${esc(p.n)}" data-sm="${esc(p.m||'')}" aria-pressed="${on}" aria-label="${lab}" title="${lab}">${typeof saveIcon==='function'?saveIcon(on):'Save'}</button>`;})()}<button class="nb-btn" data-nb="map" data-id="${esc(c.id)}">Show on map</button></div></div>`;
+    <div class="nb-btns"><button class="nb-btn" data-nb="dir" data-id="${esc(c.id)}">Directions</button>${(()=>{const at={xy:c.xy},on=typeof isSaved==='function'&&isSaved(p.n,p.m,at),lab=on?'Saved. Tap to remove':'Save';return `<button class="nb-btn lsave" data-nb="save" data-id="${esc(c.id)}" data-sname="${esc(p.n)}" data-sm="${esc(p.m||'')}" ${typeof savedData==='function'?savedData(at):''} aria-pressed="${on}" aria-label="${lab}" title="${lab}">${typeof saveIcon==='function'?saveIcon(on):'Save'}</button>`;})()}<button class="nb-btn" data-nb="map" data-id="${esc(c.id)}">Show on map</button></div></div>`;
 }
 const ctxEvent=ctx=>ctx._event;
 function eventCard(g,n,it,ctx,earliest){
@@ -658,7 +658,7 @@ function css(){
   document.head.appendChild(s);
 }
 const SAVED='atlas.saved';
-function saveItem(x){let a=[];try{a=JSON.parse(localStorage.getItem(SAVED)||'[]')}catch(e){}a=a.filter(y=>y.id!==x.id);a.unshift(x);try{localStorage.setItem(SAVED,JSON.stringify(a.slice(0,50)))}catch(e){}}
+function saveItem(x){let a=[];try{a=JSON.parse(localStorage.getItem(SAVED)||'[]')}catch(e){}a=a.filter(y=>y.id!==x.id);a.unshift(x);try{localStorage.setItem(SAVED,JSON.stringify(a))}catch(e){}}
 /* Places on the part of the map in view that fit what was asked, by cuisine or by kind, best first: NAVI 1.0's answer
    checks them before saying nothing that fits is here (critic B1). Nothing is returned when the question names neither. */
 async function inView(q,view,m){
@@ -725,7 +725,7 @@ function render(box,it,res){
       map.flyTo({center:xy,zoom:16.2,pitch:60,bearing:map.getBearing(),padding:phone?{bottom:Math.round(innerHeight*0.35)}:{left:460},speed:0.9,essential:true});
       showCard(props,xy);}
     else if(act==='save'&&x){const s=x.place?{id:x.place.id,name:x.place.p.n,m:it.m,xy:x.place.xy}:{id:x.ev.id,name:x.ev.p.t,m:it.m,xy:x.ev.xy,at:x.ev.p.s};
-      if(typeof toggleSaved==='function'){b.dataset.sname=s.name;b.dataset.sm=s.m||'';toggleSaved({...s,c:x.place?x.place.p.c:x.ev.p.c});}
+      if(typeof toggleSaved==='function'){b.dataset.sname=s.name;b.dataset.sm=s.m||'';b.dataset.sat=JSON.stringify({xy:s.xy});toggleSaved({...s,c:x.place?x.place.p.c:x.ev.p.c});}
       else{saveItem(s);b.innerHTML=typeof saveIcon==='function'?saveIcon(true):'Saved';b.setAttribute('aria-label','Saved');b.setAttribute('aria-pressed','true');toast(`Saved ${s.name} in this browser.`);}}
     else if(act==='plan'&&res.plan){const day=dayOf(res,it);plan.ints=day.o.ints;plan.banned=new Set();plan.day=day;naviMode('plan');showDay(day);}
     else if(act==='saveplan'&&res.plan){const day=dayOf(res,it);savePlan(day);b.textContent='Saved ✓';b.setAttribute('aria-pressed','true');toast('Saved to your plans. Find it on Profile.');}

@@ -24,9 +24,10 @@ test('a full Premium note says who has to cancel at Apple', () => {
   assert.doesNotMatch(read('settings.js'), /Premium is cancelled/);
 });
 
-// the two real files, with a store and an account in memory
-function phone(saved, state, account) {
-  const kept = { 'atlas.signedin': '1', 'atlas.saved': JSON.stringify(saved) }, calls = [];
+// the two real files, with a store and an account in memory. `net` says what the account answers to a write; the account keeps what it takes.
+function phone(saved, state, account, { signed = true, net = () => 204 } = {}) {
+  const kept = { 'atlas.saved': JSON.stringify(saved) }, calls = [], acc = new Map(account.map(x => typeof x === 'number' ? [id(x), { navi_id: id(x), kind: 'place', record: { title: `Place ${x}` } }] : [x.navi_id, x]));
+  if (signed) kept['atlas.signedin'] = '1';
   if (state) kept['atlas.saved.account'] = JSON.stringify(state);
   class Storage { getItem(k) { return k in kept ? kept[k] : null; } setItem(k, v) { kept[k] = String(v); } removeItem(k) { delete kept[k]; } }
   const localStorage = new Storage(), nothing = () => {};
@@ -34,35 +35,102 @@ function phone(saved, state, account) {
   const fetch = async (p, o) => {
     const method = (o && o.method) || 'GET'; calls.push(`${method} ${p}`);
     if (p === '/api/auth/me') return { status: 200, json: async () => ({ id: 'me' }) };
-    if (p === '/api/saves' && method === 'GET') return { status: 200, json: async () => ({ items: account.map(n => ({ navi_id: id(n), kind: 'place', record: { title: `Place ${n}` } })) }) };
-    return { status: 204, json: async () => null };
+    if (p === '/api/saves' && method === 'GET') { const items = [...acc.values()]; return { status: 200, json: async () => ({ items }) }; }
+    const status = net(method, p);
+    if (status < 300 && method === 'POST') { const x = JSON.parse(o.body); acc.set(x.navi_id, { ...x, record: { title: 'Sent' } }); }
+    if (status < 300 && method === 'DELETE') acc.delete(p.split('/').pop());
+    return { status, json: async () => null };
   };
   const ctx = { Storage, localStorage, document, fetch, setTimeout: nothing, setInterval: nothing, clearTimeout: nothing, requestAnimationFrame: nothing, URLSearchParams, URL, MutationObserver: class { observe() {} }, location: { hash: '', search: '', pathname: '/' }, history: { replaceState: nothing }, addEventListener: nothing, console };
   ctx.window = ctx; vm.createContext(ctx);
+  // a new start of the app: the same store and account, the page read anew
   vm.runInContext(read('saved_core.js'), ctx); vm.runInContext(read('account_more.js'), ctx);
-  return { kept, calls, sync: () => ctx.NAVI_ACCOUNT_MORE.syncSaves(), list: () => JSON.parse(kept['atlas.saved']) };
+  return { kept, calls, acc, sync: () => ctx.NAVI_ACCOUNT_MORE.syncSaves(), list: () => JSON.parse(kept['atlas.saved'] || '[]'), state: () => JSON.parse(kept['atlas.saved.account']),
+    toggle: (e, on) => ctx.NAVI_SAVED.toggle(localStorage, e, on), has: (n, m, at) => ctx.NAVI_SAVED.has(localStorage, n, m, at), dels: () => calls.filter(c => c.startsWith('DELETE')) };
 }
-const places = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => ({ name: `Place ${from + i}`, db: id(from + i) }));
-const ids = (from, to) => places(from, to).map(e => e.db);
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const places = (from, to) => range(from, to).map(n => ({ name: `Place ${n}`, db: id(n) }));
+const known = (from, to) => ({ uid: 'me', places: places(from, to).map(e => e.db), events: {} });
+const settle = () => new Promise(r => setTimeout(r, 5));
 
 test('150 saved places stay on the account and all come to the phone, start after start', async () => {
-  const x = phone([], null, Array.from({ length: 150 }, (_, i) => i + 1));
-  await x.sync(); assert.equal(x.list().length, 150);
+  const x = phone([], null, range(1, 150));
+  for (let i = 0; i < 3; i++) { await x.sync(); assert.equal(x.list().length, 150); }
+  assert.deepEqual(x.dels(), []);
+});
+
+test('whatever is missing from the phone comes back and is never deleted: a list cut at 100, a lost list, an unreadable one', async () => {
+  for (const cut of [places(1, 100), []]) {
+    const x = phone(cut, known(1, 150), range(1, 150));
+    await x.sync(); await x.sync();
+    assert.equal(x.list().length, 150); assert.equal(x.acc.size, 150); assert.deepEqual(x.dels(), []);
+  }
+  const y = phone([], known(1, 3), [1, 2, 3]); y.kept['atlas.saved'] = '[{"na';
+  await y.sync(); assert.equal(y.list().length, 3); assert.deepEqual(y.dels(), []);
+});
+
+test('a phone that cannot store the list deletes nothing', async () => {
+  const x = phone([], null, range(1, 20)); await x.sync();
+  delete x.kept['atlas.saved']; Object.defineProperty(x.kept, 'atlas.saved', { get: () => undefined, set: () => { throw new Error('full'); }, configurable: true });
+  await x.sync(); await x.sync(); assert.equal(x.acc.size, 20); assert.deepEqual(x.dels(), []);
+});
+
+test('two branches of a chain are two places: both are kept, and removing one leaves the other', async () => {
+  const branch = (n, xy) => ({ navi_id: id(n), kind: 'place', record: { title: 'Taco Stand', longitude: xy[0], latitude: xy[1] } });
+  const x = phone([], null, [branch(1, [-95.36, 29.76]), branch(2, [-95.41, 29.74])]);
   await x.sync(); await x.sync();
-  assert.equal(x.list().length, 150);
-  assert.deepEqual(x.calls.filter(c => c.startsWith('DELETE')), []);
+  assert.equal(x.list().length, 2); assert.deepEqual(x.dels(), []);
+  assert.equal(x.toggle({ name: 'Taco Stand', m: 'houston-tx', db: id(2), xy: [-95.41, 29.74] }, false), false); await settle();
+  assert.deepEqual(x.dels(), [`DELETE /api/saves/${id(2)}`]);
+  assert.deepEqual(x.list().map(e => e.db), [id(1)]);
+  assert.equal(x.has('Taco Stand', 'houston-tx', { db: id(2) }), false); assert.equal(x.has('Taco Stand', 'houston-tx', { xy: [-95.36, 29.7601] }), true);
 });
 
-test('a phone whose list the old version had cut at 100 gets the rest back, and deletes nothing', async () => {
-  const x = phone(places(1, 100), { uid: 'me', places: ids(1, 150), events: {} }, Array.from({ length: 150 }, (_, i) => i + 1));
-  await x.sync();
-  assert.equal(x.list().length, 150);
-  assert.deepEqual(x.calls.filter(c => c.startsWith('DELETE')), []);
+test('a place that comes without its details stays on the account', async () => {
+  const x = phone([], null, [1, { navi_id: id(2), kind: 'place', record: null }]);
+  await x.sync(); await x.sync();
+  assert.equal(x.acc.size, 2); assert.deepEqual(x.dels(), []);
 });
 
-test('a place removed on this phone while signed out still leaves the account', async () => {
-  const x = phone(places(2, 5), { uid: 'me', places: ids(1, 5), events: {} }, [1, 2, 3, 4, 5]);
-  await x.sync();
-  assert.deepEqual(x.calls.filter(c => c.startsWith('DELETE')), [`DELETE /api/saves/${id(1)}`]);
-  assert.equal(x.list().length, 4);
+test('a place the person removes leaves the account: at once, or at the next start when signed out or without a connection', async () => {
+  const at = phone(places(1, 5), known(1, 5), range(1, 5)); await at.sync();
+  at.toggle({ name: 'Place 1', db: id(1) }, false); await settle(); assert.equal(at.acc.has(id(1)), false); assert.deepEqual(at.state().gone, []);
+
+  let up = false; const off = phone(places(1, 5), known(1, 5), range(1, 5), { net: () => up ? 204 : 500 }); await off.sync();
+  off.toggle({ name: 'Place 2', db: id(2) }, false); await settle();
+  await off.sync(); assert.equal(off.list().length, 4, 'it does not come back while the account still has it');
+  up = true; await off.sync(); assert.equal(off.acc.has(id(2)), false); assert.equal(off.acc.size, 4);
+
+  const out = phone(places(1, 5), known(1, 5), range(1, 5), { signed: false });
+  out.toggle({ name: 'Place 3', db: id(3) }, false); out.kept['atlas.signedin'] = '1';
+  await out.sync(); assert.equal(out.acc.has(id(3)), false); assert.equal(out.acc.size, 4); assert.equal(out.list().length, 4);
+});
+
+test('a save the account did not take is sent again, not lost, and one taken back is not deleted', async () => {
+  let up = false; const x = phone([], null, [], { net: () => up ? 204 : 500 }); await x.sync();
+  x.toggle({ name: 'Place 7', db: id(7) }, true); await settle();
+  await x.sync(); assert.equal(x.list().length, 1); up = true; await x.sync(); assert.equal(x.acc.has(id(7)), true);
+  x.toggle({ name: 'Place 7', db: id(7) }, false); x.toggle({ name: 'Place 7', db: id(7) }, true); await settle(); await x.sync();
+  assert.equal(x.list().length, 1); assert.equal(x.acc.has(id(7)), true);
+});
+
+test('removed on another device: removed here too, and nothing is sent back', async () => {
+  const x = phone(places(1, 5), known(1, 5), [1, 2, 3, 4]); await x.sync();
+  assert.equal(x.list().length, 4); assert.deepEqual(x.calls.filter(c => /POST|DELETE/.test(c)), []);
+});
+
+test('another account signing in never gets this one\'s saves, sent or not', async () => {
+  const x = phone(places(1, 3), { uid: 'someone else', places: [id(1), id(2)], sent: [id(3)], gone: [id(9)], events: {} }, [9]); await x.sync();
+  assert.deepEqual(x.list().map(e => e.db), [id(9)]); assert.deepEqual(x.calls.filter(c => /POST|DELETE/.test(c)), []);
+});
+
+test('the same place saved without its id takes the id from the account, so it can be removed there too', async () => {
+  const x = phone([{ name: 'Place 1' }], null, [1]); await x.sync();
+  assert.equal(x.list().length, 1); x.toggle({ name: 'Place 1' }, false); await settle(); assert.equal(x.acc.size, 0);
+});
+
+test('a saved event stays until the person removes it', async () => {
+  const x = phone([], null, [{ navi_id: id(50), kind: 'event', record: { title: 'Concert', starts_local: '2026-12-31T20:00' } }]); await x.sync();
+  x.kept['atlas.saved'] = '[]'; await x.sync(); assert.equal(x.list().length, 1); assert.deepEqual(x.dels(), []);
+  x.toggle({ name: 'Concert', at: '2026-12-31T20:00' }, false); await settle(); await x.sync(); assert.equal(x.acc.size, 0); assert.equal(x.list().length, 0);
 });
