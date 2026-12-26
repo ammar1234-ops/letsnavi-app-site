@@ -5,7 +5,7 @@
    An entry is {name, m (city), xy, c (category), at (an event's start), db (a database place's id)}. */
 (function(){
 'use strict';
-const KEY='atlas.saved',MAX=100;
+const KEY='atlas.saved',MAX=5000; // room for every place a person saves: what falls off the end is lost
 function norm(x){
   if(typeof x==='string')return x.trim()?{name:x.trim()}:null;
   if(!x||typeof x!=='object'||!x.name)return null;

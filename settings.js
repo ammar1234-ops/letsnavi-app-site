@@ -223,7 +223,7 @@
     const act = b.dataset.act;
     if (act === 'reload') { b.disabled = true; load(); return; }
     if (act === 'clearhist') {
-      if (!confirm('Clear your recent questions and saved NAVI conversations from this browser?')) return;
+      if (!await NAVI_ASK.yes('Clear your recent questions and saved NAVI conversations from this device?', 'Clear')) return;
       try { localStorage.removeItem('atlas.asks'); localStorage.removeItem('atlas.sessions'); } catch (x) {}
       say('Your NAVI history is cleared from this browser.'); return;
     }
@@ -357,12 +357,13 @@
     },
     delete() {
       const L = layer('Delete account');
-      L.body.innerHTML = `<form class="stf"><p class="hint" style="color:var(--text,#fff)">This deletes your account for good: your profile, moments, stories, photos, messages and what NAVI remembers. Premium is cancelled. It can’t be undone.</p>
+      L.body.innerHTML = `<form class="stf"><p class="hint" style="color:var(--text,#fff)">This deletes your account for good: your profile, moments, stories, photos, messages and what NAVI remembers. It can’t be undone.</p>
+        <p class="hint">Premium paid by card is cancelled with it. Premium bought through the App Store is not: Apple keeps charging until you cancel it in your iPhone’s Settings, under your name, Subscriptions.</p>
         <label>Password<input type="password" name="pw" autocomplete="current-password" required></label>
         <div class="err" role="alert"></div><button class="plgo stdanger" type="submit">Delete my account</button></form>`;
       const f = L.body.querySelector('form');
       f.addEventListener('submit', async e => {
-        e.preventDefault(); if (!confirm('Delete your LETSNAVI account permanently?')) return;
+        e.preventDefault(); if (!await NAVI_ASK.yes('Delete your LETSNAVI account permanently?', 'Delete')) return;
         const btn = f.querySelector('[type=submit]'); busy(btn, true, 'Deleting');
         const r = await api('/api/auth/account', 'DELETE', { password: f.pw.value }); f.pw.value = '';
         busy(btn, false, 'Delete my account');
@@ -387,7 +388,7 @@
         const f = e.target.closest('[data-f]');
         if (f) { f.disabled = true; const r = await api('/api/auth/me/memory/' + encodeURIComponent(f.dataset.f), 'DELETE'); if (okS(r.status)) { memory.stated = memory.stated.filter(x => x.id !== f.dataset.f); drawMem(); draw(); say('Forgotten.'); } else { f.disabled = false; say(detail(r, 'That didn’t work.')); } return; }
         if (e.target.closest('[data-all]')) {
-          if (!confirm('Forget everything you told NAVI? This can’t be undone.')) return;
+          if (!await NAVI_ASK.yes('Forget everything you told NAVI? This can’t be undone.', 'Forget')) return;
           const r = await api('/api/auth/me/memory', 'DELETE'); if (okS(r.status)) { memory.stated = []; drawMem(); draw(); say('NAVI forgot everything you told it.'); } else say(detail(r, 'That didn’t work.'));
         }
       });

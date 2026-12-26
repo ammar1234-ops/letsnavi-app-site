@@ -210,13 +210,13 @@
       }).join('');
     };
 
-    bar.addEventListener('click', e => {
+    bar.addEventListener('click', async e => {
       const rm = e.target.closest('[data-rm]');
       if (rm) { store.removeChip(rm.dataset.rm); return; }
       const ed = e.target.closest('[data-edit]');
       if (ed) {
         const k = ed.dataset.edit, cur = store.getState()[k] || '';
-        const next = window.prompt(`Edit ${LABELS[k]} constraint (leave blank to clear):`, cur);
+        const next = await root.NAVI_ASK.text(`${LABELS[k]} (leave it empty to clear)`, cur, 'Save');
         if (next !== null) store.setChip(k, next);
       }
     });

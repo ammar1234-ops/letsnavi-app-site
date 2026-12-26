@@ -396,7 +396,7 @@
   async function shareLink(payload, what) {
     const url = planUrl(payload);
     try { if (navigator.share) { await navigator.share({ url, title: what }); said('Share sheet opened.'); return url; } } catch (e) { if (e && e.name === 'AbortError') return url; }
-    try { await navigator.clipboard.writeText(url); said('Link copied.'); } catch (e) { try { window.prompt('Copy your read-only plan link:', url); } catch (er) {} said('Link ready to copy.'); }
+    try { await navigator.clipboard.writeText(url); said('Link copied.'); } catch (e) { await NAVI_ASK.text('Copy your read-only plan link', url, 'Done'); }
     return url;
   }
   function dayPayload(day) {

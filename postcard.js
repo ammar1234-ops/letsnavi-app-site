@@ -68,7 +68,7 @@
     }
     input.addEventListener('input', () => { turn++; send.disabled = save.disabled = true; clearTimeout(timer); timer = setTimeout(paint, 350); });
     const keep = () => { const a = document.createElement('a'); a.href = pic; a.download = 'letsnavi-postcard.png'; document.body.appendChild(a); a.click(); a.remove(); help.textContent = 'If the picture did not save, press and hold it.'; };
-    const copy = async () => { try { await navigator.clipboard.writeText(card.url); said('Link copied.'); return true; } catch (e) { try { window.prompt('Copy the link:', card.url); } catch (x) {} return false; } };
+    const copy = async () => { try { await navigator.clipboard.writeText(card.url); said('Link copied.'); return true; } catch (e) { await NAVI_ASK.text('Copy the link', card.url, 'Done'); return false; } };
     send.addEventListener('click', async () => {
       if (!file) { help.textContent = card.help; paint(); return; }
       const full = { files: [file], title: card.title, ...(card.url ? { url: card.url } : {}) }, only = { files: [file] };

@@ -279,7 +279,7 @@
   }
 
   /* ============================================================ 3. Saved places on the account */
-  const SKEY = 'atlas.saved', PKEY = 'atlas.plans', SIGNED = 'atlas.signedin', SYNC = 'atlas.saved.account', MAX = 100;
+  const SKEY = 'atlas.saved', PKEY = 'atlas.plans', SIGNED = 'atlas.signedin', SYNC = 'atlas.saved.account', MAX = 5000;
   const S = () => window.NAVI_SAVED;
   const rawGet = Storage.prototype.getItem, rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
   const local = () => { try { return S() ? S().read(localStorage) : []; } catch (e) { return []; } };
@@ -306,6 +306,8 @@
     if (item.kind === 'event') { if (r.starts_local) e.at = String(r.starts_local); } else e.db = String(item.navi_id);
     return e;
   }
+  /* Until 26 December 2026 this list stopped at 100. What fell off its end looked like a place the person had removed, and the next
+     start deleted it from the account. A list that was full says nothing about what is missing from it: `cap` is the size it was kept at. */
   let quiet = 0, uid = null, syncing = null;
   const writeLocal = list => { quiet++; try { rawSet.call(localStorage, SKEY, JSON.stringify(list.slice(0, MAX))); } catch (e) {} finally { quiet--; } };
   async function syncSaves() {
@@ -319,7 +321,7 @@
       const st = syncState(uid), was = new Set(st.places), items = r.j.items, same = S().same;
       const remote = new Map(items.filter(i => i.kind === 'place').map(i => [String(i.navi_id).toLowerCase(), i]));
       const remoteEv = new Map(items.filter(i => i.kind === 'event').map(i => [String(i.navi_id).toLowerCase(), i]));
-      let list = local();
+      let list = local(); const full = list.length >= (st.cap || 100);
       // AT-05 (5 Dec 2026, V3): saves this browser still holds from another account (its session ran out, nobody signed out) are
       // that account's: they are dropped here, never sent to the account signing in now
       if (prev && prev.uid && prev.uid !== uid && Array.isArray(prev.places)) {
@@ -336,7 +338,7 @@
       const fresh = [];
       for (const [id, item] of remote) {
         if (list.some(e => e.db && e.db.toLowerCase() === id)) continue;
-        if (was.has(id)) { dropped.push(id); continue; }
+        if (was.has(id) && !full) { dropped.push(id); continue; }
         const e = entryOf(item); if (e && !list.some(o => same(o, e)) && !fresh.some(o => same(o, e))) fresh.push(e);
       }
       for (const [id, item] of remoteEv) {
@@ -349,7 +351,7 @@
       await Promise.all(sent.map(id => api('/api/saves', 'POST', { navi_id: id, kind: 'place', intent: 'saved' })));
       await Promise.all(dropped.map(id => api('/api/saves/' + encodeURIComponent(id), 'DELETE')));
       const now = new Set([...remote.keys(), ...sent]); dropped.forEach(id => now.delete(id));
-      st.places = [...now]; putState(st);
+      st.places = [...now]; st.cap = MAX; putState(st);
       redrawProfile();
       return { sent: sent.length, added: fresh.length, removed: dropped.length };
     })();
@@ -477,7 +479,7 @@
       if (sh) {
         const url = makeShareUrl();
         try { if (navigator.share) { await navigator.share({ url, title: p.title || 'LETSNAVI plan' }); say('Share sheet opened.'); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
-        try { await navigator.clipboard.writeText(url); say('Share link copied.'); } catch (er) { window.prompt('Copy your read-only plan link:', url); say('Link ready to copy.'); }
+        try { await navigator.clipboard.writeText(url); say('Share link copied.'); } catch (er) { await NAVI_ASK.text('Copy your read-only plan link', url, 'Done'); }
         return;
       }
       if (e.target.closest('[data-card]')) { NAVI_POSTCARD.plan(makePayload(), makeShareUrl()); return; }
@@ -488,7 +490,7 @@
       }
       const rn = e.target.closest('[data-rename]');
       if (rn) {
-        const next = window.prompt('Rename this plan:', p.title || 'Your plan');
+        const next = await NAVI_ASK.text('Rename this plan', p.title || 'Your plan', 'Rename');
         if (!next || !next.trim() || next.trim() === p.title) return;
         const x = await api('/api/itineraries/' + encodeURIComponent(id), 'PATCH', { title: next.trim().slice(0, 80) });
         if (ok(x.status)) { p.title = next.trim().slice(0, 80); plansCache = null; L.el.querySelector('.nvs-top h2').textContent = p.title; say('Plan renamed.'); redrawProfile(); }
@@ -496,7 +498,7 @@
         return;
       }
       const d = e.target.closest('[data-del]'); if (!d) return;
-      if (!confirm('Remove this plan from your account? It will be gone from the app too.')) return;
+      if (!await NAVI_ASK.yes('Remove this plan from your account? It will be gone from the app too.', 'Remove')) return;
       busy(d, true, 'Removing');
       const x = await api('/api/itineraries/' + encodeURIComponent(id), 'DELETE');
       if (ok(x.status) || x.status === 404) { plansCache = null; say('Plan removed.'); L.close(); redrawProfile(); }
