@@ -225,6 +225,8 @@
     if (act === 'clearhist') {
       if (!await NAVI_ASK.yes('Clear your recent questions and saved NAVI conversations from this device?', 'Clear')) return;
       try { localStorage.removeItem('atlas.asks'); localStorage.removeItem('atlas.sessions'); } catch (x) {}
+      // the open page holds them too, and would write them back
+      try { window.dispatchEvent(new CustomEvent('navi:history-cleared')); } catch (x) {}
       say('Your NAVI history is cleared from this browser.'); return;
     }
     if (act === 'signout') {

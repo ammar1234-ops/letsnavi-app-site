@@ -143,7 +143,7 @@
       setTimeout(() => { try { (f.code.value ? f.pw : f.code).focus(); } catch (x) {} }, 50);
     }
     function done() {
-      try { localStorage.removeItem('atlas.signedin'); } catch (x) {} // a reset signs every device out, this one too
+      try { if (window.NAVI_AUTH) NAVI_AUTH.out('reset'); else localStorage.removeItem('atlas.signedin'); } catch (x) {} // a reset signs every device out, this one too
       L.body.innerHTML = `<div class="stf"><p class="ok">Your password is changed.</p><p class="hint">For your safety, every device was signed out. Sign in with your new password.</p>
         <button class="plgo" type="button" data-in>Sign in</button></div>`;
       L.body.querySelector('[data-in]').addEventListener('click', () => {

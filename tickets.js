@@ -166,7 +166,7 @@
       const k = keeperOf(ev.id).key(t.id, qty);
       const r = await api('/api/tickets/orders', { method: 'POST', headers: { 'Idempotency-Key': k }, body: JSON.stringify({ ticket_type_id: t.id, quantity: qty }) });
       if (!L.live()) return;
-      if (r.status === 401) { try { localStorage.removeItem('atlas.signedin'); } catch (e) {} L.close(); needSignIn(); return; }
+      if (r.status === 401) { try { if (window.NAVI_AUTH) NAVI_AUTH.out('expired'); else localStorage.removeItem('atlas.signedin'); } catch (e) {} L.close(); needSignIn(); return; }
       if (!okS(r.status) || !r.j || !r.j.order) {
         go.disabled = false; go.textContent = was; err.textContent = T.orderRefusal(r.status, r.j);
         // a refusal that is final for this choice (sold out, not on sale, over the limit) frees the key for the next try

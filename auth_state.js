@@ -12,7 +12,12 @@
   const SIGNED = 'atlas.signedin';
   // What this browser keeps for the person signed in. Display choices (theme, map, unit, home city) stay: they are the device's.
   const ACCOUNT_KEYS = ['atlas.saved', 'atlas.saved.account', 'atlas.plans', 'atlas.asks', 'atlas.sessions', 'atlas.naviplans',
-    'atlas.polldrafts', 'atlas.bookings', 'atlas.bookings.pending', 'atlas.bookings.planned', 'atlas.savedOpen', 'atlas.passport'];
+    'atlas.polldrafts', 'atlas.bookings', 'atlas.bookings.pending', 'atlas.bookings.planned', 'atlas.savedOpen', 'atlas.passport',
+    // unposted drafts with their pictures, liked stories, and the name and posts on Profile (review of 26 Dec 2026: the next person found them)
+    'atlas.postDrafts.v1', 'atlas.storyLikes.v1', 'atlas.profCache.v1'];
+  // The person's things stay only for these two: they come back when the same person signs in again. Any other sign-out, also one that
+  // gives no reason (the iPhone app takes the mark away itself, often before the page can say why), is a real one.
+  const KEEPS = ['expired', 'reset'];
   // a 401 from these is about the password typed, not the session
   const NOT_SESSION = /^\/api\/auth\/(login|register|logout|password(\/|$)|account$|referral$|verify\/)/;
   const store = () => { try { return window.localStorage; } catch (e) { return null; } };
@@ -29,8 +34,9 @@
   }
   function changed(on) {
     const w = why; why = null;
-    if (!on) { if (w === 'signout' || w === 'delete') forget(); tellApp(); }
-    try { window.dispatchEvent(new CustomEvent('navi:auth', { detail: { signedIn: on, why: w || (on ? 'signin' : 'signout') } })); } catch (e) {}
+    const forgot = !on && !KEEPS.includes(w);
+    if (!on) { if (forgot) forget(); tellApp(); }
+    try { window.dispatchEvent(new CustomEvent('navi:auth', { detail: { signedIn: on, forgot, why: w || (on ? 'signin' : 'signout') } })); } catch (e) {}
     // app.letsnavi.com is for members only (APR-000526): once nobody is signed in, the page goes back to the sign-up gateway. Sign out
     // and delete reach the server before the flag goes, so the gateway finds no session and stays.
     // In the iPhone app (Ammar, 12 Dec 2026) anyone who downloads it may use the map at once, signed in or not, so signing out keeps them

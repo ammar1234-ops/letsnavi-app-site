@@ -1850,7 +1850,7 @@ html body #toast{z-index:95}
   </div>
 </div>
 <script src="look/splash.js?v=0a7a0853"></script>
-<script src="auth_state.js?v=20261224-sweep1"></script>
+<script src="auth_state.js?v=20261226-private1"></script>
 <script src="demo.js?v=0a7a0853"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.8.0/dist/maplibre-gl.js"></script>
 <script src="tour_core.js?v=20261225-place1"></script>
@@ -3195,6 +3195,10 @@ function snapshot(){
   saveSessions();
 }
 new MutationObserver(()=>{clearTimeout(snapT);snapT=setTimeout(snapshot,1500);}).observe($('apLog'),{childList:true,subtree:true,characterData:true});
+/* Cleared in Settings, or the person signed out: what this open page still holds goes too, or it is written back (review, 26 Dec 2026). */
+function forgetHistory(){clearTimeout(snapT);sessions=[];askHist=[];newConversation();}
+window.addEventListener('navi:history-cleared',forgetHistory);
+window.addEventListener('navi:auth',e=>{if(e.detail&&e.detail.forgot)forgetHistory();});
 function openSession(id){
   const s=sessions.find(x=>x.id===id);if(!s)return;
   window.NAVI_API&&NAVI_API.reset();if(s.sid&&window.NAVI_API&&NAVI_API.resume)NAVI_API.resume(s.sid); // AT-11, 5 Dec 2026 (N20)
@@ -4918,9 +4922,9 @@ $('pfCity').addEventListener('change',async e=>{const box=e.target,m=box.value,w
 <script src="keyboard.js?v=20261225-keys2"></script>
 <script src="voice.js?v=20261224-ours1"></script>
 <script src="social.js?v=20261225-keys2"></script>
-<script src="profile_social.js?v=20261224-badges1"></script>
+<script src="profile_social.js?v=20261226-private1"></script>
 <script src="ask.js?v=20261226-ask1"></script>
-<script src="settings.js?v=20261226-ask1"></script>
+<script src="settings.js?v=20261226-private1"></script>
 <script src="stories.js?v=20261225-keys2"></script>
 <script src="follows.js?v=20261224-review1"></script>
 <script>/* Rewards, redemption codes and guest passes stay off (Apple guideline 3.1.1, 5 Dec 2026): wallet.js and account_more.js read this
@@ -4934,11 +4938,11 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="titles.js?v=20261224-badges1"></script>
 <script src="wallet.js?v=20261224-review1"></script>
 <script src="badges.js?v=20261224-review1"></script>
-<script src="tickets.js?v=20261224-sweep1"></script>
+<script src="tickets.js?v=20261226-private1"></script>
 <script src="host.js?v=20261224-badges1"></script>
 <script src="door_core.js?v=0a7a0853"></script>
 <script src="door.js?v=20261224-sweep1"></script>
-<script src="account_more.js?v=20261226-saves2"></script>
+<script src="account_more.js?v=20261226-private1"></script>
 <script src="planet.js?v=20261224-sweep1"></script>
 <script src="postcard.js?v=20261226-ask1"></script>
 <script src="passport.js?v=20261224-sweep1"></script>

@@ -220,6 +220,8 @@
   async function loadGrid() {
     if (!me) return;
     const seq = ++gridSeq;
+    // Without a username nobody has a page yet, and the server answers 404: that is no lost connection.
+    if (!me.username) { items = []; pendingTags = []; grid(); return; }
     const [r, nr] = await Promise.all([
       get(`/api/people/${encodeURIComponent(me.id)}/${tab === 'orbits' ? 'moments' : tab}?limit=30`),
       tab === 'tagged' ? get('/api/notifications?limit=50') : Promise.resolve(null),
