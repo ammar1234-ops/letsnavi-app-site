@@ -1490,6 +1490,11 @@ window.NAVI_DATA_URL=(window.NAVI_START?'data/'+window.NAVI_START+'.js':'data.js
      NAVI mark the 23 Nov change had greyed out through them (cursors, NAVI's bold words, selected states, outline buttons, Wallet and Profile marks) is red. */
   .spark,.spk,.askbar .spark,.ask .spark,.aptitle .spark,html[data-theme=light] .askbar .spark{color:var(--brand) !important;font-style:normal}
   .tabs button[aria-current=page],.tabs button[aria-current=page]:hover,html[data-theme=light] .tabs button[aria-current=page]{color:var(--brand-text) !important}
+  /* Check in on a place's card: the last button, red like the arrow below it (Ammar, 26 Dec 2026) */
+  html[data-theme] .lbtns button[data-wck]{background:var(--accent) !important;border-color:var(--accent) !important;color:var(--on-accent) !important}
+  /* Directions, Website, Photos and Check in stay on one line on smaller phones, so Check in is always at the right */
+  @media (max-width:430px){#cbCard .lbtns{column-gap:5px} #cbCard .lbtns button:not(.lsave):not(.lmore){padding:0 8px}}
+  @media (max-width:380px){#cbCard .lbtns{column-gap:4px} #cbCard .lbtns button:not(.lsave):not(.lmore){padding:0 6px}}
   .askbar .go,html[data-theme=light] .askbar .go{background:var(--accent) !important;color:var(--on-accent) !important;box-shadow:var(--shadow-primary) !important}
   /* The primary buttons keep Ammar's rule (12 and 19 Nov): a NAVI red border on the surface, not a red fill; the words stay in the text colour.
      The ghost (second) plan buttons and the tour's End button stay quiet, as on dev. */
@@ -4937,7 +4942,7 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="planet.js?v=20261224-sweep1"></script>
 <script src="postcard.js?v=20261226-ask1"></script>
 <script src="passport.js?v=20261224-sweep1"></script>
-<script src="moments_more.js?v=20261226-ask1"></script>
+<script src="moments_more.js?v=20261226-checkin1"></script>
 <script src="film.js?v=0a7a0853"></script>
 <!-- scenes.js only says which scene a place gets (sceneOf); its flat drawings stay off. scenes3d.js draws the tour's scene on the map, in 3D. -->
 <script src="scenes.js?v=0a7a0853"></script>
@@ -4945,7 +4950,7 @@ window.NAVI_REWARDS_ON=false;</script>
 <script src="weather.js?v=20261224-sweep1"></script>
 <script src="tonight.js?v=20261224-sweep1"></script>
 <script src="metro.js?v=20261224-metro1"></script>
-<script src="listing.js?v=20261226-ask1"></script>
+<script src="listing.js?v=20261226-checkin1"></script>
 <script src="cardscene.js?v=20261225-keys2"></script>
 <script src="tiers.js?v=0a7a0853"></script>
 <script src="pin_look_core.js?v=0a7a0853"></script>

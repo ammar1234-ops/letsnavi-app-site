@@ -99,7 +99,7 @@ function fillRow(row,acts,x){
   // no actions worked out (the helper did not load): the row keeps what it had
   if(!row||!acts.length)return;row.querySelectorAll('[data-act],[data-l=dir],[data-a=dir]').forEach(b=>b.remove());
   row._place=x||null;if(x&&x.p&&!x.p.t&&x.p.kind!=='dbplace')uuidOf(x.p).catch(()=>{}); // read now, so a Book tap knows it
-  const at=row.querySelector('.lsave')||row.firstChild;
+  const at=row.querySelector('[data-nvgal],[data-wck],.lsave')||row.firstChild; // Photos and Check in stay last, whichever came first
   if(at)at.insertAdjacentHTML('beforebegin',actHtml(acts));else row.insertAdjacentHTML('afterbegin',actHtml(acts));
   if(!row._acts){row._acts=1;row.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;e.stopPropagation();
     if(b.dataset.track&&row._place)book(b,row._place);else go(b.dataset.href);});}

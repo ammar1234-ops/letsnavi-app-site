@@ -265,7 +265,7 @@
       b.addEventListener('click', async e => { e.stopPropagation(); const u = await placeUuid(p); if (u) gallery(u, p.n || 'this place'); else said('Photos are not available for this place.'); });
       placeUuid(p).then(u => { if (u) b.hidden = false; else b.remove(); });
     }
-    const at = row.querySelector(':scope > .lsave') || row.querySelector(':scope > [data-more]');
+    const at = row.querySelector(':scope > [data-wck]') || row.querySelector(':scope > .lsave') || row.querySelector(':scope > [data-more]');
     if (at) { if (b.nextElementSibling !== at) row.insertBefore(b, at); } else if (b.parentElement !== row) row.appendChild(b);
   }
 
