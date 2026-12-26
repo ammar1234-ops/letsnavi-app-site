@@ -280,7 +280,7 @@ html[data-theme=light] .lbtns .lmore{border:0;color:var(--accent-2);background:n
   html[data-theme=light] .pfchips span{border-color:#E4E5EA;background:#FFFFFF;color:#2B2D36}
   html[data-theme=light] .pftxt{color:#2B2D36} html[data-theme=light] .pfnone{color:#6A6C78}`;
 document.head.appendChild(css);
-window.NAVI_LISTING={profile,closeProfile};
+window.NAVI_LISTING={profile,closeProfile,idOf:uuidOf};
 })();
 
 /* Button borders are a soft hologram shadow, not a line (Ammar, 19 Nov): tag every bordered button, now and as the page adds more. */

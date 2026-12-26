@@ -179,3 +179,10 @@ test('an event the account did not take is sent again, and one removed on anothe
   up = true; await x.sync(); assert.equal(x.acc.size, 1);
   x.acc.clear(); await x.sync(); await x.sync(); assert.equal(x.list().length, 0); assert.equal(x.acc.size, 0);
 });
+
+test('a lookup that fails never stops the other saves, and the page really has the lookup', async () => {
+  assert.match(read('listing.js'), /window\.NAVI_LISTING=\{[^}]*idOf:uuidOf/);
+  const x = pins(phone([pin('Old Cafe'), { name: 'Place 7', db: id(7) }], null, [3]), { places: [['Old Cafe', 1, [-95.36, 29.76]]] });
+  x.ctx.NAVI_LISTING = {}; await x.sync();
+  assert.deepEqual([...x.acc.keys()].sort(), [id(3), id(7)]); assert.equal(x.list().length, 3);
+});

@@ -324,7 +324,7 @@
   async function giveIds() {
     const found = [];
     await Promise.all(local().filter(e => !e.at && lacksId(e)).map(async e => {
-      const f = pinOf(window.NAVI_PLACES, 'n', e), id = f && window.NAVI_LISTING ? await NAVI_LISTING.idOf(f.properties).catch(() => null) : null;
+      const f = pinOf(window.NAVI_PLACES, 'n', e), id = f && await NAVI_LISTING.idOf(f.properties);
       if (id && UUID.test(id)) found.push([e, String(id)]);
     }));
     if (!found.length) return;
@@ -340,7 +340,7 @@
     syncing = (async () => {
       if (!uid) { const r = await loadMe(); if (r.status === 401) return null; uid = me && me.id; }
       if (!uid) return null;
-      await giveIds();
+      await giveIds().catch(() => {}); // no id today is looked up again; it never stops the rest
       const r = await api('/api/saves'); if (r.status !== 200 || !r.j || !Array.isArray(r.j.items)) return null;
       let prev = null; try { prev = JSON.parse(rawGet.call(localStorage, SYNC) || 'null'); } catch (e) {}
       const st = syncState(uid), was = new Set(st.places), items = r.j.items, same = S().same;
